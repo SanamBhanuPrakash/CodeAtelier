@@ -81,13 +81,24 @@ export function MemoryFlowStage({
         if (!srcEl || !dstEl) continue;
         const sr = srcEl.getBoundingClientRect();
         const dr = dstEl.getBoundingClientRect();
-        const isEntityLit = hoveredEntityId !== null && (hoveredEntityId === w.toObjId || hoveredEntityId.endsWith(w.fromVar));
+        const exactVarKey = `var:${w.fromFrameId}:${w.fromVar}`;
+        const exactRawKey = `${w.fromFrameId}:${w.fromVar}`;
+        const isEntityLit =
+          hoveredEntityId !== null &&
+          (hoveredEntityId === w.toObjId ||
+            hoveredEntityId === exactVarKey ||
+            hoveredEntityId === exactRawKey);
+        const sideBySide = dr.left > sr.right - 8;
+        const x1 = sideBySide ? sr.right - arenaRect.left : sr.left + sr.width * 0.5 - arenaRect.left;
+        const y1 = sideBySide ? sr.top + sr.height / 2 - arenaRect.top : sr.bottom - arenaRect.top;
+        const x2 = sideBySide ? dr.left - arenaRect.left : dr.left + dr.width * 0.5 - arenaRect.left;
+        const y2 = sideBySide ? dr.top + Math.min(28, dr.height / 2) - arenaRect.top : dr.top - arenaRect.top;
         next.push({
           id: w.id,
-          x1: sr.right - arenaRect.left,
-          y1: sr.top + sr.height / 2 - arenaRect.top,
-          x2: dr.left - arenaRect.left,
-          y2: dr.top + Math.min(28, dr.height / 2) - arenaRect.top,
+          x1,
+          y1,
+          x2,
+          y2,
           kind: w.kind,
           label: w.label,
           lit: isEntityLit || w.kind === "active_write" || w.kind === "alias",
@@ -204,11 +215,15 @@ export function MemoryFlowStage({
               aria-hidden="true"
               width={svgSize.w}
               height={svgSize.h}
-              className="pointer-events-none hidden md:block absolute inset-0 z-10 overflow-visible"
+              className="pointer-events-none block absolute inset-0 z-10 overflow-visible"
             >
               {wireCoords.map((w) => {
-                const span = Math.max(40, (w.x2 - w.x1) * 0.55);
-                const d = `M ${w.x1} ${w.y1} C ${w.x1 + span} ${w.y1}, ${w.x2 - span} ${w.y2}, ${w.x2} ${w.y2}`;
+                const horizontal = Math.abs(w.x2 - w.x1) >= 24;
+                const span = Math.max(36, Math.abs(w.x2 - w.x1) * 0.5);
+                const vspan = Math.max(24, Math.abs(w.y2 - w.y1) * 0.45);
+                const d = horizontal
+                  ? `M ${w.x1} ${w.y1} C ${w.x1 + span} ${w.y1}, ${w.x2 - span} ${w.y2}, ${w.x2} ${w.y2}`
+                  : `M ${w.x1} ${w.y1} C ${w.x1} ${w.y1 + vspan}, ${w.x2} ${w.y2 - vspan}, ${w.x2} ${w.y2}`;
                 const stroke =
                   w.kind === "active_write"
                     ? "#F59E0B"

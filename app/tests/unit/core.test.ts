@@ -22,6 +22,7 @@ import {
   type CompiledEventsArtifact,
 } from "@/lib/schemas";
 import { StepperStore } from "@/lib/stepper-store";
+import { validateGlslFragmentSafety } from "@/lib/glsl-safety";
 import { isAllowedLocalHostHeader } from "@/proxy";
 
 describe("Schema & Prototype Pollution Safety", () => {
@@ -59,10 +60,12 @@ describe("Schema & Prototype Pollution Safety", () => {
 });
 
 describe("Curated Seed Quality Invariants", () => {
-  it("covers all 14 canonical patterns (>=16 curated problems) passing Zod & integrity invariants", () => {
-    expect(CURATED_SEED_PROBLEMS.length).toBeGreaterThanOrEqual(17);
+  it("covers all 14 canonical patterns (>=40 curated problems including Hard tier) passing Zod & integrity invariants", () => {
+    expect(CURATED_SEED_PROBLEMS.length).toBeGreaterThanOrEqual(40);
     expect(CANONICAL_PATTERN_TRACKS.length).toBe(14);
     expect(CURATED_CATALOG_META.length).toBe(CURATED_SEED_PROBLEMS.length);
+    const hardCount = CURATED_SEED_PROBLEMS.filter((p) => p.difficulty === "hard").length;
+    expect(hardCount).toBeGreaterThanOrEqual(8);
     const metaIds = new Set(CURATED_CATALOG_META.map((m) => m.id));
     const seedIds = new Set(CURATED_SEED_PROBLEMS.map((p) => p.id));
     expect(metaIds).toEqual(seedIds);
@@ -308,5 +311,65 @@ describe("Animation Lab Curriculum & Master Taxonomy", () => {
       expect(mod.teachPoints.mathPrinciple.length).toBeGreaterThan(20);
       expect(mod.teachPoints.basicVsPro.length).toBeGreaterThan(20);
     }
+  });
+});
+
+describe("GLSL Safety & High-Scale StepperStore Performance", () => {
+  it("blocks unbounded loops and excessive loop iterations in custom GLSL shaders", () => {
+    expect(
+      validateGlslFragmentSafety("precision mediump float; void main(){ for(int i=0; i<16; i++){} gl_FragColor=vec4(1.0); }").safe
+    ).toBe(true);
+    expect(
+      validateGlslFragmentSafety("precision mediump float; void main(){ while(true){} }").safe
+    ).toBe(false);
+    expect(
+      validateGlslFragmentSafety("precision mediump float; void main(){ for(int i=0; i<999; i++){} }").safe
+    ).toBe(false);
+    expect(
+      validateGlslFragmentSafety("precision mediump float; void main(){ for(;true;){} }").safe
+    ).toBe(false);
+  });
+
+  it("seeks across 2,500 trace steps quickly with copy-on-write untouched locals", () => {
+    const steps: CompiledEventsArtifact["steps"] = [];
+    for (let s = 0; s < 2500; s += 1) {
+      steps.push({
+        step: s,
+        cleanLine: (s % 6) + 1,
+        event: "step_line",
+        frameDelta: [
+          {
+            op: s === 0 ? "push" : "update",
+            frameId: "f1",
+            name: "loop_fn",
+            line: (s % 6) + 1,
+            ...(s === 0 ? { localsSet: [["n", 2500], ["arr", { __pyType: "ref", id: "h_1" }]] } : {}),
+          },
+        ],
+        heapDelta: [],
+        exprs: [],
+        stdoutDelta: "",
+      });
+    }
+    const bigArtifact = CompiledEventsArtifactSchema.parse({
+      schemaVersion: 4,
+      cleanCode: "def loop_fn(n):\n pass",
+      heapInit: [["h_1", { __pyType: "list", items: [1, 2, 3] }]],
+      keyframes: [{ step: 0, frames: [], heap: [["h_1", { __pyType: "list", items: [1, 2, 3] }]], stdoutSoFar: "" }],
+      steps,
+      stdout: "",
+      truncatedReason: "none",
+      autopsy: null,
+      needInput: null,
+    });
+    const store = new StepperStore();
+    store.loadArtifact(bigArtifact);
+    const t0 = performance.now();
+    store.seek(2499);
+    store.seek(1234);
+    store.seek(12);
+    const dt = performance.now() - t0;
+    expect(dt).toBeLessThan(200);
+    expect(store.getSnapshot()?.cleanLine).toBe((12 % 6) + 1);
   });
 });

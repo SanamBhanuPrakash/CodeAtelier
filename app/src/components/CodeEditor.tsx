@@ -176,6 +176,7 @@ export function CodeEditor({
 }: CodeEditorProps) {
   const langMeta = getLanguageMeta(language);
   const [isDark, setIsDark] = useState<boolean>(() => detectDomDarkTheme());
+  const [isNarrowViewport, setIsNarrowViewport] = useState(false);
   const [showMinimap, setShowMinimap] = useState(false);
   const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
 
@@ -213,9 +214,17 @@ export function CodeEditor({
       attributes: true,
       attributeFilter: ["data-theme"],
     });
+    const mq = window.matchMedia?.("(max-width: 639px)");
+    const syncViewport = () => {
+      if (mq) setIsNarrowViewport(mq.matches);
+    };
+    const mqTimer = window.setTimeout(syncViewport, 0);
+    mq?.addEventListener("change", syncViewport);
     return () => {
       window.clearTimeout(id);
+      window.clearTimeout(mqTimer);
       obs.disconnect();
+      mq?.removeEventListener("change", syncViewport);
     };
   }, []);
 
@@ -395,6 +404,26 @@ export function CodeEditor({
     editor.focus();
   };
 
+  const insertMobileSymbol = (snippet: string, cursorBack = 0) => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const sel = editor.getSelection();
+    if (!sel) return;
+    editor.executeEdits("mobile-symbol-bar", [
+      { range: sel, text: snippet, forceMoveMarkers: true },
+    ]);
+    if (cursorBack > 0) {
+      const nextPos = editor.getPosition();
+      if (nextPos) {
+        editor.setPosition({
+          lineNumber: nextPos.lineNumber,
+          column: Math.max(1, nextPos.column - cursorBack),
+        });
+      }
+    }
+    editor.focus();
+  };
+
   return (
     <div
       data-testid="monaco-editor-host"
@@ -461,6 +490,32 @@ export function CodeEditor({
         </div>
       </div>
 
+      {/* Compact Mobile Touch Symbol Bar (< 768px) */}
+      <div
+        data-testid="mobile-symbol-bar"
+        className="flex md:hidden items-center gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--bg-inset)] px-2 py-1 font-mono text-xs"
+      >
+        {(
+          [
+            { label: "Tab", insert: " ".repeat(langMeta.tabSize), back: 0 },
+            { label: ":", insert: ":", back: 0 },
+            { label: "()", insert: "()", back: 1 },
+            { label: "[]", insert: "[]", back: 1 },
+            { label: "{}", insert: "{}", back: 1 },
+            { label: "=", insert: " = ", back: 0 },
+          ] as const
+        ).map((item) => (
+          <button
+            key={item.label}
+            type="button"
+            onClick={() => insertMobileSymbol(item.insert, item.back)}
+            className="shrink-0 rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)] active:bg-[var(--ember-soft)]"
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
       {/* VS Code Monaco Canvas */}
       <div className="min-h-0 flex-1">
         <Editor
@@ -496,7 +551,7 @@ export function CodeEditor({
             cursorBlinking: "smooth",
             cursorSmoothCaretAnimation: "on",
             multiCursorModifier: "alt",
-            wordWrap: "off",
+            wordWrap: isNarrowViewport ? "on" : "off",
             renderLineHighlight: "all",
             quickSuggestions: true,
             suggestOnTriggerCharacters: true,

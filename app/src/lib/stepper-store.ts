@@ -180,14 +180,16 @@ export class StepperStore {
 
       if (delta.frameDelta.length > 0) {
         framesChanged = true;
+        // Share unchanged frame local Maps via copy-on-write instead of cloning every frame per step
         const frameMap = new Map<string, MaterializedFrame>();
         const orderedIds: string[] = [];
+        const clonedLocals = new Set<string>();
         for (const f of current.frames) {
           frameMap.set(f.frameId, {
             frameId: f.frameId,
             name: f.name,
             line: f.line,
-            locals: new Map(f.locals),
+            locals: f.locals,
           });
           orderedIds.push(f.frameId);
         }
@@ -202,16 +204,24 @@ export class StepperStore {
               line: fd.line,
               locals: new Map(fd.localsSet ?? []),
             });
+            clonedLocals.add(fd.frameId);
             if (!orderedIds.includes(fd.frameId)) orderedIds.push(fd.frameId);
           } else if (fd.op === "update") {
             const existing = frameMap.get(fd.frameId);
             if (existing) {
               existing.line = fd.line;
-              if (fd.localsSet) {
-                for (const [k, v] of fd.localsSet) existing.locals.set(k, v);
-              }
-              if (fd.localsDel) {
-                for (const k of fd.localsDel) existing.locals.delete(k);
+              const mutatesLocals = Boolean(fd.localsSet?.length || fd.localsDel?.length);
+              if (mutatesLocals) {
+                if (!clonedLocals.has(fd.frameId)) {
+                  existing.locals = new Map(existing.locals);
+                  clonedLocals.add(fd.frameId);
+                }
+                if (fd.localsSet) {
+                  for (const [k, v] of fd.localsSet) existing.locals.set(k, v);
+                }
+                if (fd.localsDel) {
+                  for (const k of fd.localsDel) existing.locals.delete(k);
+                }
               }
             }
           }

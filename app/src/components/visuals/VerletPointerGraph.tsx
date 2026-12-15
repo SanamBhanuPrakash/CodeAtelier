@@ -44,6 +44,7 @@ export function VerletPointerGraph({
 }: VerletPointerGraphProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const nodePosCacheRef = useRef<Map<string, { x: number; y: number; ox: number; oy: number }>>(new Map());
   const [nodeCount, setNodeCount] = useState(0);
 
   useEffect(() => {
@@ -53,13 +54,20 @@ export function VerletPointerGraph({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const w = Math.max(320, container.clientWidth);
-    const h = Math.max(280, container.clientHeight);
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = w * dpr;
-    canvas.height = h * dpr;
-    canvas.style.width = `${w}px`;
-    canvas.style.height = `${h}px`;
+    let w = Math.max(320, container.clientWidth);
+    let h = Math.max(280, container.clientHeight);
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resizeCanvas = () => {
+      w = Math.max(320, container.clientWidth);
+      h = Math.max(280, container.clientHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      canvas.style.width = `${w}px`;
+      canvas.style.height = `${h}px`;
+    };
+    resizeCanvas();
 
     const frames = (memFlow?.stackFrames ?? []).slice(0, 6);
     const heaps = (memFlow?.heapObjects ?? []).slice(0, 10);
@@ -68,10 +76,13 @@ export function VerletPointerGraph({
     const nodes: VerletNode[] = [];
     const nodeIdx = new Map<string, number>();
 
+    const cache = nodePosCacheRef.current;
+
     frames.forEach((f, idx) => {
       const tx = w * 0.24;
       const ty = (h / (frames.length + 1)) * (idx + 1);
       const id = `frame:${f.frameId}`;
+      const saved = cache.get(id);
       nodeIdx.set(f.frameId, nodes.length);
       nodes.push({
         id,
@@ -79,10 +90,10 @@ export function VerletPointerGraph({
         sub: `${f.bindings.length} locals • L${f.line}`,
         kind: "frame",
         active: idx === frames.length - 1,
-        x: tx + (idx % 2 === 0 ? -12 : 12),
-        y: ty,
-        ox: tx,
-        oy: ty,
+        x: saved ? saved.x : tx + (idx % 2 === 0 ? -12 : 12),
+        y: saved ? saved.y : ty,
+        ox: saved ? saved.ox : tx,
+        oy: saved ? saved.oy : ty,
         tx,
         ty,
         radius: 30,
@@ -95,17 +106,19 @@ export function VerletPointerGraph({
       const totalRows = Math.max(1, Math.ceil(heaps.length / 2));
       const tx = w * (0.62 + col * 0.22);
       const ty = (h / (totalRows + 1)) * (row + 1);
+      const id = `heap:${hp.objId}`;
+      const saved = cache.get(id);
       nodeIdx.set(hp.objId, nodes.length);
       nodes.push({
-        id: `heap:${hp.objId}`,
+        id,
         label: hp.objId,
         sub: hp.pyType,
         kind: "heap",
         active: Boolean(hp.isMutated || hp.isRead),
-        x: tx,
-        y: ty + 8,
-        ox: tx,
-        oy: ty,
+        x: saved ? saved.x : tx,
+        y: saved ? saved.y : ty + 8,
+        ox: saved ? saved.ox : tx,
+        oy: saved ? saved.oy : ty,
         tx,
         ty,
         radius: 28,
@@ -200,9 +213,9 @@ export function VerletPointerGraph({
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
     const isDark = theme === "dark";
 
-    const tick = () => {
+    const drawFrame = () => {
       ctx.save();
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
       // Background subtle dot matrix
@@ -216,16 +229,36 @@ export function VerletPointerGraph({
       }
 
       if (!paused && !reduced) {
-        // Verlet integration + home anchor restoring force
+        // Verlet integration + soft home restore
         for (let i = 0; i < nodes.length; i += 1) {
           if (i === draggedIdx) continue;
           const n = nodes[i]!;
-          const vx = (n.x - n.ox) * 0.9;
-          const vy = (n.y - n.oy) * 0.9;
+          const vx = (n.x - n.ox) * 0.88;
+          const vy = (n.y - n.oy) * 0.88;
           n.ox = n.x;
           n.oy = n.y;
-          n.x += vx + (n.tx - n.x) * 0.045;
-          n.y += vy + (n.ty - n.y) * 0.045;
+          n.x += vx + (n.tx - n.x) * 0.032;
+          n.y += vy + (n.ty - n.y) * 0.032;
+        }
+
+        // Hooke spring relaxation along active stack -> heap wires
+        for (const s of springs) {
+          const a = nodes[s.a];
+          const b = nodes[s.b];
+          if (!a || !b) continue;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const stiffness = s.mutated ? 0.14 : 0.08;
+          const delta = ((dist - s.rest) / dist) * stiffness;
+          if (s.a !== draggedIdx) {
+            a.x += dx * delta;
+            a.y += dy * delta;
+          }
+          if (s.b !== draggedIdx) {
+            b.x -= dx * delta;
+            b.y -= dy * delta;
+          }
         }
 
         // Pairwise soft repulsion to prevent overlap
@@ -249,6 +282,13 @@ export function VerletPointerGraph({
               }
             }
           }
+        }
+
+        // Keep nodes clamped safely inside canvas bounds
+        for (const n of nodes) {
+          n.x = Math.max(n.radius + 8, Math.min(w - n.radius - 8, n.x));
+          n.y = Math.max(n.radius + 8, Math.min(h - n.radius - 8, n.y));
+          cache.set(n.id, { x: n.x, y: n.y, ox: n.ox, oy: n.oy });
         }
       }
 
@@ -305,13 +345,46 @@ export function VerletPointerGraph({
       }
 
       ctx.restore();
+    };
+
+    const tick = () => {
+      rafId = null;
+      if (document.hidden || (paused && draggedIdx === null)) return;
+      drawFrame();
       rafId = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    const startLoopIfActive = () => {
+      drawFrame();
+      if (!paused && !reduced && !document.hidden && rafId === null) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const ro =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(() => {
+            resizeCanvas();
+            drawFrame();
+          })
+        : null;
+    ro?.observe(container);
+
+    const onVis = () => {
+      if (!document.hidden) startLoopIfActive();
+      else if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+
+    startLoopIfActive();
 
     return () => {
       if (rafId !== null) cancelAnimationFrame(rafId);
+      ro?.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
       canvas.removeEventListener("pointerdown", onPointerDown);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerup", onPointerUp);

@@ -38,10 +38,11 @@ import {
   type VisualEngineId,
 } from "./EngineRegistry";
 import { MemoryFlowStage } from "./MemoryFlowStage";
-import { SequenceDiagramView } from "./SequenceDiagramView";
 import { ComplexityLatticeStage } from "./ComplexityLatticeStage";
 import { VerletPointerGraph } from "./VerletPointerGraph";
-import { IsometricPipelineNetwork } from "./IsometricPipelineNetwork";
+import { PaperCadExplainer } from "./PaperCadExplainer";
+import { ParticleAlgoStage } from "./ParticleAlgoStage";
+import { ProtocolNetworkStage } from "./ProtocolNetworkStage";
 
 type ComplexityProbeResult = z.infer<typeof ComplexityProbeResultSchema>;
 
@@ -155,6 +156,7 @@ export function StageOrchestrator({
   const [showConsole, setShowConsole] = useState(false);
   const [autopsyUnlocked, setAutopsyUnlocked] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [swarmMode, setSwarmMode] = useState<"semantic" | "gpu3d">("semantic");
   const [isStepping, setIsStepping] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const [showRawTrace, setShowRawTrace] = useState(false);
@@ -602,7 +604,14 @@ export function StageOrchestrator({
         ) : activeEngine === "caliper_3d_sculptor" ? (
           <SpatialStructureSculptor sceneModel={sceneModel} theme={theme} paused={paused} />
         ) : activeEngine === "isometric_cad" ? (
-          <IsometricPipelineNetwork pipeline={pipelineModel} voice={voice} theme={theme} />
+          <PaperCadExplainer
+            problem={problem}
+            pipeline={pipelineModel}
+            memFlow={memFlow}
+            artifact={artifact}
+            voice={voice}
+            theme={theme}
+          />
         ) : activeEngine === "recursion_3d_tower" ? (
           <RecursionExtrusionTower
             memFlow={memFlow}
@@ -621,12 +630,52 @@ export function StageOrchestrator({
             onRunComplexityProbe={onRunComplexityProbe}
           />
         ) : activeEngine === "instanced_swarm" ? (
-          <InstancedSwarmStage
-            memFlow={memFlow}
-            currentStepIndex={curStepIndex}
-            theme={theme}
-            paused={paused}
-          />
+          <div className="space-y-2 h-full flex flex-col">
+            <div className="flex items-center justify-between text-xs px-1">
+              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                Mode: {swarmMode === "semantic" ? "Semantic DSA Force Field" : "WebGL2 640-Instance Swarm"}
+              </span>
+              <div className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => setSwarmMode("semantic")}
+                  className={`rounded px-2 py-0.5 font-semibold ${
+                    swarmMode === "semantic" ? "bg-[var(--accent-brand)] text-white" : "text-[var(--ink-secondary)]"
+                  }`}
+                >
+                  Particle Field
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSwarmMode("gpu3d")}
+                  className={`rounded px-2 py-0.5 font-semibold ${
+                    swarmMode === "gpu3d" ? "bg-[var(--accent-brand)] text-white" : "text-[var(--ink-secondary)]"
+                  }`}
+                >
+                  GPU 3D Swarm
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 min-h-[290px]">
+              {swarmMode === "semantic" ? (
+                <ParticleAlgoStage
+                  problem={problem}
+                  sceneModel={sceneModel}
+                  memFlow={memFlow}
+                  theme={theme}
+                  paused={paused}
+                  voice={voice}
+                />
+              ) : (
+                <InstancedSwarmStage
+                  memFlow={memFlow}
+                  currentStepIndex={curStepIndex}
+                  theme={theme}
+                  paused={paused}
+                />
+              )}
+            </div>
+          </div>
         ) : activeEngine === "memory_wires" ? (
           <MemoryFlowStage
             artifact={artifact}
@@ -640,10 +689,14 @@ export function StageOrchestrator({
             onRunTrace={onRunTrace}
           />
         ) : activeEngine === "sequence_filmstrip" ? (
-          <SequenceDiagramView
+          <ProtocolNetworkStage
             artifact={artifact}
+            snapshot={snapshot}
+            prevSnapshot={prevSnapshot}
+            problem={problem}
             currentStepIndex={curStepIndex}
             onSeekStep={(stepIdx) => store.seek(stepIdx)}
+            voice={voice}
           />
         ) : (
           children2DFlow

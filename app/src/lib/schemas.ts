@@ -125,7 +125,7 @@ export const WorkbenchProblemSchema = z.object({
   difficulty: z.enum(["easy", "medium", "hard"]).default("easy"),
   mode: z.enum(["function", "script"]).default("function"),
   entryFunction: PyIdentifierSchema.optional(),
-  oracleMode: z.enum(["exact", "unordered_multiset", "float_close"]).default("exact"),
+  oracleMode: z.enum(["exact", "unordered_multiset", "unordered_nested", "float_close"]).default("exact"),
   rawStatement: z.string().min(1).max(20_000),
   statement: VoiceCopySchema.optional(),
   asked: z

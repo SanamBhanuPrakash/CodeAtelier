@@ -86,6 +86,7 @@ export interface WorkbenchClientProps {
   localToken: string;
   initialProblemId?: string | undefined;
   initialOpenByop?: boolean | undefined;
+  initialEngine?: VisualEngineId | undefined;
 }
 
 function stripJsonFence(raw: string): string {
@@ -162,6 +163,7 @@ export function WorkbenchClient({
   localToken,
   initialProblemId,
   initialOpenByop = false,
+  initialEngine,
 }: WorkbenchClientProps) {
   const [store] = useState<StepperStore>(() => new StepperStore());
   const snapshot = useSyncExternalStore(store.subscribe, store.getSnapshot, () => null);
@@ -180,6 +182,7 @@ export function WorkbenchClient({
 
   // Workspace Mode: DSA Studio vs Code Animation & 3D Universe Lab
   const [workspaceMode, setWorkspaceMode] = useState<"studio" | "lab">("studio");
+  const [mobilePane, setMobilePane] = useState<PaneKey>("code");
 
   // Flexible Multi-Window Visibility, Fullscreen & Drag Resize Weights
   const [visibleWindows, setVisibleWindows] = useState<Record<PaneKey, boolean>>({
@@ -198,7 +201,9 @@ export function WorkbenchClient({
   const [activeLang, setActiveLang] = useState<SupportedLanguage>("python");
   const [langCodeDrafts, setLangCodeDrafts] = useState<Record<string, string>>({});
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [requestedEngine, setRequestedEngine] = useState<VisualEngineId>("flow_2d_exact");
+  const [requestedEngine, setRequestedEngine] = useState<VisualEngineId>(
+    () => initialEngine ?? "flow_2d_exact"
+  );
 
   const activeCode = useMemo(() => {
     if (activeLang === "python") return activeProblem.userCode;
@@ -265,6 +270,7 @@ export function WorkbenchClient({
   const runSeqRef = useRef(0);
   const autoWarmedRef = useRef(false);
   const saveProblemTimerRef = useRef<number | null>(null);
+  const saveNoteTimerRef = useRef<number | null>(null);
   const workspaceRowRef = useRef<HTMLDivElement | null>(null);
   const pane1Ref = useRef<HTMLDivElement | null>(null);
   const editorFocusRef = useRef<(() => void) | null>(null);
@@ -304,6 +310,10 @@ export function WorkbenchClient({
       .catch(() => {});
     return () => {
       cancelled = true;
+      if (saveNoteTimerRef.current) {
+        window.clearTimeout(saveNoteTimerRef.current);
+        saveNoteTimerRef.current = null;
+      }
     };
   }, [activeProblem.id]);
 
@@ -1083,12 +1093,12 @@ export function WorkbenchClient({
     }
   };
 
-  const renderProblemPane = (fullWidth: boolean) => (
+  const renderProblemPane = (fullWidth: boolean, mobileVisible: boolean) => (
     <div
       ref={pane1Ref}
       tabIndex={-1}
       style={{ "--pane-grow": normalizedPercents.problem } as React.CSSProperties}
-      className={`min-w-0 min-h-[380px] lg:h-[calc(100dvh-5.5rem)] outline-none w-full ${
+      className={`${mobileVisible ? "block" : "hidden lg:block"} min-w-0 min-h-[380px] lg:h-[calc(100dvh-5.5rem)] outline-none w-full ${
         fullWidth ? "lg:flex-1" : "lg:w-0 lg:[flex:var(--pane-grow)_1_0%]"
       }`}
     >
@@ -1117,10 +1127,10 @@ export function WorkbenchClient({
     </div>
   );
 
-  const renderCodePane = (fullWidth: boolean) => (
+  const renderCodePane = (fullWidth: boolean, mobileVisible: boolean) => (
     <div
       style={{ "--pane-grow": normalizedPercents.code } as React.CSSProperties}
-      className={`min-w-0 flex flex-col gap-2.5 min-h-[420px] lg:h-[calc(100dvh-5.5rem)] w-full ${
+      className={`${mobileVisible ? "flex" : "hidden lg:flex"} min-w-0 flex-col gap-2.5 min-h-[420px] lg:h-[calc(100dvh-5.5rem)] w-full ${
         fullWidth ? "lg:flex-1" : "lg:w-0 lg:[flex:var(--pane-grow)_1_0%]"
       }`}
     >
@@ -1455,8 +1465,14 @@ export function WorkbenchClient({
                 value={noteText}
                 onChange={(e) => {
                   const v = e.target.value;
+                  const targetProblemId = activeProblem.id;
                   setNoteText(v);
-                  void saveNote(activeProblem.id, v).catch(() => {});
+                  if (saveNoteTimerRef.current) {
+                    window.clearTimeout(saveNoteTimerRef.current);
+                  }
+                  saveNoteTimerRef.current = window.setTimeout(() => {
+                    void saveNote(targetProblemId, v).catch(() => {});
+                  }, 300);
                 }}
                 placeholder="Capture invariants or edge cases (auto-saved in IndexedDB)..."
                 className="flex-1 w-full resize-none rounded-lg border border-[var(--line-control)] bg-[var(--bg)] p-2 text-xs text-[var(--ink)]"
@@ -1468,12 +1484,12 @@ export function WorkbenchClient({
     </div>
   );
 
-  const renderTheaterPane = (fullWidth: boolean) => (
+  const renderTheaterPane = (fullWidth: boolean, mobileVisible: boolean) => (
     <div
       ref={pane3Ref}
       tabIndex={-1}
       style={{ "--pane-grow": normalizedPercents.theater } as React.CSSProperties}
-      className={`min-w-0 min-h-[420px] lg:h-[calc(100dvh-5.5rem)] outline-none w-full ${
+      className={`${mobileVisible ? "block" : "hidden lg:block"} min-w-0 min-h-[420px] lg:h-[calc(100dvh-5.5rem)] outline-none w-full ${
         fullWidth ? "lg:flex-1" : "lg:w-0 lg:[flex:var(--pane-grow)_1_0%]"
       }`}
     >
@@ -1864,45 +1880,82 @@ export function WorkbenchClient({
           <AnimationLab />
         </main>
       ) : (
-        <main
-          ref={workspaceRowRef}
-          className="flex-1 flex flex-col lg:flex-row gap-2.5 lg:gap-0 p-3 min-h-0 overflow-y-auto lg:overflow-hidden"
-        >
-          {activeOrder.map((paneKey, idx) => {
-            const fullWidth = activeOrder.length === 1;
-            const prevKey = idx > 0 ? activeOrder[idx - 1] : null;
-            return (
-              <div key={paneKey} className="contents">
-                {prevKey ? (
-                  <div
-                    role="separator"
-                    tabIndex={0}
-                    aria-orientation="vertical"
-                    aria-label={`Resize ${prevKey} and ${paneKey} panels`}
-                    onPointerDown={(e) => startResizeDrag(prevKey, paneKey, e)}
-                    onKeyDown={(e) => {
-                      if (e.key === "ArrowLeft") {
-                        e.preventDefault();
-                        nudgeSplit(prevKey, paneKey, -3);
-                      } else if (e.key === "ArrowRight") {
-                        e.preventDefault();
-                        nudgeSplit(prevKey, paneKey, 3);
-                      }
-                    }}
-                    className="hidden lg:flex w-2.5 shrink-0 items-center justify-center cursor-col-resize group select-none focus-visible:outline-none"
-                  >
-                    <div className="h-12 w-1 rounded-full bg-[var(--line-control)] opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100 group-hover:bg-[var(--ember)] group-focus-visible:bg-[var(--ember)] transition-opacity" />
-                  </div>
-                ) : null}
-                {paneKey === "problem"
-                  ? renderProblemPane(fullWidth)
-                  : paneKey === "code"
-                    ? renderCodePane(fullWidth)
-                    : renderTheaterPane(fullWidth)}
-              </div>
-            );
-          })}
-        </main>
+        <>
+          {/* Compact Mobile Studio Switcher (< 1024px) */}
+          <div
+            role="tablist"
+            aria-label="Mobile Studio Panels"
+            data-testid="mobile-pane-tabs"
+            className="flex lg:hidden items-center gap-1 px-3 pt-1 shrink-0"
+          >
+            {(
+              [
+                { key: "problem", label: "Problem" },
+                { key: "code", label: "Code" },
+                { key: "theater", label: "Stage" },
+              ] as const
+            ).map((tab) => {
+              const selected = mobilePane === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setMobilePane(tab.key)}
+                  className={`flex-1 rounded-lg border py-1.5 text-xs font-semibold transition-colors ${
+                    selected
+                      ? "border-[var(--ember)] bg-[var(--ember-btn)] text-white shadow-sm"
+                      : "border-[var(--line-control)] bg-[var(--surface)] text-[var(--ink-2)]"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <main
+            ref={workspaceRowRef}
+            className="flex-1 flex flex-col lg:flex-row gap-2.5 lg:gap-0 p-3 min-h-0 overflow-y-auto lg:overflow-hidden"
+          >
+            {activeOrder.map((paneKey, idx) => {
+              const fullWidth = activeOrder.length === 1;
+              const prevKey = idx > 0 ? activeOrder[idx - 1] : null;
+              const mobileVisible = paneKey === mobilePane || maximizedPane !== null;
+              return (
+                <div key={paneKey} className="contents">
+                  {prevKey ? (
+                    <div
+                      role="separator"
+                      tabIndex={0}
+                      aria-orientation="vertical"
+                      aria-label={`Resize ${prevKey} and ${paneKey} panels`}
+                      onPointerDown={(e) => startResizeDrag(prevKey, paneKey, e)}
+                      onKeyDown={(e) => {
+                        if (e.key === "ArrowLeft") {
+                          e.preventDefault();
+                          nudgeSplit(prevKey, paneKey, -3);
+                        } else if (e.key === "ArrowRight") {
+                          e.preventDefault();
+                          nudgeSplit(prevKey, paneKey, 3);
+                        }
+                      }}
+                      className="hidden lg:flex w-2.5 shrink-0 items-center justify-center cursor-col-resize group select-none focus-visible:outline-none"
+                    >
+                      <div className="h-12 w-1 rounded-full bg-[var(--line-control)] opacity-50 group-hover:opacity-100 group-focus-visible:opacity-100 group-hover:bg-[var(--ember)] group-focus-visible:bg-[var(--ember)] transition-opacity" />
+                    </div>
+                  ) : null}
+                  {paneKey === "problem"
+                    ? renderProblemPane(fullWidth, mobileVisible)
+                    : paneKey === "code"
+                      ? renderCodePane(fullWidth, mobileVisible)
+                      : renderTheaterPane(fullWidth, mobileVisible)}
+                </div>
+              );
+            })}
+          </main>
+        </>
       )}
 
       {/* Safe Shortcuts Dialog */}

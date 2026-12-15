@@ -25,11 +25,12 @@ import {
 import { formatTaggedPyValue } from "@/lib/py-format";
 import type { CompiledEventsArtifact, ComplexityProbeResult, WorkbenchProblem } from "@/lib/schemas";
 import type { StepperStore } from "@/lib/stepper-store";
-import { deriveBackgroundPipelineModel } from "@/lib/trace-narration";
+import { deriveBackgroundPipelineModel, extractStepSceneModel } from "@/lib/trace-narration";
 import { ComplexityLatticeStage } from "./visuals/ComplexityLatticeStage";
 import { IsometricPipelineNetwork } from "./visuals/IsometricPipelineNetwork";
 import { MemoryFlowStage } from "./visuals/MemoryFlowStage";
 import { SequenceDiagramView } from "./visuals/SequenceDiagramView";
+import { SequenceFlipStage } from "./visuals/SequenceFlipStage";
 
 export type VoiceMode = "story" | "plain";
 
@@ -100,6 +101,10 @@ export function VisualInspector({
     if (!snapshot || currentIndex <= 0) return null;
     return store.getStepSnapshot(currentIndex - 1);
   }, [store, snapshot, currentIndex]);
+  const sceneModel = useMemo(
+    () => (artifact && snapshot ? extractStepSceneModel(artifact, snapshot, voice) : null),
+    [artifact, snapshot, voice]
+  );
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 1.5 | 2>(1);
@@ -371,23 +376,32 @@ export function VisualInspector({
         <div className="flex-1 overflow-y-auto p-3 space-y-3">
           {pinnedView === "memory_flow" ? (
             <>
-              <MemoryFlowStage
-                artifact={artifact}
-                snapshot={snapshot}
-                prevSnapshot={prevSnapshot}
-                problem={problem}
-                voice={voice}
-                theme={theme}
-                hoveredEntityId={hoveredEntityId}
-                onHoverEntity={onHoverEntity}
-                onRunTrace={onRunTrace}
-                onInspectAutopsy={() => onChangeView("autopsy")}
-                onLoadFix={
-                  artifact?.autopsy?.alternatives?.[0] && onLoadAlternativeCode
-                    ? () => onLoadAlternativeCode(artifact.autopsy!.alternatives![0]!.code)
-                    : undefined
-                }
-              />
+              {embeddedStage ? (
+                <SequenceFlipStage
+                  sceneModel={sceneModel}
+                  problemTitle={problem.title}
+                  onRunTrace={onRunTrace}
+                  onHoverEntity={onHoverEntity}
+                />
+              ) : (
+                <MemoryFlowStage
+                  artifact={artifact}
+                  snapshot={snapshot}
+                  prevSnapshot={prevSnapshot}
+                  problem={problem}
+                  voice={voice}
+                  theme={theme}
+                  hoveredEntityId={hoveredEntityId}
+                  onHoverEntity={onHoverEntity}
+                  onRunTrace={onRunTrace}
+                  onInspectAutopsy={() => onChangeView("autopsy")}
+                  onLoadFix={
+                    artifact?.autopsy?.alternatives?.[0] && onLoadAlternativeCode
+                      ? () => onLoadAlternativeCode(artifact.autopsy!.alternatives![0]!.code)
+                      : undefined
+                  }
+                />
+              )}
 
               {/* Inline Sub-Expressions + Stdout Deck (no hunting across separate tabs!) */}
               {snapshot ? (

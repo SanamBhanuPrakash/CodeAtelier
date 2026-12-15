@@ -1,6 +1,6 @@
 # CodeAtelier
 
-Browser-native algorithm execution workbench pairing deterministic line-by-line state traces with 2D memory graphs, persistent Three.js WebGL scenes, isometric vector CAD diagrams, and interactive video walkthroughs.
+Browser-native algorithm execution workbench pairing deterministic line-by-line state traces across 44 curated problems (14 canonical pattern tracks from Foundations & I/O through 2D DP & Intervals) and 6 languages with 2D memory graphs, Three.js WebGL scenes, Paper-CAD isometric diagrams, packet-flow sequence inspectors, particle fields, and interactive video walkthroughs.
 
 All code execution runs client-side inside locked-down browser sandboxes under strict Content Security Policy (zero `eval()` in production, zero outbound network access from sandboxes).
 
@@ -11,22 +11,28 @@ app/
   src/
     app/
       page.tsx                  # Static interactive overview & hero CAD scrubber
-      problems/page.tsx         # 14-pattern problem directory & review filter
-      solve/[slug]/page.tsx     # Three-pane workbench (Brief | Monaco | Stage)
+      problems/page.tsx         # 14-pattern directory (44 Easy/Medium/Hard problems)
+      solve/[slug]/page.tsx     # Multi-pane workbench with ?engine= deep-linking
       solve/byop/page.tsx       # Bring Your Own Problem workflow
       studio/page.tsx           # Standalone WebGL/GLSL/Verlet graphics lab
+      robots.ts                 # Crawler policy
+      sitemap.ts                # Canonical & problem route sitemap
       api/ai/route.ts           # Optional Anthropic BYOP/clarification endpoint
     components/
-      WorkbenchClient.tsx       # Multi-language routing, split panes, Cmd+K switcher
+      WorkbenchClient.tsx       # Multi-language routing, split/max panes, Cmd+K switcher
       CodeEditor.tsx            # Self-hosted VS Code Monaco editor (/public/vs)
       StatementAndProbePane.tsx # Constraints, examples, chaff probes, hints
-      ProblemExplainerStage.tsx # 2D SVG, 3D Concept Rig, Story CAD & .webm Video
-      visuals/                  # 10 execution visualizers (WebGL, CAD, Physics, 2D)
+      ProblemExplainerStage.tsx # 2D Visual, Particle, Paper-CAD, Packet Net, 3D & Video
+      visuals/                  # 10 execution visualizers (WebGL, CAD, Particle, Physics, 2D)
     lib/
-      polyglot-stepper.ts       # Zero-eval Acorn AST interpreter + preprocessors
+      curated-catalog.ts        # 14 canonical pattern tracks & lightweight route metadata
+      curated-seed.ts           # Core + extended 44-problem catalog & hidden/Day-3 suites
+      advanced-patterns-seed.ts # 27 additional Medium/Hard problems across 14 tracks
+      polyglot-adapters.ts      # Complete non-Python starters (core + extended modules)
+      polyglot-stepper.ts       # Zero-eval Acorn AST interpreter + TS/C++/Java/Go preprocessors
       sandbox-client.ts         # Pyodide WASM iframe client
       js-sandbox-client.ts      # Polyglot AST iframe client
-      stepper-store.ts          # Immutable keyframe/delta trace state store
+      stepper-store.ts          # Immutable keyframe/delta trace state store (COW locals)
       studio-pmrem.ts           # Prefiltered studio reflections & chamfered geometry
     sandbox/
       runner.ts                 # Pyodide 314.0.8 sandbox entrypoint
@@ -54,11 +60,11 @@ docs/                           # Architecture notes and verification design spe
 
 ## Key Capabilities
 
-- **Self-Hosted VS Code Monaco Editor:** Bundled locally in `public/vs/` at build time (`scripts/build-sandbox.mjs`) so zero third-party CDNs run. Configured with Python indent/outdent `onEnterRules`, bracket pair colorization, multi-cursor editing, find/replace (`Ctrl+F`), `F1` Command Palette, inline variable badges, and hover diagnostics.
-- **Problem Statement Explainers Before Coding:** Every problem brief renders interactive 2D diagrams, a Three.js physical concept rig, isometric story blocks, and a `PlaybackClock`-driven `<canvas>` lesson player with speed control, optional Web Speech narration, and `.webm` download.
-- **10 Execution Visual Engines:** Switch seamlessly between 2D Array Flow, PMREM Metallic 3D Diorama, Pointer Calipers & Hash Drum, 3D Recursion Tower, 30-degree Vector CAD Pipeline, Verlet Pointer Graph, Big-O Lattice, Single-Draw 640-Instance GPU Swarm, Stack/Heap Memory Wires, and Step Sequence Strip. All WebGL engines retain their GPU context across trace steps instead of rebuilding on every step.
-- **Error-Lock Autopsy:** Syntax and runtime mistakes highlight the failing line, compare wrong vs. valid patterns, detect pasted JS/C++/Java/Go syntax inside Python mode (offering a one-click language switch), and hold 3D visuals locked until resolved or manually unlocked.
-- **Comprehension Gates:** Includes Constraint X-Ray hover highlights, Probe-and-Catch adversarial testing, hidden + Day-3 spaced-repetition review suites, Explain Back checks, and IndexedDB JSON backup/restore.
+- **Self-Hosted VS Code Monaco Editor:** Bundled locally in `public/vs/` at build time (`scripts/build-sandbox.mjs`) so zero third-party CDNs run. Configured with Python indent/outdent `onEnterRules`, bracket pair colorization, multi-cursor editing, find/replace (`Ctrl+F`), `F1` Command Palette, inline variable badges, hover diagnostics, and a responsive mobile symbol bar.
+- **6-Mode Problem Explainers:** Every problem brief provides synchronized `2D Visual`, `Particle`, `Paper-CAD` (with Step Rail and Key Idea cards), `Packet Net` (`NETWORK`/`SEQUENCE` protocol view), `3D Scene` (pooled WebGL context with recovery overlay), and a `PlaybackClock`-driven `.webm` lesson video player with Web Speech narration and speed control.
+- **10 Execution Visual Engines:** Switch seamlessly (or deep-link via `?engine=`) between `3D Conductor` (`01`), `3D Calipers` (`02`), `Paper CAD` (`03`), `3D Extrusion` (`04`), `2D Flow` (`05`), `Verlet Force` (`06`), `O(N) Growth` (`07`), `Particle Flow` (`08`), `Memory Flow` (`09`), and `Packet Net` (`10`). WebGL stages preserve canvas contexts across trace steps and surface a non-destructive recovery overlay on context loss.
+- **44 Problems Across 14 Pattern Tracks:** Spans 16 Easy, 20 Medium, and 8 Hard classics (such as Trapping Rain Water, Minimum Window Substring, Median of Two Sorted Arrays, Merge K Sorted Lists, Word Ladder, N-Queens, Edit Distance, and Largest Rectangle in Histogram) with Constraint X-Ray highlights, Probe-and-Catch chaff robots, hidden + Day-3 spaced-repetition suites (including `unordered_nested` comparison), and indexed IndexedDB JSON backup/restore.
+- **Error-Lock Autopsy & Resizable Panes:** Syntax and runtime mistakes highlight the failing line, compare wrong vs. valid patterns, detect pasted JS/C++/Java/Go syntax inside Python mode (offering a one-click language switch), hold 3D visuals locked until resolved or manually unlocked, and allow per-pane resizing or full-screen focus (`Problem`, `Code`, `Stage`).
 
 ## Security & Sandbox Controls
 
@@ -85,9 +91,11 @@ Open `http://127.0.0.1:3000`.
 
 ```bash
 cd app
+npm run build:sandbox
+npx next typegen
 npm run typecheck    # tsc --noEmit
 npm run lint         # ESLint across src and tests
-npm test             # Vitest unit suites (core catalog + polyglot AST stepper + CSP checks)
+npm test             # Vitest unit suites (core catalog + 43x5 polyglot AST matrix + CSP checks)
 npm run build        # Rebuilds sandboxes + Next.js production bundle
 npx playwright test  # Chromium end-to-end verification against next start
 ```

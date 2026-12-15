@@ -19,9 +19,10 @@ function normalizeVarKind(kind: string): "var" | "let" | "const" {
 }
 
 const MAX_STEPS = 5000;
-const MAX_CALL_DEPTH = 128;
+const MAX_CALL_DEPTH = 60;
 const MAX_STDOUT = 32768;
 const MAX_WALL_MS = 1200;
+const MAX_ARRAY_LEN = 50_000;
 
 const FORBIDDEN_KEYS = new Set([
   "__proto__",
@@ -247,6 +248,219 @@ function maskTsNonNullAndGenerics(line: string): string {
   return out;
 }
 
+function findMatchingDelimiter(text: string, openIdx: number, openCh: string, closeCh: string): number {
+  let depth = 0;
+  let quote: string | null = null;
+  for (let i = openIdx; i < text.length; i++) {
+    const ch = text[i]!;
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+    } else if (ch === openCh) {
+      depth++;
+    } else if (ch === closeCh) {
+      depth--;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function stripTsFunctionSignature(line: string): string {
+  const m = /^(\s*(?:export\s+)?(?:async\s+)?function\s+[A-Za-z_]\w*)(?:<[^>]+>)?\s*\(/.exec(line);
+  if (!m) return line;
+  const openParenIdx = line.indexOf("(", m[1]!.length);
+  const closeParenIdx = findMatchingDelimiter(line, openParenIdx, "(", ")");
+  if (closeParenIdx === -1) return line;
+  const cleanParams = stripParamsTypes(line.slice(openParenIdx + 1, closeParenIdx));
+  const afterParen = line.slice(closeParenIdx + 1);
+  // Find `{` at top-level depth (skipping `: ReturnType` which may contain `{ ... }` if object type, or stop at last `{` opening body)
+  let tail = afterParen;
+  const colonMatch = /^\s*:\s*/.exec(afterParen);
+  if (colonMatch) {
+    let i = colonMatch[0].length;
+    let angle = 0;
+    let paren = 0;
+    let brace = 0;
+    let bracket = 0;
+    let quote: string | null = null;
+    while (i < afterParen.length) {
+      const ch = afterParen[i]!;
+      if (quote) {
+        if (ch === "\\") i++;
+        else if (ch === quote) quote = null;
+        i++;
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === "`") quote = ch;
+      else if (ch === "<") angle++;
+      else if (ch === ">" && angle > 0) angle--;
+      else if (ch === "(") paren++;
+      else if (ch === ")") paren = Math.max(0, paren - 1);
+      else if (ch === "[") bracket++;
+      else if (ch === "]") bracket = Math.max(0, bracket - 1);
+      else if (ch === "{") {
+        if (paren === 0 && angle === 0 && bracket === 0 && brace === 0) {
+          // Determine if `{` is the function body or an inline object return type `{ ... } {`
+          const matchingClose = findMatchingDelimiter(afterParen, i, "{", "}");
+          const afterBrace = matchingClose >= 0 ? afterParen.slice(matchingClose + 1).trim() : "";
+          if (matchingClose !== -1 && (afterBrace.startsWith("{") || afterBrace.startsWith("|") || afterBrace.startsWith("&"))) {
+            brace++;
+          } else {
+            break;
+          }
+        } else {
+          brace++;
+        }
+      } else if (ch === "}") {
+        brace = Math.max(0, brace - 1);
+      }
+      i++;
+    }
+    tail = (afterParen[i] === "{" ? " " : "") + afterParen.slice(i);
+  }
+  return `${m[1]}(${cleanParams})${tail}`;
+}
+
+function stripTsVarAnnotations(line: string): string {
+  const declStart = /^(\s*(?:export\s+)?(?:const|let|var)\s+)/.exec(line);
+  if (!declStart) return line;
+  let i = declStart[0].length;
+  let out = line.slice(0, i);
+  let depthParen = 0;
+  let depthBrace = 0;
+  let depthBracket = 0;
+  let expectType = true;
+  let quote: string | null = null;
+
+  while (i < line.length) {
+    const ch = line[i]!;
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < line.length) {
+        out += line[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    const atTop = depthParen === 0 && depthBrace === 0 && depthBracket === 0;
+    if (atTop && expectType && ch === ":") {
+      // Skip TS type annotation tracking nested (), {}, [], <> until top-level `=` (not `=>`), `,`, `;`
+      let j = i + 1;
+      let tParen = 0;
+      let tBrace = 0;
+      let tBracket = 0;
+      let tAngle = 0;
+      let tQuote: string | null = null;
+      while (j < line.length) {
+        const tc = line[j]!;
+        if (tQuote) {
+          if (tc === "\\") j += 2;
+          else {
+            if (tc === tQuote) tQuote = null;
+            j++;
+          }
+          continue;
+        }
+        if (tc === "'" || tc === '"' || tc === "`") {
+          tQuote = tc;
+        } else if (tc === "(") tParen++;
+        else if (tc === ")") tParen = Math.max(0, tParen - 1);
+        else if (tc === "{") tBrace++;
+        else if (tc === "}") tBrace = Math.max(0, tBrace - 1);
+        else if (tc === "[") tBracket++;
+        else if (tc === "]") tBracket = Math.max(0, tBracket - 1);
+        else if (tc === "<") tAngle++;
+        else if (tc === ">" && line[j - 1] !== "=") tAngle = Math.max(0, tAngle - 1);
+        else if (tParen === 0 && tBrace === 0 && tBracket === 0 && tAngle === 0) {
+          if ((tc === "=" && line[j + 1] !== ">") || tc === "," || tc === ";") {
+            break;
+          }
+        }
+        j++;
+      }
+      // Trim trailing whitespace before `:` and re-insert single space before `=` if needed
+      out = out.replace(/\s+$/, "");
+      if (line[j] === "=") out += " ";
+      expectType = false;
+      i = j;
+      continue;
+    }
+
+    if (ch === "(") depthParen++;
+    else if (ch === ")") depthParen = Math.max(0, depthParen - 1);
+    else if (ch === "{") depthBrace++;
+    else if (ch === "}") depthBrace = Math.max(0, depthBrace - 1);
+    else if (ch === "[") depthBracket++;
+    else if (ch === "]") depthBracket = Math.max(0, depthBracket - 1);
+    else if (atTop && ch === "=" && line[i + 1] !== ">") expectType = false;
+    else if (atTop && ch === ",") expectType = true;
+
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function stripTsArrowAnnotations(line: string): string {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < line.length) {
+    const ch = line[i]!;
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < line.length) {
+        out += line[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === "(") {
+      const closeIdx = findMatchingDelimiter(line, i, "(", ")");
+      if (closeIdx !== -1) {
+        const rest = line.slice(closeIdx + 1);
+        // Check for `) =>` or `): ReturnType =>` without crossing `;` or lines
+        const retMatch = /^(?:\s*:\s*([^={;]+?))?\s*=>/.exec(rest);
+        // Ensure we don't accidentally match ternary inside later argument before a later arrow
+        const hasTypeAnnotation = retMatch && (!retMatch[1] || !/[;{}]/.test(retMatch[1]));
+        const inner = line.slice(i + 1, closeIdx);
+        // Check there is no inner arrow inside `(` (so outer call `prefixes.map(...)` isn't treated as arrow params!)
+        if (hasTypeAnnotation && !inner.includes("=>")) {
+          out += `(${stripParamsTypes(inner)}) =>`;
+          i = closeIdx + 1 + retMatch[0].length;
+          continue;
+        }
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
 function preprocessTypeScript(source: string): string {
   const lines = source.split("\n");
   let inBlockComment = false;
@@ -281,25 +495,9 @@ function preprocessTypeScript(source: string): string {
         return `// ${trimmed}`;
       }
 
-      // function foo<T>(a: number, b: string): boolean {
-      line = line.replace(
-        /^(\s*(?:export\s+)?(?:async\s+)?function\s+[A-Za-z_]\w*)(?:<[^>]+>)?\(([^)]*)\)(?:\s*:\s*[^={]+)?(\s*\{?)/,
-        (_, head: string, params: string, tail: string) =>
-          `${head}(${stripParamsTypes(params)})${tail}`
-      );
-
-      // const x: Type = expr; / let x: Type;
-      line = line.replace(
-        /^(\s*(?:const|let|var)\s+[A-Za-z_]\w*)\s*:\s*[^=;]+([=;])/,
-        "$1$2"
-      );
-
-      // Arrow functions: (a: number, b: string): number =>
-      line = line.replace(
-        /\(([^)]*)\)\s*:\s*[A-Za-z0-9_<>\[\]\s|&?]+(?==>)/g,
-        (_, params: string) => `(${stripParamsTypes(params)}) `
-      );
-
+      line = stripTsFunctionSignature(line);
+      line = stripTsVarAnnotations(line);
+      line = stripTsArrowAnnotations(line);
       line = maskTsNonNullAndGenerics(line);
       return line;
     })
@@ -307,13 +505,13 @@ function preprocessTypeScript(source: string): string {
 }
 
 function convertCppBraceLiterals(expr: string): string {
-  // Replace C++ list/return initializer literals like `return {seen[need], i};` or `= {1, 2};`
+  // Replace C++ list/return initializer literals like `return {seen[need], i};` or `= {1, 2};` or `= {};`
   let out = expr.replace(
     /\breturn\s+\{([^{}]*)\}/g,
     (_, inner: string) => `return [${inner}]`
   );
   out = out.replace(
-    /=\s*\{([^{};]+)\}/g,
+    /=\s*\{([^{};]*)\}/g,
     (_, inner: string) => `= [${inner}]`
   );
   return out;
@@ -323,9 +521,17 @@ function wrapGoCondParens(cond: string): string {
   const c = cond.trim();
   if (!c.startsWith("(") || !c.endsWith(")")) return `(${c})`;
   let depth = 0;
+  let quote: string | null = null;
   for (let i = 0; i < c.length; i++) {
-    if (c[i] === "(") depth++;
-    else if (c[i] === ")") {
+    const ch = c[i]!;
+    if (quote) {
+      if (ch === "\\") i++;
+      else if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") quote = ch;
+    else if (ch === "(") depth++;
+    else if (ch === ")") {
       depth--;
       if (depth === 0 && i < c.length - 1) return `(${c})`;
     }
@@ -356,50 +562,119 @@ function preprocessCpp(source: string): string {
       }
 
       // Unwrap class Solution { ... };
-      if (/^class\s+Solution\b/.test(trimmed)) {
-        classBraceDepth = 1;
-        return "// class Solution {";
+      if (classBraceDepth === 0 && /^class\s+Solution\b/.test(trimmed)) {
+        classBraceDepth = trimmed.includes("{") ? 1 : -1;
+        return `// ${trimmed}`;
       }
-      if (classBraceDepth > 0 && /^};?$/.test(trimmed)) {
-        classBraceDepth = 0;
-        return "// }";
+      if (classBraceDepth === -1) {
+        const stripped = trimmed.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*$/g, "");
+        const opens = (stripped.match(/\{/g) || []).length;
+        const closes = (stripped.match(/\}/g) || []).length;
+        if (opens > 0) {
+          classBraceDepth = opens - closes;
+          if (trimmed === "{") return "// {";
+        } else {
+          return line;
+        }
+      } else if (classBraceDepth > 0) {
+        const stripped = trimmed.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*$/g, "");
+        const opens = (stripped.match(/\{/g) || []).length;
+        const closes = (stripped.match(/\}/g) || []).length;
+        classBraceDepth += opens - closes;
+        if (classBraceDepth <= 0) {
+          classBraceDepth = 0;
+          if (/^};?$/.test(trimmed)) {
+            return "// }";
+          }
+        }
       }
 
-      // Function declarations MUST run before STL constructor rewrites so vector<int> fn(vector<int>& ...) isn't misread as constructor
+      line = line.replace(/\bNULL\b|\bnullptr\b/g, "null");
+
+      // Function declarations MUST require `{` so `vector<int> dp(n, 0);` is never mistaken for a function definition
       line = line.replace(
-        /^(\s*)(?:inline\s+|static\s+|virtual\s+|public\s+|private\s+)?(?:(?:unsigned\s+|signed\s+|long\s+)*(?:vector\s*<[^>]+>|unordered_map\s*<[^>]+>|map\s*<[^>]+>|set\s*<[^>]+>|pair\s*<[^>]+>|int|long|double|float|bool|string|void|auto|char))\s*[&*]?\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{?)/,
+        /^(\s*)(?:inline\s+|static\s+|virtual\s+|public\s+|private\s+)?(?:(?:unsigned\s+|signed\s+|long\s+)*(?:vector\s*<(?:[^<>]|<[^<>]*>)+>|unordered_map\s*<(?:[^<>]|<[^<>]*>)+>|map\s*<(?:[^<>]|<[^<>]*>)+>|set\s*<(?:[^<>]|<[^<>]*>)+>|pair\s*<[^>]+>|int|long|double|float|bool|string|void|auto|char))\s*[&*]?\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{)/,
         (_, indent: string, fnName: string, params: string, tail: string) =>
           `${indent}function ${fnName}(${stripParamsTypes(params)})${tail}`
       );
+      line = line.replace(/\bqueue\s*<[^>]+>\s+([A-Za-z_]\w*)\b/g, "let $1 = []");
+      line = line.replace(/\.pop\(\)\s*;/g, ".shift();");
+
+      // C++ lambdas: [](const auto& a, auto b) { ... } -> (a, b) => { ... }
+      line = line.replace(
+        /\[[^\]]*\]\s*\(([^)]*)\)\s*(?:->\s*[^{]+)?\{/g,
+        (_, params: string) => `(${stripParamsTypes(params)}) => {`
+      );
+
+      // Inline C++ vector initializer expressions like `vector<int>{}` or `vector<int>{1, 2}`
+      line = line.replace(
+        /\bvector\s*<(?:[^<>]|<[^>]*>)+>\s*\{([^{}]*)\}/g,
+        (_, inner: string) => `[${inner}]`
+      );
+      line = line.replace(/\.push_back\(\s*\{([^{}]*)\}\s*\)/g, ".push_back([$1])");
+
+      // Nested vector<vector<int>> dp(rows, vector<int>(cols, val));
+      line = line.replace(
+        /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*\(([^,]+),\s*vector\s*<[^>]+>\s*\(([^,]+),\s*([^)]+)\)\s*\)/g,
+        "let $1 = Array.from({ length: $2 }, () => new Array($3).fill($4))"
+      );
+      line = line.replace(
+        /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*=\s*\{([^{}]*)\}/g,
+        "let $1 = [$2]"
+      );
+      line = line.replace(
+        /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*=/g,
+        "let $1 ="
+      );
+      line = line.replace(
+        /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)(?!\s*=)/g,
+        "let $1 = []"
+      );
+      line = line.replace(
+        /\bstack\s*<[^>]+>\s+([A-Za-z_]\w*)\b/g,
+        "let $1 = []"
+      );
+      line = line.replace(/\.top\(\)/g, ".back()");
+      line = line.replace(/\bINT_MAX\b/g, "2147483647");
+      line = line.replace(/\bINT_MIN\b/g, "-2147483648");
 
       // C++ STL containers
       // vector<T> name(n, val); -> let name = new Array(n).fill(val);
       line = line.replace(
-        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*\(([^,)]+),\s*([^)]+)\)(?=\s*[;=])/g,
+        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*\(((?:[^(),]|\([^)]*\))+),\s*((?:[^()]|\([^)]*\))+)\)(?=\s*[;=]|$)/g,
         "let $1 = new Array($2).fill($3)"
       );
       line = line.replace(
-        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*\(([^)]+)\)(?=\s*[;=])/g,
+        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*\(((?:[^()]|\([^)]*\))+)\)(?=\s*[;=]|$)/g,
         "let $1 = new Array($2).fill(0)"
       );
       line = line.replace(
-        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)(?:\s*=\s*\{([^}]*)\})?/g,
-        (_, name: string, init?: string) =>
-          init !== undefined ? `let ${name} = [${init}]` : `let ${name} = []`
+        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*=\s*\{([^{}]*)\}/g,
+        "let $1 = [$2]"
       );
       line = line.replace(
-        /\b(?:unordered_map|map)\s*<[^,>]+,\s*([^>]+)>\s+([A-Za-z_]\w*)/g,
+        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*=/g,
+        "let $1 ="
+      );
+      line = line.replace(
+        /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)(?!\s*=)/g,
+        "let $1 = []"
+      );
+      line = line.replace(
+        /\b(?:unordered_map|map)\s*<(?:[^<>]|<[^>]*>)+,\s*((?:[^<>]|<[^>]*>)+)>\s+([A-Za-z_]\w*)/g,
         (_, valType: string, name: string) => {
-          const defVal = /string/i.test(valType)
-            ? '""'
-            : /bool/i.test(valType)
-              ? "false"
-              : "0";
+          const defVal = /vector|</i.test(valType)
+            ? "undefined"
+            : /string/i.test(valType)
+              ? '""'
+              : /bool/i.test(valType)
+                ? "false"
+                : "0";
           return `let ${name} = __dsaMap(${defVal})`;
         }
       );
       line = line.replace(
-        /\b(?:unordered_set|set)\s*<[^>]+>\s+([A-Za-z_]\w*)/g,
+        /\b(?:unordered_set|set)\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)/g,
         "let $1 = __dsaSet()"
       );
 
@@ -481,44 +756,268 @@ function preprocessJava(source: string): string {
         "function main()"
       );
 
-      // Method declaration inside class: public int[] two_sum(int[] nums, int target) {
+      // Method declaration inside class (require `{`, exclude control/return keywords)
       line = line.replace(
-        /^(\s*)(?:public|private|protected)?\s*(?:static\s+)?(?:[A-Za-z_]\w*(?:<[^>]+>)?(?:\[\])*)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{?)/,
-        (match, indent: string, fnName: string, params: string, tail: string) => {
-          if (fnName === "if" || fnName === "for" || fnName === "while") return match;
+        /^(\s*)(?:public|private|protected)?\s*(?:static\s+)?([A-Za-z_]\w*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)+>)?(?:\[\])*)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{)/,
+        (match, indent: string, retType: string, fnName: string, params: string, tail: string) => {
+          if (
+            fnName === "if" ||
+            fnName === "for" ||
+            fnName === "while" ||
+            /^(?:return|else|throw|new|case|yield|switch)$/.test(retType)
+          ) {
+            return match;
+          }
           return `${indent}function ${fnName}(${stripParamsTypes(params)})${tail}`;
         }
       );
 
-      // Constructors: new HashMap<>() / new HashSet<>() / new ArrayList<>() / new int[] { a, b }
-      line = line.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Map\s*(?:<[^>]*>)?\s*\(\s*\)/g, "__dsaMap()");
-      line = line.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Set\s*(?:<[^>]*>)?\s*\(\s*\)/g, "__dsaSet()");
-      line = line.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<[^>]*>)?\s*\(\s*\)/g, "[]");
-      line = line.replace(/\bnew\s+(?:int|long|double|boolean|String|char)\[\]\s*\{([^}]*)\}/g, "[$1]");
-      line = line.replace(/\bnew\s+(?:int|long|double|boolean|String|char)\[([^\]]+)\]/g, "new Array($1).fill(0)");
-
-      // Local declarations: Map<String, Integer> seen = ...; / int left = 0;
+      // Constructors: new HashMap<>() / new HashSet<>() / new ArrayList<>() / new String(chars) / new int[] { a, b }
+      line = line.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Map\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "__dsaMap()");
+      line = line.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Set\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "__dsaSet()");
+      line = line.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "[]");
+      line = line.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(([^)]+)\)/g, "Array.from($1)");
+      line = line.replace(/\bnew\s+String\s*\(\s*([A-Za-z_]\w*)\s*\)/g, '$1.join("")');
+      line = line.replace(/\bArrays\.fill\s*\(\s*([^,]+),\s*([^)]+)\)/g, "$1.fill($2)");
+      line = line.replace(/\bnew\s+(?:int|long|double|boolean|String|char|Object|Integer)\[\]\s*\{([^}]*)\}/g, "[$1]");
       line = line.replace(
-        /\b(?:final\s+)?(?:Map|HashMap|Set|HashSet|List|ArrayList|Queue|Deque)\s*<[^>]+>\s+([A-Za-z_]\w*)\b/g,
+        /\bnew\s+(?:int|long|double|boolean|String|char|Object|Integer)\[([^\]]+)\]\[([^\]]+)\]/g,
+        "Array.from({ length: $1 }, () => new Array($2).fill(0))"
+      );
+      line = line.replace(/\bnew\s+(?:int|long|double|boolean|String|char|Object|Integer)\[([^\]]+)\]/g, "new Array($1).fill(0)");
+
+      // Local declarations: List<List<Integer>> res = ...; / Map<String, List<String>> buckets = ...;
+      line = line.replace(
+        /\b(?:final\s+)?(?:Map|HashMap|Set|HashSet|List|ArrayList|Queue|Deque|ArrayDeque|Stack)\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)+>\s+([A-Za-z_]\w*)\b/g,
         "let $1"
       );
       line = line.replace(
-        /\b(?:final\s+)?(?:int|long|double|float|boolean|char|String|Object)\s*(?:\[\])*\s+([A-Za-z_]\w*)\b(?=\s*(=|;|,))/g,
+        /\bnew\s+(?:ArrayDeque|Stack)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g,
+        "[]"
+      );
+      line = line.replace(/\.toCharArray\(\)/g, ".split('')");
+      line = line.replace(/\.charAt\(/g, ".charAt(");
+      line = line.replace(/\.peek\(\)/g, ".back()");
+      line = line.replace(/\.push\(/g, ".push(");
+      line = line.replace(/\.pop\(\)/g, ".pop()");
+      line = line.replace(
+        /\bfor\s*\(\s*(?:(?:int|long|double|float|boolean|char|String|Integer|Object|var)(?:\[\])*|List\s*<[^>]+>)\s+([A-Za-z_]\w*)\s*:\s*([^)]+)\)/g,
+        "for (let $1 of $2)"
+      );
+      line = line.replace(
+        /\b(?:final\s+)?(?:int|long|double|float|boolean|char|String|Object|Integer)\s*(?:\[\])*\s+([A-Za-z_]\w*)\b(?=\s*(=|;|,))/g,
         "let $1"
       );
       line = line.replace(
         /\bfor\s*\(\s*(?:int|long|char|String|var)\s+/g,
         "for (let "
       );
-      line = line.replace(/\bfor\s*\(\s*let\s+([A-Za-z_]\w*)\s*:\s*([^)]+)\)/g, "for (let $1 of $2)");
 
       line = line.replace(/\bSystem\.out\.println\b/g, "console.log");
       line = line.replace(/\bSystem\.out\.print\b/g, "console.log");
       line = line.replace(/\bInteger\.MAX_VALUE\b/g, "2147483647");
       line = line.replace(/\bInteger\.MIN_VALUE\b/g, "-2147483648");
+      line = line.replace(/(\([^()]*\))\s*->/g, (_, params: string) => `(${stripParamsTypes(params.slice(1, -1))}) =>`);
+      line = line.replace(/(?<![A-Za-z0-9_])([A-Za-z_]\w*)\s*->/g, "$1 =>");
       return line;
     })
     .join("\n");
+}
+
+function replaceGoSliceLiterals(line: string): string {
+  const re = /(?:^|[^A-Za-z0-9_])((?:\[\])+(?:int|string|bool|float64)\s*\{)/g;
+  let out = line;
+  // Iteratively convert from outermost occurrences inside-out safe enough since literals don't cross strings
+  let safety = 0;
+  while (safety++ < 16) {
+    re.lastIndex = 0;
+    const m = re.exec(out);
+    if (!m) break;
+    const startIdx = m.index + m[0].length - m[1]!.length;
+    const openBraceIdx = out.indexOf("{", startIdx);
+    const closeBraceIdx = findMatchingDelimiter(out, openBraceIdx, "{", "}");
+    if (closeBraceIdx === -1) break;
+    const isNested2D = m[1]!.startsWith("[][]");
+    const inner = out.slice(openBraceIdx + 1, closeBraceIdx);
+    let convertedInner = "";
+    let depth = 0;
+    let quote: string | null = null;
+    for (let i = 0; i < inner.length; i++) {
+      const ch = inner[i]!;
+      if (quote) {
+        convertedInner += ch;
+        if (ch === "\\" && i + 1 < inner.length) {
+          convertedInner += inner[i + 1];
+          i++;
+        } else if (ch === quote) {
+          quote = null;
+        }
+        continue;
+      }
+      if (ch === "'" || ch === '"' || ch === "`") {
+        quote = ch;
+        convertedInner += ch;
+      } else if (ch === "{") {
+        depth++;
+        convertedInner += isNested2D && depth === 1 ? "[" : "{";
+      } else if (ch === "}") {
+        convertedInner += isNested2D && depth === 1 ? "]" : "}";
+        depth = Math.max(0, depth - 1);
+      } else {
+        convertedInner += ch;
+      }
+    }
+    out = out.slice(0, startIdx) + `[${convertedInner}]` + out.slice(closeBraceIdx + 1);
+  }
+  return out;
+}
+
+function replaceGoSlices(line: string): string {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < line.length) {
+    const ch = line[i]!;
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < line.length) {
+        out += line[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    if (ch === "[" && out.length > 0 && /[A-Za-z0-9_)\]]/.test(out[out.length - 1]!)) {
+      const closeIdx = findMatchingDelimiter(line, i, "[", "]");
+      if (closeIdx !== -1) {
+        const inside = line.slice(i + 1, closeIdx);
+        // Find ':' at top level inside brackets
+        let depth = 0;
+        let q: string | null = null;
+        let colonPos = -1;
+        for (let k = 0; k < inside.length; k++) {
+          const ic = inside[k]!;
+          if (q) {
+            if (ic === "\\") k++;
+            else if (ic === q) q = null;
+            continue;
+          }
+          if (ic === "'" || ic === '"' || ic === "`") q = ic;
+          else if (ic === "(" || ic === "[" || ic === "{") depth++;
+          else if (ic === ")" || ic === "]" || ic === "}") depth = Math.max(0, depth - 1);
+          else if (ic === ":" && depth === 0) {
+            colonPos = k;
+            break;
+          }
+        }
+        if (colonPos !== -1) {
+          // Walk backwards on `out` to capture target identifier/member/index chain
+          const tEnd = out.length;
+          let tStart = tEnd;
+          while (tStart > 0) {
+            const pc = out[tStart - 1]!;
+            if (/[A-Za-z0-9_.]/.test(pc)) {
+              tStart--;
+            } else if (pc === "]" || pc === ")") {
+              const openMatch = pc === "]" ? "[" : "(";
+              let bd = 1;
+              tStart -= 2;
+              while (tStart >= 0 && bd > 0) {
+                if (out[tStart] === pc) bd++;
+                else if (out[tStart] === openMatch) bd--;
+                if (bd > 0) tStart--;
+              }
+              if (tStart < 0) { tStart = 0; break; }
+            } else {
+              break;
+            }
+          }
+          const targetExpr = out.slice(tStart, tEnd);
+          const aExpr = inside.slice(0, colonPos).trim() || "0";
+          const bExpr = inside.slice(colonPos + 1).trim();
+          out =
+            out.slice(0, tStart) +
+            (bExpr ? `__slice(${targetExpr}, ${aExpr}, ${bExpr})` : `__slice(${targetExpr}, ${aExpr})`);
+          i = closeIdx + 1;
+          continue;
+        }
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
+}
+
+function wrapGoIfConds(line: string): string {
+  let out = "";
+  let i = 0;
+  let quote: string | null = null;
+  while (i < line.length) {
+    const ch = line[i]!;
+    if (quote) {
+      out += ch;
+      if (ch === "\\" && i + 1 < line.length) {
+        out += line[i + 1];
+        i += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i++;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === "`") {
+      quote = ch;
+      out += ch;
+      i++;
+      continue;
+    }
+    const rest = line.slice(i);
+    const kwMatch = /^(else\s+if|if)\b/.exec(rest);
+    const prevCh = i > 0 ? line[i - 1]! : "";
+    if (kwMatch && (!prevCh || !/[A-Za-z0-9_$]/.test(prevCh))) {
+      const kw = kwMatch[0];
+      let condStart = i + kw.length;
+      while (condStart < line.length && /\s/.test(line[condStart]!)) condStart++;
+      let j = condStart;
+      let q: string | null = null;
+      let braceIdx = -1;
+      while (j < line.length) {
+        const c = line[j]!;
+        if (q) {
+          if (c === "\\") j += 2;
+          else {
+            if (c === q) q = null;
+            j++;
+          }
+          continue;
+        }
+        if (c === "'" || c === '"' || c === "`") q = c;
+        else if (c === "{") {
+          braceIdx = j;
+          break;
+        }
+        j++;
+      }
+      if (braceIdx !== -1) {
+        const cond = line.slice(condStart, braceIdx).trim();
+        out += `${kw} ${wrapGoCondParens(cond)} `;
+        i = braceIdx;
+        continue;
+      }
+    }
+    out += ch;
+    i++;
+  }
+  return out;
 }
 
 function preprocessGo(source: string): string {
@@ -549,6 +1048,11 @@ function preprocessGo(source: string): string {
         /^(\s*)func\s+([A-Za-z_]\w*)\s*\(([^)]*)\)[^{]*(\{?)/,
         (_, indent: string, fnName: string, params: string, tail: string) =>
           `${indent}function ${fnName}(${stripGoParams(params)}) ${tail}`
+      );
+      // Anonymous function literals: func(a, b []int) int {
+      line = line.replace(
+        /\bfunc\s*\(([^)]*)\)[^{]*\{/g,
+        (_, params: string) => `function(${stripGoParams(params)}) {`
       );
 
       // Go map check pattern: if prevIdx, ok := seen[need]; ok {  OR  if prev, ok := seen[ch]; ok && prev >= left {
@@ -590,35 +1094,38 @@ function preprocessGo(source: string): string {
         (_, cond: string) => `while ${wrapGoCondParens(cond)} {`
       );
 
-      // Unparenthesized if / else if (skip lines already parenthesized via Go map check above)
-      line = line.replace(
-        /\belse\s+if\s+(?!\()([^{]+)\{/,
-        (_, cond: string) => `else if ${wrapGoCondParens(cond)} {`
-      );
-      line = line.replace(
-        /(?<!else\s)\bif\s+(?!\()([^{]+)\{/,
-        (_, cond: string) => `if ${wrapGoCondParens(cond)} {`
-      );
+      // Unparenthesized if / else if (including `(m+n)%2 == 1`, single-line `if x < y { ... }`, and `"{"` inside quotes)
+      line = wrapGoIfConds(line);
 
       // Map / Slice literals & constructors
       line = line.replace(
-        /\bmake\s*\(\s*map\[[^\]]+\]\s*([A-Za-z_]\w*)\s*\)/g,
+        /\bmake\s*\(\s*map\[[^\]]+\]\s*([\[\]A-Za-z0-9_]+)\s*\)/g,
         (_, valType: string) => {
+          if (valType.startsWith("[]")) return "__dsaMap(undefined)";
           const defVal = valType === "string" ? '""' : valType === "bool" ? "false" : "0";
           return `__dsaMap(${defVal})`;
         }
       );
-      line = line.replace(/\[\](?:int|string|bool|float64)\{([^}]*)\}/g, "[$1]");
+      line = line.replace(/\bstring\(([^)]+)\)/g, "String($1)");
+      line = line.replace(/\bdelete\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, "$1.delete($2)");
+      line = line.replace(
+        /\bmake\s*\(\s*\[\]\[\](?:int|string|bool|float64)\s*,\s*((?:[^()]|\([^)]*\))+)\s*\)/g,
+        "Array.from({ length: $1 }, () => [])"
+      );
+      line = line.replace(
+        /\bmake\s*\(\s*\[\](?:int|string|bool|float64)\s*,\s*((?:[^()]|\([^)]*\))+)\s*\)/g,
+        "new Array($1).fill(0)"
+      );
+      line = replaceGoSliceLiterals(line);
+      // Go slice spread: path... -> ...path
+      line = line.replace(/\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.\.\./g, "...$1");
 
       // Variable short declaration: x := expr
       line = line.replace(/\b([A-Za-z_]\w*)\s*:=\s*/g, "let $1 = ");
       line = line.replace(/\bvar\s+([A-Za-z_]\w*)\s+[^\n=]+=/g, "let $1 =");
 
-      // Slice indexing s[a:b] -> __slice(s, a, b)
-      line = line.replace(
-        /([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\[([^:\]\n]+):([^:\]\n]+)\]/g,
-        "__slice($1, $2, $3)"
-      );
+      // Slice indexing s[a:b], s[:k], s[a:], s[:] -> __slice(...)
+      line = replaceGoSlices(line);
 
       line = line.replace(/\bfmt\.Println\b/g, "console.log");
       line = line.replace(/\bfmt\.Printf\b/g, "console.log");
@@ -679,6 +1186,8 @@ class AstInterpreter {
   private steps: TraceStep[] = [];
   private keyframes: TraceKeyframe[] = [];
   private frames: StackFrame[] = [];
+  private emittedFrameIds = new Set<string>();
+  private pendingPops: Array<{ frameId: string; name: string; line: number }> = [];
   private nextFrameSeq = 1;
   private nextObjSeq = 1;
   private objIds = new WeakMap<object, string>();
@@ -701,19 +1210,37 @@ class AstInterpreter {
       this.globalScope.bindings.set(name, { value: val, kind: "const" });
     };
 
-    bind("Math", Math);
+    bind("Math", Object.freeze({
+      abs: Math.abs,
+      ceil: Math.ceil,
+      floor: Math.floor,
+      round: Math.round,
+      trunc: Math.trunc,
+      max: Math.max,
+      min: Math.min,
+      pow: Math.pow,
+      sqrt: Math.sqrt,
+      log2: Math.log2,
+      log10: Math.log10,
+      sin: Math.sin,
+      cos: Math.cos,
+      PI: Math.PI,
+    }));
     bind("Number", Number);
     bind("String", String);
     bind("Boolean", Boolean);
     bind("Array", Array);
     bind("Map", Map);
     bind("Set", Set);
-    bind("Object", {
+    bind("Object", Object.freeze({
       keys: (o: unknown) => (o && typeof o === "object" ? Object.keys(o) : []),
       values: (o: unknown) => (o && typeof o === "object" ? Object.values(o) : []),
       entries: (o: unknown) => (o && typeof o === "object" ? Object.entries(o) : []),
-    });
-    bind("JSON", JSON);
+    }));
+    bind("JSON", Object.freeze({
+      parse: JSON.parse,
+      stringify: JSON.stringify,
+    }));
     bind("parseInt", parseInt);
     bind("parseFloat", parseFloat);
     bind("isNaN", isNaN);
@@ -749,15 +1276,14 @@ class AstInterpreter {
       if (x instanceof Map) return Array.from(x.entries()) as [number | string, unknown][];
       return [];
     });
-    bind("__slice", (seq: unknown, a: number, b: number) => {
+    bind("__slice", (seq: unknown, a: number, b?: number) => {
       if (typeof seq === "string") return seq.slice(a, b);
       if (Array.isArray(seq)) return seq.slice(a, b);
       return "";
     });
     bind("__goAppend", (arr: unknown, ...items: unknown[]) => {
       if (Array.isArray(arr)) {
-        arr.push(...items);
-        return arr;
+        return [...arr, ...items];
       }
       return [...items];
     });
@@ -768,11 +1294,20 @@ class AstInterpreter {
     bind("sqrt", (x: number) => Math.sqrt(x));
     bind("INT_MAX", 2147483647);
     bind("INT_MIN", -2147483648);
-    bind("sort", (a: unknown, b?: unknown) => {
+    bind("sort", (a: unknown, b?: unknown, c?: unknown) => {
       const target = this.unwrapIterMarker(a) ?? (Array.isArray(a) ? a : null);
       if (target) {
+        const maybeCmp = isCallableFn(c) || typeof c === "function" ? c : b;
+        const cmpFn = isCallableFn(maybeCmp)
+          ? (x: unknown, y: unknown) => {
+              const r = this.invokeCallable(maybeCmp, [x, y], this.lastKnownLine);
+              return typeof r === "boolean" ? (r ? -1 : 1) : Number(r);
+            }
+          : typeof maybeCmp === "function"
+            ? (maybeCmp as (u: unknown, v: unknown) => number)
+            : null;
         target.sort((x, y) => {
-          if (typeof b === "function") return (b as (u: unknown, v: unknown) => number)(x, y);
+          if (cmpFn) return cmpFn(x, y);
           if (typeof x === "number" && typeof y === "number") return x - y;
           return String(x).localeCompare(String(y));
         });
@@ -799,10 +1334,11 @@ class AstInterpreter {
       },
     });
     bind("Character", {
-      isLetterOrDigit: (ch: string) => /^[a-z0-9]$/i.test(ch),
-      isDigit: (ch: string) => /^[0-9]$/.test(ch),
-      isLetter: (ch: string) => /^[a-z]$/i.test(ch),
-      toLowerCase: (ch: string) => ch.toLowerCase(),
+      isLetterOrDigit: (ch: string) => /^[a-z0-9]$/i.test(String(ch)),
+      isDigit: (ch: string) => /^[0-9]$/.test(String(ch)),
+      isLetter: (ch: string) => /^[a-z]$/i.test(String(ch)),
+      toLowerCase: (ch: string) => String(ch).toLowerCase(),
+      toUpperCase: (ch: string) => String(ch).toUpperCase(),
     });
   }
 
@@ -974,16 +1510,31 @@ class AstInterpreter {
     const prevHeap = new Map(this.heapSerialized);
     const frameDeltas: TraceStep["frameDelta"] = [];
 
+    for (const popped of this.pendingPops.splice(0)) {
+      if (frameDeltas.length < 64) {
+        frameDeltas.push({
+          op: "pop",
+          frameId: popped.frameId,
+          name: popped.name,
+          line: popped.line,
+        });
+      }
+    }
+
     for (const f of this.frames) {
       f.line = cleanLine;
       const locals = this.snapshotLocals(f);
-      frameDeltas.push({
-        op: "update",
-        frameId: f.frameId,
-        name: f.name,
-        line: cleanLine,
-        localsSet: locals,
-      });
+      const isNewFrame = !this.emittedFrameIds.has(f.frameId);
+      if (isNewFrame) this.emittedFrameIds.add(f.frameId);
+      if (frameDeltas.length < 64) {
+        frameDeltas.push({
+          op: isNewFrame ? "push" : "update",
+          frameId: f.frameId,
+          name: f.name,
+          line: cleanLine,
+          localsSet: locals,
+        });
+      }
     }
 
     const heapDeltas: TraceStep["heapDelta"] = [];
@@ -1180,10 +1731,12 @@ class AstInterpreter {
       if (keyStr === "end") return () => ({ __iterTarget: obj, kind: "end" } satisfies IterMarker);
     }
     if (typeof obj === "string") {
+      if (keyStr === "equals") return (other: unknown) => obj === other;
+      if (keyStr === "empty" || keyStr === "isEmpty") return () => obj.length === 0;
       if (keyStr === "size" || keyStr === "length") {
-        // Notice C++ `.size()` & Java `.length()` vs JS `.length`
-        if (!computed && (keyStr === "size" || this.lang === "java")) {
-          if (keyStr === "size") return () => obj.length;
+        // C++ `.size()` & Java `.length()` are zero-arg methods, while JS `.length` is numeric property
+        if (!computed && (keyStr === "size" || (this.lang === "java" && keyStr === "length"))) {
+          return () => obj.length;
         }
         return keyStr === "size" ? () => obj.length : obj.length;
       }
@@ -1322,21 +1875,36 @@ class AstInterpreter {
         const right = this.evalExpr(node.right, scope);
         if (node.operator === "=") {
           val = this.assignTarget(node.left, right, scope);
+        } else if (node.operator === "+=") {
+          const prev = this.evalExpr(node.left as acorn.Expression, scope);
+          val = this.assignTarget(node.left, (prev as number) + (right as number), scope);
         } else {
           const prev = Number(this.evalExpr(node.left as acorn.Expression, scope));
           const rNum = Number(right);
           const next =
-            node.operator === "+="
-              ? prev + rNum
-              : node.operator === "-="
-                ? prev - rNum
-                : node.operator === "*="
-                  ? prev * rNum
-                  : node.operator === "/="
-                    ? prev / rNum
-                    : node.operator === "%="
-                      ? prev % rNum
-                      : prev;
+            node.operator === "-="
+              ? prev - rNum
+              : node.operator === "*="
+                ? prev * rNum
+                : node.operator === "/="
+                  ? prev / rNum
+                  : node.operator === "%="
+                    ? prev % rNum
+                    : node.operator === "**="
+                      ? prev ** rNum
+                      : node.operator === "^="
+                        ? prev ^ rNum
+                        : node.operator === "&="
+                          ? prev & rNum
+                          : node.operator === "|="
+                            ? prev | rNum
+                            : node.operator === "<<="
+                              ? prev << rNum
+                              : node.operator === ">>="
+                                ? prev >> rNum
+                                : node.operator === ">>>="
+                                  ? prev >>> rNum
+                                  : prev;
           val = this.assignTarget(node.left, next, scope);
         }
         break;
@@ -1379,10 +1947,14 @@ class AstInterpreter {
             args.push(this.evalExpr(a, scope));
           }
         }
+        const callLine = node.loc?.start.line ?? this.lastKnownLine;
         if (isCallableFn(callee)) {
-          val = this.invokeCallable(callee, args, node.loc?.start.line ?? this.lastKnownLine);
+          val = this.invokeCallable(callee, args, callLine);
         } else if (typeof callee === "function") {
-          val = callee(...args);
+          const bridgedArgs = args.map((a) =>
+            isCallableFn(a) ? (...cbArgs: unknown[]) => this.invokeCallable(a, cbArgs, callLine) : a
+          );
+          val = callee(...bridgedArgs);
         } else {
           throw new TypeError(`${String(callee)} is not a function`);
         }
@@ -1391,10 +1963,38 @@ class AstInterpreter {
       case "NewExpression": {
         const ctor = this.evalExpr(node.callee, scope);
         const args = node.arguments.map((a) => this.evalExpr(a as acorn.Expression, scope));
-        if (ctor === Map) val = new DsaMap();
-        else if (ctor === Set) val = new DsaSet();
-        else if (ctor === Array) val = new Array(...(args as number[]));
-        else if (typeof ctor === "function") {
+        if (ctor === Map) {
+          const m = new DsaMap();
+          const init = args[0];
+          if (Array.isArray(init)) {
+            for (const pair of init) {
+              if (Array.isArray(pair) && pair.length >= 2) m.set(pair[0], pair[1]);
+            }
+          } else if (init instanceof DsaMap) {
+            for (const [k, v] of init.entries()) m.set(k, v);
+          } else if (init instanceof Map) {
+            for (const [k, v] of init.entries()) m.set(k, v);
+          }
+          val = m;
+        } else if (ctor === Set) {
+          const s = new DsaSet();
+          const init = args[0];
+          if (Array.isArray(init)) {
+            for (const item of init) s.add(item);
+          } else if (typeof init === "string") {
+            for (const ch of init) s.add(ch);
+          } else if (init instanceof DsaSet) {
+            for (const item of init.values()) s.add(item);
+          } else if (init instanceof Set) {
+            for (const item of init.values()) s.add(item);
+          }
+          val = s;
+        } else if (ctor === Array) {
+          if (args.length === 1 && typeof args[0] === "number" && (args[0] < 0 || args[0] > MAX_ARRAY_LEN || !Number.isFinite(args[0]))) {
+            throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+          }
+          val = new Array(...(args as number[]));
+        } else if (typeof ctor === "function") {
           val = new (ctor as new (...x: unknown[]) => unknown)(...args);
         } else {
           throw new TypeError("Constructor call not supported");
@@ -1656,6 +2256,10 @@ class AstInterpreter {
       throw sig;
     } finally {
       this.frames.pop();
+      if (this.emittedFrameIds.has(frame.frameId)) {
+        this.emittedFrameIds.delete(frame.frameId);
+        this.pendingPops.push({ frameId: frame.frameId, name: frame.name, line: this.lastKnownLine });
+      }
     }
   }
 
@@ -1830,6 +2434,59 @@ function buildFriendlyPolyglotAutopsy(
   };
 }
 
+function untagPolyglotValue(val: unknown): unknown {
+  if (val === null || val === undefined || typeof val !== "object") {
+    return val;
+  }
+  if (Array.isArray(val)) {
+    return val.map((item) => untagPolyglotValue(item));
+  }
+  const rec = val as Record<string, unknown>;
+  const pyType = rec.__pyType;
+  if (typeof pyType === "string") {
+    switch (pyType) {
+      case "list":
+      case "tuple":
+      case "set":
+        return Array.isArray(rec.items) ? rec.items.map((x) => untagPolyglotValue(x)) : [];
+      case "dict": {
+        const out: Record<string, unknown> = {};
+        if (Array.isArray(rec.entries)) {
+          for (const pair of rec.entries) {
+            if (Array.isArray(pair) && pair.length >= 2) {
+              const k = String(untagPolyglotValue(pair[0]));
+              out[k] = untagPolyglotValue(pair[1]);
+            }
+          }
+        }
+        return out;
+      }
+      case "nan":
+        return Number.NaN;
+      case "inf":
+        return Number.POSITIVE_INFINITY;
+      case "neg_inf":
+        return Number.NEGATIVE_INFINITY;
+      case "neg_zero":
+        return -0;
+      case "bigint": {
+        const raw = String(rec.value ?? "0");
+        const num = Number(raw);
+        return Number.isSafeInteger(num) ? num : raw;
+      }
+      case "none":
+        return null;
+      default:
+        return rec.value !== undefined ? untagPolyglotValue(rec.value) : null;
+    }
+  }
+  const plainObj: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rec)) {
+    plainObj[k] = untagPolyglotValue(v);
+  }
+  return plainObj;
+}
+
 export function tracePolyglotCode(
   code: string,
   language: SupportedLanguage,
@@ -1844,7 +2501,8 @@ export function tracePolyglotCode(
       allowReturnOutsideFunction: false,
     });
     const interp = new AstInterpreter(code, language);
-    const res = interp.run(ast, entryFunction ?? undefined, args);
+    const plainArgs = args.map((a) => untagPolyglotValue(a));
+    const res = interp.run(ast, entryFunction ?? undefined, plainArgs);
     return res.artifact;
   } catch (err) {
     return CompiledEventsArtifactSchema.parse({
@@ -1861,16 +2519,32 @@ export function tracePolyglotCode(
   }
 }
 
+function canonicalSerialize(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v);
+  if (Array.isArray(v)) return `[${v.map(canonicalSerialize).join(",")}]`;
+  const obj = v as Record<string, unknown>;
+  const keys = Object.keys(obj).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalSerialize(obj[k])}`).join(",")}}`;
+}
+
+function normalizeNested(v: unknown): unknown {
+  if (!Array.isArray(v)) return v;
+  return v.map(normalizeNested).sort((a, b) => canonicalSerialize(a).localeCompare(canonicalSerialize(b)));
+}
+
 function valuesMatch(actual: unknown, expected: unknown, oracleMode: string): boolean {
+  if (oracleMode === "unordered_nested" && Array.isArray(actual) && Array.isArray(expected)) {
+    return canonicalSerialize(normalizeNested(actual)) === canonicalSerialize(normalizeNested(expected));
+  }
   if (oracleMode === "unordered_multiset" && Array.isArray(actual) && Array.isArray(expected)) {
-    const aNorm = [...actual].map((x) => JSON.stringify(x)).sort();
-    const bNorm = [...expected].map((x) => JSON.stringify(x)).sort();
+    const aNorm = [...actual].map((x) => canonicalSerialize(x)).sort();
+    const bNorm = [...expected].map((x) => canonicalSerialize(x)).sort();
     return aNorm.length === bNorm.length && aNorm.every((v, i) => v === bNorm[i]);
   }
   if (oracleMode === "float_close" && typeof actual === "number" && typeof expected === "number") {
     return Math.abs(actual - expected) <= 1e-5;
   }
-  return JSON.stringify(actual) === JSON.stringify(expected);
+  return canonicalSerialize(actual) === canonicalSerialize(expected);
 }
 
 export interface PolyglotTestCaseInput {
@@ -1888,15 +2562,28 @@ export function runPolyglotTests(
 ) {
   const jsSource = preprocessPolyglot(code, language);
   const ast = acorn.parse(jsSource, { ecmaVersion: 2022, locations: true });
+  const suiteT0 = performance.now();
 
   return tests.map((tc) => {
     const t0 = performance.now();
+    if (t0 - suiteT0 > 3500) {
+      return {
+        id: tc.id,
+        passed: false,
+        input: tc.input,
+        expected: tc.expected,
+        error: "TimeoutError: Cumulative polyglot test suite limit (3500ms) exceeded",
+        durationMs: Number((performance.now() - t0).toFixed(2)),
+      };
+    }
     try {
       const interp = new AstInterpreter(code, language);
-      const clonedInputs = JSON.parse(JSON.stringify(tc.input)) as unknown[];
+      const rawCloned = JSON.parse(JSON.stringify(tc.input)) as unknown[];
+      const clonedInputs = rawCloned.map((arg) => untagPolyglotValue(arg));
+      const expectedPlain = untagPolyglotValue(tc.expected);
       const res = interp.run(ast, entryFunction, clonedInputs);
       const dt = Number((performance.now() - t0).toFixed(2));
-      const passed = valuesMatch(res.returnValue, tc.expected, oracleMode);
+      const passed = valuesMatch(res.returnValue, expectedPlain, oracleMode);
       return {
         id: tc.id,
         passed,
@@ -1948,7 +2635,8 @@ export function runPolyglotComplexityProbe(
   const points: ComplexityProbeResult["points"] = [];
 
   for (const n of sizes) {
-    const scaledArgs = baseArgs.map((arg, idx) => {
+    const scaledArgs = baseArgs.map((rawArg, idx) => {
+      const arg = untagPolyglotValue(rawArg);
       if (idx === 0 && Array.isArray(arg)) {
         return Array.from({ length: n }, (_, k) => (k * 7 + 3) % 100);
       }

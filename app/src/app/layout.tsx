@@ -7,16 +7,17 @@ import "@fontsource-variable/jetbrains-mono/index.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000"),
   title: {
     default: "CodeAtelier — Trace-First Algorithm & 3D Execution Studio",
     template: "%s | CodeAtelier",
   },
   description:
-    "Trace-first deterministic Python comprehension workbench with interactive 14-pattern problem catalog, Error-Locked wrong-vs-right autopsy, Probe-and-Catch validation, and 10 programmatic 2D/3D/CAD execution engines.",
+    "Trace-first deterministic multi-language coding workbench with 44 Basic-to-Hard DSA problems across 14 canonical tracks, Error-Locked wrong-vs-right autopsy, Probe-and-Catch validation, and 10 programmatic 2D/3D/Particle/CAD execution engines.",
   openGraph: {
     title: "CodeAtelier — Trace-First Algorithm & 3D Execution Studio",
     description:
-      "Inspect exact memory, pointer flow, 3D conductor spatial rigs, and quadratic complexity before an interview.",
+      "Inspect exact memory, pointer calipers, particle fields, Paper-CAD blueprints, packet topologies, and 3D conductor spatial rigs across Python, JavaScript, TypeScript, C++, Java, and Go.",
     type: "website",
   },
 };

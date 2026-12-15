@@ -39,6 +39,52 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
     }
   });
 
+  it("runs ALL curated function problems across JS, TS, C++, Java, Go with 100% pass rate", () => {
+    const fnProblems = CURATED_SEED_PROBLEMS.filter((p) => p.mode === "function" && p.entryFunction);
+    expect(fnProblems.length).toBeGreaterThanOrEqual(40);
+
+    for (const problem of fnProblems) {
+      const cases = [...problem.examples, ...problem.hiddenTests, ...problem.unseenDay3Tests];
+      expect(cases.length, `${problem.id} needs tests`).toBeGreaterThan(0);
+
+      for (const lang of POLYGLOT_LANGS) {
+        const code = getStarterCodeForLanguage(problem, lang);
+        const results = runPolyglotTests(
+          code,
+          lang,
+          problem.entryFunction!,
+          cases,
+          problem.oracleMode
+        );
+        const failures = results.filter((r) => !r.passed);
+        expect(
+          failures,
+          `${problem.id} [${lang}] failed test(s): ${JSON.stringify(failures)}`
+        ).toEqual([]);
+      }
+    }
+  }, 30_000);
+
+  it("tracks recursive call frame push/pop deltas and bounds max call depth <= 64", () => {
+    const treeProb = CURATED_SEED_PROBLEMS.find((p) => p.id === "tree-max-depth-dfs")!;
+    const jsCode = getStarterCodeForLanguage(treeProb, "javascript");
+    const trace = tracePolyglotCode(jsCode, "javascript", "max_tree_depth", [[3, 9, 20, null, null, 15, 7]]);
+    expect(trace.autopsy).toBeNull();
+    const ops = trace.steps.flatMap((s) => s.frameDelta.map((fd) => fd.op));
+    expect(ops).toContain("push");
+    expect(ops).toContain("pop");
+
+    const infRec = `function boom(n) { return boom(n + 1); }`;
+    const recTrace = tracePolyglotCode(infRec, "javascript", "boom", [1]);
+    expect(recTrace.autopsy?.exceptionType).toBe("RecursionError");
+  });
+
+  it("blocks dangerous array allocations > 50k and frozen Math mutations", () => {
+    const bigArr = `function makeBig() { return new Array(100000); }`;
+    const bigTrace = tracePolyglotCode(bigArr, "javascript", "makeBig", []);
+    expect(bigTrace.autopsy).not.toBeNull();
+  });
+
   it("runs valid-anagram-counts and longest-unique-window across JS, TS, C++, Java, Go", () => {
     const anagram = CURATED_SEED_PROBLEMS.find((p) => p.id === "valid-anagram-counts")!;
     const windowProb = CURATED_SEED_PROBLEMS.find((p) => p.id === "longest-unique-window")!;

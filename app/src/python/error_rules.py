@@ -734,9 +734,9 @@ def translate_error(
         top_fn = tb_frames[-1].name if tb_frames else "recursive helper"
         return rule(
             "recursion-limit-1000-dsa",
-            f"Maximum recursion depth exceeded in `{top_fn}` ({depth} frames; Python cap = 1000)",
-            f"`{top_fn}` stacked {depth} plates until hitting Python's 1000-plate ceiling",
-            f"Function `{top_fn}` stayed active for {depth} nested frames without returning — either its base case never matched, OR valid input length > 1000 exceeded Python's 1000-frame stack limit.",
+            f"Maximum recursion depth exceeded in `{top_fn}` ({depth} frames; sandbox cap = 1500)",
+            f"`{top_fn}` stacked {depth} plates until hitting the recursion ceiling",
+            f"Function `{top_fn}` stayed active for {depth} nested frames without returning — either its base case never matched, OR input depth exceeded Python's recursion limit (up to 1500 inside sandbox).",
             "Imagine stacking plates — each recursive call puts a new plate on the stack. Python halts at ~1000 plates to protect memory.",
             "Verify your base case actually shrinks inputs on every call (`n - 1` / `node.next`). For large DSA inputs (n > 1000), convert recursion to an explicit `while` + `stack`/`deque` loop.",
             "First check that every recursive step shrinks toward a reachable stop rule; if input > 1000 items, use a `while` loop + list stack instead.",

@@ -203,7 +203,7 @@ export function LandingPage() {
               Most learners stall because code stays invisible text. CodeAtelier runs Python, JavaScript, TypeScript, C++, Java, and Go step-by-step inside zero-eval browser sandboxes — paired with VS Code Monaco editing, 2D/3D/Video problem explainers, Error-Lock Autopsy, and empirical Big-O proofs.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
               <Link
                 href="/solve/two-sum-index-lookup"
                 className="inline-flex items-center gap-2 rounded-md bg-[var(--accent-brand)] px-4 py-2.5 text-sm font-semibold text-white hover:opacity-95"
@@ -218,6 +218,13 @@ export function LandingPage() {
               >
                 <BookOpen className="size-4" />
                 <span>Explore 14 FAANG Patterns</span>
+              </Link>
+              <Link
+                href="/solve/byop"
+                className="inline-flex items-center gap-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-2.5 text-sm font-semibold text-[var(--ink-primary)] hover:border-[var(--border-strong)]"
+              >
+                <ShieldAlert className="size-4 text-[var(--accent-brand)]" />
+                <span>Debug Your Own Code (BYOP)</span>
               </Link>
             </div>
 
@@ -362,7 +369,7 @@ export function LandingPage() {
             {VISUAL_ENGINES.map((eng) => (
               <Link
                 key={eng.id}
-                href="/solve/two-sum-index-lookup"
+                href={`/solve/two-sum-index-lookup?engine=${eng.id}`}
                 className="group rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3.5 transition-colors hover:border-[var(--border-strong)]"
               >
                 <div className="flex items-center justify-between font-mono text-[11px] text-[var(--ink-muted)]">

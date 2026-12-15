@@ -247,8 +247,8 @@ export function StatementAndProbePane({
               </div>
             </div>
 
-            {/* Embedded 2D / 3D / Story CAD / Guided Video Problem Explainer */}
-            <ProblemExplainerStage problem={problem} voice={voice} theme={theme} />
+            {/* Embedded 6-Mode Visual Guide (2D / Particle / Paper-CAD / Packet Net / 3D / Video) */}
+            <ProblemExplainerStage key={problem.id} problem={problem} voice={voice} theme={theme} />
 
             {/* Constraint X-Ray */}
             {problem.asked ? (

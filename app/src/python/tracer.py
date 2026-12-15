@@ -299,11 +299,22 @@ def _make_safe_sys_proxy():
 
         @staticmethod
         def setrecursionlimit(n: int):
-            if not isinstance(n, int) or n < 10 or n > 2500:
-                raise ValueError("Recursion limit must stay between 10 and 2500 inside sandbox")
+            if not isinstance(n, int) or n < 10 or n > 1500:
+                raise ValueError("Recursion limit must stay between 10 and 1500 inside sandbox")
             sys.setrecursionlimit(n)
 
+        @staticmethod
+        def settrace(_fn=None):
+            raise PermissionError("Sandbox tracer cannot be disabled or replaced by user code")
+
     return _SafeSysProxy()
+
+
+_BLOCKED_USER_IMPORTS = frozenset({
+    "builtins", "io", "os", "sys", "importlib", "traceback",
+    "ctypes", "gc", "js", "pyodide", "tracer", "error_rules",
+    "subprocess", "socket", "urllib", "http", "pathlib", "shutil",
+})
 
 
 def _make_sandbox_builtins():
@@ -311,8 +322,11 @@ def _make_sandbox_builtins():
     safe_sys = _make_safe_sys_proxy()
 
     def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
-        if name == "sys":
+        root_mod = str(name).split(".")[0]
+        if root_mod == "sys":
             return safe_sys
+        if root_mod in _BLOCKED_USER_IMPORTS:
+            raise ImportError(f"Sandbox policy blocks importing '{name}'")
         return orig_import(name, globals, locals, fromlist, level)
 
     custom_builtins = dict(vars(builtins))
@@ -782,7 +796,15 @@ def _from_tagged_value(val):
     return val
 
 
+def _normalize_nested(val):
+    if isinstance(val, (list, tuple)):
+        return sorted((_normalize_nested(x) for x in val), key=lambda x: json.dumps(x, sort_keys=True, default=str))
+    return val
+
+
 def _strict_py_equal(a, b, oracle_mode: str = "exact") -> bool:
+    if oracle_mode == "unordered_nested" and isinstance(a, list) and isinstance(b, list):
+        return _strict_py_equal(_normalize_nested(a), _normalize_nested(b), "exact")
     if oracle_mode == "unordered_multiset" and isinstance(a, list) and isinstance(b, list):
         if len(a) != len(b):
             return False
@@ -971,15 +993,15 @@ def validate_safe_byop_ast(code: str) -> tuple[bool, str]:
         if isinstance(node, ast.ImportFrom):
             if node.module not in _ALLOWED_FROM_MODULES:
                 return False, f"Disallowed import module: {node.module}"
-        if isinstance(node, ast.Name) and (node.id in _BANNED_NAMES or node.id.startswith("__")):
+        if isinstance(node, ast.Name) and (node.id in _BANNED_NAMES or node.id.startswith("_")):
             return False, f"Disallowed identifier: {node.id}"
-        if isinstance(node, ast.Attribute) and (node.attr in _BANNED_NAMES or node.attr.startswith("__")):
+        if isinstance(node, ast.Attribute) and (node.attr in _BANNED_NAMES or node.attr.startswith("_")):
             return False, f"Disallowed attribute: {node.attr}"
-        if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow):
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Pow, ast.LShift)):
             if not isinstance(node.right, ast.Constant):
-                return False, "Non-constant exponent rejected in BYOP AST"
+                return False, "Non-constant exponent/shift rejected in BYOP AST"
             if isinstance(node.right.value, (int, float)) and abs(node.right.value) > 64:
-                return False, "Exponent exceeds 64"
+                return False, "Exponent/shift exceeds 64"
     return True, "ok"
 
 
@@ -1036,14 +1058,19 @@ def run_chaff_probe(
             p_steps[0] += 1
             if p_steps[0] > 80000:
                 raise ExecutionLimitError("Probe step limit exceeded.")
-            if p_steps[0] % 256 == 0 and (_REAL_PERF_COUNTER() - p_t0) > 1.5:
-                raise ExecutionLimitError("Probe wall timeout exceeded.")
+            if p_steps[0] % 256 == 0:
+                if (_REAL_PERF_COUNTER() - p_t0) > 1.5:
+                    raise ExecutionLimitError("Probe wall timeout exceeded.")
+                _cur_m, _peak_m = tracemalloc.get_traced_memory()
+                if _peak_m > 64 * 1024 * 1024:
+                    raise ExecutionLimitError("Probe memory limit exceeded (64 MB).")
             return _probe_trace
 
         orig_in, orig_out, orig_err = sys.stdin, sys.stdout, sys.stderr
         sys.stdin = io.StringIO("")
         sys.stdout = io.StringIO()
         sys.stderr = io.StringIO()
+        tracemalloc.start()
         try:
             sys.settrace(_probe_trace)
             exec(compile(fn_code, "<probe>", "exec"), ns, ns)
@@ -1055,6 +1082,7 @@ def run_chaff_probe(
             return fn(*copy.deepcopy(probe_args))
         finally:
             sys.settrace(None)
+            tracemalloc.stop()
             sys.stdin, sys.stdout, sys.stderr = orig_in, orig_out, orig_err
 
     wheat_val = None

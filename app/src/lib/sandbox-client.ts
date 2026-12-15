@@ -35,10 +35,14 @@ async function sha256HexBrowser(buf: ArrayBuffer): Promise<string> {
     .join("");
 }
 
-async function fetchVerifiedBuffer(url: string, expectedSha256: string): Promise<ArrayBuffer> {
+async function fetchVerifiedBuffer(
+  url: string,
+  expectedSha256: string,
+  immutableAsset = false
+): Promise<ArrayBuffer> {
   const sep = url.includes("?") ? "&" : "?";
   const cacheBusted = `${url}${sep}v=${encodeURIComponent(manifest.generatedAt.slice(0, 19))}`;
-  const res = await fetch(cacheBusted, { cache: "no-cache" });
+  const res = await fetch(cacheBusted, { cache: immutableAsset ? "force-cache" : "no-cache" });
   if (!res.ok) throw new Error(`Failed to fetch sandbox asset ${url}: ${res.status}`);
   const buf = await res.arrayBuffer();
   const actual = await sha256HexBrowser(buf);
@@ -51,12 +55,12 @@ async function fetchVerifiedBuffer(url: string, expectedSha256: string): Promise
 async function loadVerifiedAssets(): Promise<VerifiedSandboxAssets> {
   const assets = manifest.assets as Record<string, string>;
   const [wasmBuf, stdlibBuf, lockBuf, tracerBuf, errorRulesBuf, ...wheelBuffers] = await Promise.all([
-    fetchVerifiedBuffer("/pyodide/pyodide.asm.wasm", assets["/pyodide/pyodide.asm.wasm"]!),
-    fetchVerifiedBuffer("/pyodide/python_stdlib.zip", assets["/pyodide/python_stdlib.zip"]!),
-    fetchVerifiedBuffer("/pyodide/pyodide-lock.json", assets["/pyodide/pyodide-lock.json"]!),
-    fetchVerifiedBuffer("/pyodide/tracer.py", assets["/pyodide/tracer.py"]!),
-    fetchVerifiedBuffer("/pyodide/error_rules.py", assets["/pyodide/error_rules.py"]!),
-    ...manifest.wheels.map((w) => fetchVerifiedBuffer(w.url, w.sha256)),
+    fetchVerifiedBuffer("/pyodide/pyodide.asm.wasm", assets["/pyodide/pyodide.asm.wasm"]!, true),
+    fetchVerifiedBuffer("/pyodide/python_stdlib.zip", assets["/pyodide/python_stdlib.zip"]!, true),
+    fetchVerifiedBuffer("/pyodide/pyodide-lock.json", assets["/pyodide/pyodide-lock.json"]!, true),
+    fetchVerifiedBuffer("/pyodide/tracer.py", assets["/pyodide/tracer.py"]!, false),
+    fetchVerifiedBuffer("/pyodide/error_rules.py", assets["/pyodide/error_rules.py"]!, false),
+    ...manifest.wheels.map((w) => fetchVerifiedBuffer(w.url, w.sha256, true)),
   ]);
 
   const dec = new TextDecoder("utf-8");

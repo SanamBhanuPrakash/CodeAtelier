@@ -76,7 +76,12 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await page.goto("/problems", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByRole("heading", { name: /14-Pattern Training/i })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /All 14 Tracks \(17\)/i })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /All 14 Tracks \(44\)/i })).toBeVisible();
+
+    // Filter Hard problems cleanly
+    await page.getByRole("button", { name: "hard" }).click();
+    await expect(page.getByText("Trapping Rain Water")).toBeVisible();
+    await page.getByRole("button", { name: "all" }).click();
 
     // Filter pattern track cleanly
     await page.getByRole("tab", { name: "2-D DP, Intervals & Bitwise" }).click();
@@ -105,9 +110,15 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     const runBtn = page.getByTestId("run-trace-btn");
     await expect(runBtn).toBeEnabled({ timeout: 45_000 });
 
-    // Verify Statement Explainer (2D Visual, 3D Scene, Story CAD, Video Explainer)
+    // Verify Statement Explainer (2D Visual, Particle, Paper-CAD, Packet Net, 3D Scene, Video)
     const explainerStage = page.getByTestId("problem-explainer-stage");
     await expect(explainerStage).toBeVisible();
+    await page.getByTestId("explainer-tab-particle").click();
+    await expect(explainerStage.getByTestId("particle-algo-stage")).toBeVisible();
+    await page.getByTestId("explainer-tab-cad").click();
+    await expect(explainerStage.getByTestId("paper-cad-explainer")).toBeVisible();
+    await page.getByTestId("explainer-tab-network").click();
+    await expect(explainerStage.getByTestId("protocol-network-stage")).toBeVisible();
     await page.getByTestId("explainer-tab-3d").click();
     await expect(explainerStage.locator("canvas")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("explainer-tab-video").click();
@@ -142,9 +153,9 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await errorLock.getByRole("button", { name: /Apply Fix/i }).first().click();
     await expect(errorLock).toBeHidden({ timeout: 15_000 });
 
-    // Switch through JavaScript, C++20, Java 21, and Go 1.23 and verify zero-eval execution & passing tests
+    // Switch through JavaScript, TypeScript, C++20, Java 21, and Go 1.23 and verify zero-eval execution & passing tests
     const langSelect = page.getByTestId("language-selector");
-    for (const lang of ["javascript", "cpp", "java", "go"] as const) {
+    for (const lang of ["javascript", "typescript", "cpp", "java", "go"] as const) {
       await langSelect.selectOption(lang);
       await expect(page.getByText(/Step \d+\/\d+/).first()).toBeVisible({ timeout: 15_000 });
       await page.getByTestId("run-tests-btn").click();
@@ -179,8 +190,13 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     const engineMenuBtn = page.getByRole("button", { name: /Choose from 10 animation engines/i });
 
     await engineMenuBtn.click();
-    await page.getByRole("menuitem", { name: /Isometric 30deg Blueprint CAD Pipeline/i }).click();
+    await page.getByRole("menuitem", { name: /Paper-CAD Isometric Blueprint/i }).click();
     await expect(page.locator("[data-engine='isometric_cad']")).toBeVisible();
+    await expect(page.getByTestId("paper-cad-outcomes")).toBeVisible();
+
+    await engineMenuBtn.click();
+    await page.getByRole("menuitem", { name: /Nocturnal Packet Network/i }).click();
+    await expect(page.getByTestId("protocol-network-stage")).toBeVisible();
 
     await engineMenuBtn.click();
     await page.getByRole("menuitem", { name: /Interactive Verlet Pointer & Heap Graph/i }).click();
@@ -194,15 +210,24 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await expect(page.getByText("O(N) Linear Vector (16 ops)")).toBeVisible();
 
     await engineMenuBtn.click();
-    await page.getByRole("menuitem", { name: /Instanced Mesh Data-Flux Swarm/i }).click();
-    await expect(page.locator("[data-engine='instanced_swarm'] canvas")).toBeVisible();
+    await page.getByRole("menuitem", { name: /DSA Semantic Particle Field/i }).click();
+    await expect(page.getByTestId("particle-algo-stage").locator("canvas")).toBeVisible();
 
-    // Simulate context loss event on active WebGL canvas cleanly without crashing
+    // Switch to 3D Conductive Vaults & test mounted canvas context loss + full recovery!
+    await page.getByRole("button", { name: "3D Spatial" }).click();
+    const dioramaCanvas = page.locator("[data-engine='diorama_3d_metal'] canvas");
+    await expect(dioramaCanvas).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() => {
-      const c = document.querySelector("[data-engine='instanced_swarm'] canvas");
+      const c = document.querySelector("[data-engine='diorama_3d_metal'] canvas");
       c?.dispatchEvent(new Event("webglcontextlost", { cancelable: true }));
     });
-    await expect(page.getByText(/Recovering GPU context/i)).toBeVisible();
+    await expect(page.getByText(/WebGL Context Interrupted/i)).toBeVisible();
+    await expect(dioramaCanvas).toHaveCount(1);
+    await page.evaluate(() => {
+      const c = document.querySelector("[data-engine='diorama_3d_metal'] canvas");
+      c?.dispatchEvent(new Event("webglcontextrestored"));
+    });
+    await expect(page.getByText(/WebGL Context Interrupted/i)).toBeHidden({ timeout: 10_000 });
 
     // Switch cleanly back to 2D Flow and run standard tests inside Pyodide
     await page.getByRole("button", { name: "2D Flow" }).click();
@@ -281,6 +306,32 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await glslEditor.fill("precision mediump float; void main(){ while(true){} gl_FragColor=vec4(1.0); }");
     await page.getByRole("button", { name: "Compile GLSL" }).click();
     await expect(page.getByText(/Blocked unbounded `while` \/ `do` loop/i)).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("6. Mobile viewport workbench tabs, hard problem execution, and Landing ?engine= deep link", async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+
+    // Deep link to specific visual engine
+    await page.goto("/solve/trapping-rain-water-hard?engine=verlet_physics", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("[data-engine='verlet_physics']")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("language-selector").selectOption("javascript");
+    await page.getByTestId("run-tests-btn").click();
+    await expect(page.getByTestId("debrief-panel")).toBeVisible({ timeout: 15_000 });
+
+    // Mobile 390x844 workbench [Problem | Code | Stage] tab switcher & symbol bar
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileTabs = page.getByTestId("mobile-pane-tabs");
+    await expect(mobileTabs).toBeVisible();
+    await expect(page.getByTestId("mobile-symbol-bar")).toBeVisible();
+    await mobileTabs.getByRole("tab", { name: "Stage" }).click();
+    await expect(page.locator("[data-engine='verlet_physics']")).toBeVisible();
+    await mobileTabs.getByRole("tab", { name: "Problem" }).click();
+    await expect(page.getByRole("heading", { name: "Trapping Rain Water" }).first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

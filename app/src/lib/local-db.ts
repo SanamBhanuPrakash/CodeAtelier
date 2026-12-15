@@ -7,8 +7,11 @@ const DB_VERSION = 1;
 const STORE_PROBLEMS = "problems";
 const STORE_NOTES = "notes";
 
+let dbPromise: Promise<IDBDatabase> | null = null;
+
 function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
@@ -19,8 +22,37 @@ function openDb(): Promise<IDBDatabase> {
         db.createObjectStore(STORE_NOTES, { keyPath: "problemId" });
       }
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error ?? new Error("Failed to open IndexedDB"));
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => {
+        db.close();
+        dbPromise = null;
+      };
+      db.onclose = () => {
+        dbPromise = null;
+      };
+      resolve(db);
+    };
+    req.onerror = () => {
+      dbPromise = null;
+      reject(req.error ?? new Error("Failed to open IndexedDB"));
+    };
+  });
+  return dbPromise;
+}
+
+async function saveProblemsBatch(items: WorkbenchProblem[]): Promise<void> {
+  if (items.length === 0) return;
+  const validated = items.map((item) => WorkbenchProblemSchema.parse(item));
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction(STORE_PROBLEMS, "readwrite");
+    const store = tx.objectStore(STORE_PROBLEMS);
+    for (const item of validated) {
+      store.put(item);
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
   });
 }
 
@@ -40,23 +72,19 @@ export async function loadAllProblems(): Promise<WorkbenchProblem[]> {
   const { CURATED_SEED_PROBLEMS } = await import("./curated-seed");
 
   if (rows.length === 0) {
-    // Seed initial Stage 1 starter problems once
-    for (const p of CURATED_SEED_PROBLEMS) {
-      await saveProblem(p);
-    }
+    // Seed starter catalog problems in one atomic IndexedDB transaction
+    await saveProblemsBatch(CURATED_SEED_PROBLEMS);
     return CURATED_SEED_PROBLEMS;
   }
 
-  // Merge any newly added curated problems if missing by ID
+  // Batch-insert any newly shipped curated problems missing by ID
   const existingIds = new Set(rows.map((r) => r.id));
-  const merged = [...rows];
-  for (const seed of CURATED_SEED_PROBLEMS) {
-    if (!existingIds.has(seed.id)) {
-      await saveProblem(seed);
-      merged.push(seed);
-    }
+  const missingSeeds = CURATED_SEED_PROBLEMS.filter((seed) => !existingIds.has(seed.id));
+  if (missingSeeds.length > 0) {
+    await saveProblemsBatch(missingSeeds);
+    return [...rows, ...missingSeeds];
   }
-  return merged;
+  return rows;
 }
 
 export async function saveProblem(problem: WorkbenchProblem): Promise<void> {
@@ -117,11 +145,20 @@ export async function exportFullBackupJson(): Promise<string> {
 
 export async function importFullBackupJson(rawJson: string): Promise<number> {
   const parsed = ExportBackupSchema.parse(JSON.parse(rawJson));
-  for (const p of parsed.problems) {
-    await saveProblem(p);
-  }
-  for (const [pid, txt] of Object.entries(parsed.notesByProblemId)) {
-    await saveNote(pid, txt);
-  }
+  const validated = parsed.problems.map((p) => WorkbenchProblemSchema.parse(p));
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([STORE_PROBLEMS, STORE_NOTES], "readwrite");
+    const probStore = tx.objectStore(STORE_PROBLEMS);
+    const noteStore = tx.objectStore(STORE_NOTES);
+    for (const p of validated) {
+      probStore.put(p);
+    }
+    for (const [problemId, text] of Object.entries(parsed.notesByProblemId)) {
+      noteStore.put({ problemId, text });
+    }
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
   return parsed.problems.length;
 }

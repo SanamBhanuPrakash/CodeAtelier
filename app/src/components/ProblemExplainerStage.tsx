@@ -7,10 +7,12 @@ import {
   Download,
   Film,
   Layers,
+  Network,
   Pause,
   Play,
   SkipBack,
   SkipForward,
+  Sparkles,
   Volume2,
   VolumeX,
 } from "lucide-react";
@@ -23,15 +25,18 @@ import {
   createConductorMaterial,
   createContactShadowMesh,
 } from "@/lib/studio-pmrem";
-import { fitProjection, iso, slabOf, castShadowPath } from "@/lib/iso-cad";
+import { webglContextPool } from "@/lib/webgl-context-pool";
+import { PaperCadExplainer } from "./visuals/PaperCadExplainer";
+import { ParticleAlgoStage } from "./visuals/ParticleAlgoStage";
+import { ProtocolNetworkStage } from "./visuals/ProtocolNetworkStage";
 import type { VoiceMode } from "./VisualInspector";
 
-export type ExplainerMode = "2d" | "3d" | "cad" | "video";
+export type ExplainerMode = "2d" | "particle" | "cad" | "network" | "3d" | "video";
 
 export interface ProblemExplainerStageProps {
   problem: WorkbenchProblem;
   voice: VoiceMode;
-  theme?: "light" | "dark";
+  theme?: "light" | "dark" | undefined;
 }
 
 interface BeatSpec {
@@ -49,7 +54,6 @@ function extractSampleItems(problem: WorkbenchProblem): {
   items: string[];
   targetText: string;
   expectedText: string;
-  isStringMode: boolean;
 } {
   const ex = problem.examples[0];
   if (!ex) {
@@ -57,16 +61,18 @@ function extractSampleItems(problem: WorkbenchProblem): {
       items: ["2", "7", "11", "15"],
       targetText: "target = 9",
       expectedText: "[0, 1]",
-      isStringMode: false,
     };
   }
   const first = ex.input[0];
   let items: string[] = [];
-  let isStringMode = false;
   if (typeof first === "string") {
-    isStringMode = true;
-    items = Array.from(first.slice(0, 10)).map((ch) => ch);
-  } else if (first && typeof first === "object" && "__pyType" in first && (first.__pyType === "list" || first.__pyType === "tuple")) {
+    items = Array.from(first.slice(0, 10));
+  } else if (
+    first &&
+    typeof first === "object" &&
+    "__pyType" in first &&
+    (first.__pyType === "list" || first.__pyType === "tuple")
+  ) {
     items = first.items.slice(0, 10).map((it) => formatTaggedPyValue(it));
   } else if (Array.isArray(first)) {
     items = (first as unknown[]).slice(0, 10).map((it) => String(it));
@@ -77,27 +83,42 @@ function extractSampleItems(problem: WorkbenchProblem): {
 
   const second = ex.input.length > 1 ? `target = ${formatTaggedPyValue(ex.input[1]!)}` : problem.patternTag;
   const expectedText = formatTaggedPyValue(ex.expected);
-  return { items, targetText: second, expectedText, isStringMode };
+  return { items, targetText: second, expectedText };
 }
 
 function buildStoryboard(problem: WorkbenchProblem): {
   items: string[];
   targetText: string;
   expectedText: string;
-  isStringMode: boolean;
   beats: BeatSpec[];
 } {
-  const { items, targetText, expectedText, isStringMode } = extractSampleItems(problem);
+  const { items, targetText, expectedText } = extractSampleItems(problem);
   const trap = problem.asked?.hiddenRules[0];
   const midIdx = Math.min(items.length - 1, 1);
   const bestTime = problem.solutions.find((s) => s.level === "best")?.complexity.time ?? "O(N)";
+  const lowerPattern = problem.patternTag.toLowerCase();
+
+  let actionDesc = `look up state in ${problem.patternTag} in ${bestTime}`;
+  if (lowerPattern.includes("window")) {
+    actionDesc = `expand right edge and shrink left edge whenever constraint breaks (${bestTime})`;
+  } else if (lowerPattern.includes("pointer")) {
+    actionDesc = `steer converging calipers L and R across bounds in ${bestTime}`;
+  } else if (lowerPattern.includes("stack")) {
+    actionDesc = `push unresolved items onto LIFO stack and pop immediately on match`;
+  } else if (lowerPattern.includes("binary")) {
+    actionDesc = `discard half the sorted search space every midpoint check in ${bestTime}`;
+  } else if (lowerPattern.includes("tree") || lowerPattern.includes("graph")) {
+    actionDesc = `traverse nodes depth-first / level-by-level while marking visited state`;
+  } else if (lowerPattern.includes("dp") || lowerPattern.includes("interval")) {
+    actionDesc = `transition state from prior subproblems into optimal DP recurrence (${bestTime})`;
+  }
 
   const beats: BeatSpec[] = [
     {
       id: "b1",
-      title: "1. Read Input Geometry",
+      title: "1. Read Input Shape",
       plainCaption: `Inspect ${items.length} elements (${items.join(", ")}) with goal: ${targetText}.`,
-      storyCaption: `Open all ${items.length} numbered lockers (${items.join(", ")}) while keeping ${targetText} clipped to your board.`,
+      storyCaption: `Open all ${items.length} indexed slots (${items.join(", ")}) while keeping ${targetText} clipped beside you.`,
       activeIndices: [0],
       mapSnapshot: items[0] ? [[items[0], "idx 0"]] : [],
       targetBadge: targetText,
@@ -106,16 +127,16 @@ function buildStoryboard(problem: WorkbenchProblem): {
       id: "b2",
       title: "2. Avoid the Hidden Trap",
       plainCaption: trap ? `${trap.clause}: ${trap.plainExplain}` : "Watch edge bounds, duplicates, and return type format.",
-      storyCaption: trap ? `${trap.clause}: ${trap.storyExplain}` : "Never double-count the same locker twice or confuse label vs value.",
+      storyCaption: trap ? `${trap.clause}: ${trap.storyExplain}` : "Never double-count the same locker twice or mix index with value.",
       activeIndices: [0, midIdx],
       mapSnapshot: items.slice(0, 2).map((val, i) => [val, `idx ${i}`]),
       targetBadge: "Constraint Gate",
     },
     {
       id: "b3",
-      title: `3. Optimal ${bestTime} Lookup`,
-      plainCaption: `Instead of nested O(N^2) scanning, look up state directly inside ${problem.patternTag} in ${bestTime}.`,
-      storyCaption: `Skip checking every pair twice — consult the ledger directly using ${problem.patternTag}.`,
+      title: `3. Optimal ${bestTime} Mechanics`,
+      plainCaption: `Instead of brute scanning, ${actionDesc}.`,
+      storyCaption: `Skip quadratic checks — ${actionDesc}.`,
       activeIndices: [0, midIdx],
       highlightPair: [0, midIdx],
       mapSnapshot: items.slice(0, 3).map((val, i) => [val, `idx ${i}`]),
@@ -124,8 +145,8 @@ function buildStoryboard(problem: WorkbenchProblem): {
     {
       id: "b4",
       title: "4. Emit Verified Result",
-      plainCaption: `Match locked -> return ${expectedText}. Every invariant passes before next step.`,
-      storyCaption: `Golden answer stamped: ${expectedText}. Ready to trace or code your own solution.`,
+      plainCaption: `Condition satisfied -> return ${expectedText}. Every hidden invariant holds.`,
+      storyCaption: `Verified output locked: ${expectedText}. Ready to code or trace live.`,
       activeIndices: [0, midIdx],
       highlightPair: [0, midIdx],
       mapSnapshot: items.slice(0, 3).map((val, i) => [val, `idx ${i}`]),
@@ -133,12 +154,12 @@ function buildStoryboard(problem: WorkbenchProblem): {
     },
   ];
 
-  return { items, targetText, expectedText, isStringMode, beats };
+  return { items, targetText, expectedText, beats };
 }
 
 /**
- * Embedded Problem Statement Explainer (`2D Visual | 3D Scene | Story CAD | Video Explainer`).
- * Helps learners understand what a problem asks physically BEFORE writing code.
+ * Embedded Problem Statement Explainer (`2D Visual | Particle | Paper-CAD | Packet Net | 3D Scene | Video`).
+ * Visualizes what a problem asks before coding, with pooled WebGL recovery, zero 60Hz React churn, and full .webm capture.
  */
 export function ProblemExplainerStage({
   problem,
@@ -149,54 +170,56 @@ export function ProblemExplainerStage({
   const [beatIdx, setBeatIdx] = useState(0);
   const [playing2d, setPlaying2d] = useState(false);
 
-  // 3D persistent refs
+  // 3D persistent & pooled refs
   const threeHostRef = useRef<HTMLDivElement | null>(null);
   const threeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const beatIdxRef = useRef(0);
+  const [threeLost, setThreeLost] = useState(false);
+  const [threeRestoreEpoch, setThreeRestoreEpoch] = useState(0);
 
-  // Video Explainer canvas + PlaybackClock + Speech + WebM recorder
+  // Video Explainer refs (decoupled from React 60Hz state updates!)
   const videoCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const clockRef = useRef<PlaybackClock | null>(null);
+  const scrubberRef = useRef<HTMLInputElement | null>(null);
+  const progressLabelRef = useRef<HTMLSpanElement | null>(null);
+  const lastChapterRef = useRef<number>(-1);
+  const lastSpokenChapterRef = useRef<number>(-1);
+  const recFinishCbRef = useRef<(() => void) | null>(null);
+
   const [videoPlaying, setVideoPlaying] = useState(false);
-  const [videoProgress, setVideoProgress] = useState(0);
   const [videoSpeed, setVideoSpeed] = useState<1 | 1.5 | 2>(1);
   const [speakVoice, setSpeakVoice] = useState(false);
   const [recordingWebm, setRecordingWebm] = useState(false);
-  const [prevProblemId, setPrevProblemId] = useState(problem.id);
-  const lastSpokenChapterRef = useRef<number>(-1);
-
-  if (prevProblemId !== problem.id) {
-    setPrevProblemId(problem.id);
-    setBeatIdx(0);
-    setPlaying2d(false);
-    setVideoPlaying(false);
-    setVideoProgress(0);
-  }
+  const [videoNotice, setVideoNotice] = useState<string | null>(null);
 
   const story = useMemo(() => buildStoryboard(problem), [problem]);
   const safeBeat = story.beats[beatIdx % story.beats.length] ?? story.beats[0]!;
+  const patternLower = problem.patternTag.toLowerCase();
 
   useEffect(() => {
     lastSpokenChapterRef.current = -1;
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, [problem.id]);
+    lastChapterRef.current = -1;
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     beatIdxRef.current = beatIdx;
   }, [beatIdx]);
 
-  // 2D auto-step timer
+  // 2D / Particle / Packet Net auto-step timer
   useEffect(() => {
-    if (!playing2d || mode !== "2d") return;
-    const t = setInterval(() => {
+    if (!playing2d || (mode !== "2d" && mode !== "particle" && mode !== "network")) return;
+    const t = window.setInterval(() => {
       setBeatIdx((prev) => (prev + 1) % story.beats.length);
     }, 1900);
-    return () => clearInterval(t);
+    return () => window.clearInterval(t);
   }, [playing2d, mode, story.beats.length]);
 
-  // 3D Concept Diorama (Mounted strictly when `mode === "3d"`, disposes cleanly when hidden)
+  // Pooled 3D Concept Diorama (mounted strictly during `mode === "3d"`, canvas stays mounted across context loss)
   useEffect(() => {
     if (mode !== "3d") return;
     const host = threeHostRef.current;
@@ -207,24 +230,44 @@ export function ProblemExplainerStage({
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     } catch {
-      return;
+      const id = window.setTimeout(() => setThreeLost(true), 0);
+      return () => window.clearTimeout(id);
     }
 
     const width = Math.max(280, host.clientWidth);
     const height = 210;
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(theme === "dark" ? "#0b1120" : "#e9e3d5");
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
+    camera.position.set(0, 3.1, 6.8);
+    camera.lookAt(0, 0.4, 0);
+
+    const lease = webglContextPool.acquire({
+      canvas,
+      ownerId: "explainer_3d",
+      onContextLost: () => setThreeLost(true),
+      onContextRestored: () => {
+        setThreeLost(false);
+        setThreeRestoreEpoch((n) => n + 1);
+      },
+      onResize: (rw, rh, dpr) => {
+        if (!renderer) return;
+        const safeW = Math.max(200, rw);
+        const safeH = Math.max(180, rh);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(safeW, safeH, false);
+        camera.aspect = safeW / safeH;
+        camera.updateProjectionMatrix();
+      },
+    });
+
+    renderer.setPixelRatio(lease.getDpr());
     renderer.setSize(width, height, false);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.shadowMap.enabled = true;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(theme === "dark" ? "#0b1120" : "#e9e3d5");
     const studio = buildStudioEnvironment(renderer, theme);
     scene.environment = studio.envMap;
-
-    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
-    camera.position.set(0, 3.1, 6.8);
-    camera.lookAt(0, 0.4, 0);
 
     const key = new THREE.DirectionalLight("#fff7ed", 2.1);
     key.position.set(-4, 7, 5);
@@ -267,7 +310,6 @@ export function ProblemExplainerStage({
       disposables.push(geo, cs.geometry, cs.material as THREE.Material);
     }
 
-    // Floating holographic arch curve connecting primary pair on beats 2..4
     const pairEndIdx = Math.min(count - 1, 1);
     const archCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(startX, 0.85, 0),
@@ -287,7 +329,7 @@ export function ProblemExplainerStage({
     let yawTarget = 0;
     const onMove = (e: PointerEvent) => {
       const r = host.getBoundingClientRect();
-      yawTarget = (((e.clientX - r.left) / Math.max(1, r.width)) - 0.5) * 0.65;
+      yawTarget = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 0.65;
     };
     const onLeave = () => {
       yawTarget = 0;
@@ -335,44 +377,28 @@ export function ProblemExplainerStage({
       host.removeEventListener("pointerleave", onLeave);
       disposables.forEach((d) => d.dispose());
       studio.dispose();
+      lease.release();
       try {
         renderer?.dispose();
       } catch {
         // ignore dispose
       }
     };
-  }, [mode, story, theme]);
+  }, [mode, story, theme, threeRestoreEpoch]);
 
-  // Isometric CAD Projection for Story Mode
-  const cadData = useMemo(() => {
-    const stations = [
-      { id: "in", label: "INPUT", x: -3.2, y: -0.6, h: 0.9, active: beatIdx === 0 },
-      { id: "rule", label: "CONSTRAINTS", x: -0.8, y: -0.6, h: 1.05, active: beatIdx === 1 },
-      { id: "opt", label: "PATTERN", x: 1.6, y: -0.6, h: 1.2, active: beatIdx === 2 },
-      { id: "out", label: "RESULT", x: 1.6, y: 1.5, h: 0.95, active: beatIdx === 3 },
-    ];
-    const proj = fitProjection([[-4, -1.6, 0], [3.6, 3.1, 1.8]], 460, 195, {
-      pad: 22,
-      headroom: 14,
-      azimuth: 46,
-      elevation: 30,
-    });
-    return { stations, proj };
-  }, [beatIdx]);
-
-  // Video Explainer Renderer + PlaybackClock
+  // Guided Video Explainer Renderer (zero 60Hz setState! Mutates progress bar ref cleanly)
   useEffect(() => {
     if (mode !== "video") return;
     const canvas = videoCanvasRef.current;
     if (!canvas) return;
 
-    const clock = new PlaybackClock({ durationSec: 12, loop: true });
+    const clock = new PlaybackClock({ durationSec: 10, loop: true });
     clockRef.current = clock;
     clock.setSpeed(videoSpeed);
 
     const drawFrame = (progress: number) => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cssW = canvas.clientWidth || 440;
+      const cssW = Math.max(280, canvas.clientWidth || 440);
       const cssH = 210;
       if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
         canvas.width = Math.round(cssW * dpr);
@@ -382,14 +408,11 @@ export function ProblemExplainerStage({
       if (!ctx) return;
 
       ctx.save();
-      ctx.scale(dpr, dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      // Studio dark gradient canvas
-      const dark = theme === "dark";
-      ctx.fillStyle = dark ? "#0b1120" : "#111827";
+      ctx.fillStyle = theme === "dark" ? "#0b1120" : "#111827";
       ctx.fillRect(0, 0, cssW, cssH);
 
-      // Subtle architectural blueprint dot grid
       ctx.fillStyle = "rgba(148, 163, 184, 0.14)";
       for (let gx = 16; gx < cssW; gx += 24) {
         for (let gy = 16; gy < cssH; gy += 24) {
@@ -401,17 +424,16 @@ export function ProblemExplainerStage({
       const localT = (progress * 4) % 1;
       const b = story.beats[chap] ?? story.beats[0]!;
 
-      // Top HUD pill
       ctx.fillStyle = "rgba(245, 158, 11, 0.18)";
-      ctx.fillRect(14, 12, 168, 22);
+      ctx.fillRect(14, 12, 176, 22);
       ctx.strokeStyle = "#f59e0b";
       ctx.lineWidth = 1;
-      ctx.strokeRect(14, 12, 168, 22);
+      ctx.strokeRect(14, 12, 176, 22);
       ctx.fillStyle = "#fbbf24";
       ctx.font = "bold 11px monospace";
+      ctx.textAlign = "left";
       ctx.fillText(`CH ${chap + 1}/4 • ${b.targetBadge}`, 22, 27);
 
-      // Draw animated array / token blocks in middle row
       const items = story.items.slice(0, 7);
       const bw = Math.min(46, (cssW - 60) / Math.max(1, items.length) - 8);
       const totalW = items.length * (bw + 8) - 8;
@@ -439,7 +461,6 @@ export function ProblemExplainerStage({
         ctx.fillText(`[${idx}]`, x + bw / 2, by + 56);
       });
 
-      // Connecting arc when optimal match highlighted
       if (b.highlightPair) {
         const [pA, pB] = b.highlightPair;
         const x1 = sx + pA * (bw + 8) + bw / 2;
@@ -452,7 +473,6 @@ export function ProblemExplainerStage({
         ctx.stroke();
       }
 
-      // Bottom Subtitle Box
       ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
       ctx.fillRect(14, cssH - 64, cssW - 28, 52);
       ctx.strokeStyle = "#334155";
@@ -472,16 +492,37 @@ export function ProblemExplainerStage({
       ctx.restore();
     };
 
-    drawFrame(videoProgress);
+    drawFrame(0);
 
     const unsub = clock.subscribe((st) => {
-      setVideoProgress(st.progress);
-      setVideoPlaying(st.playing);
+      if (scrubberRef.current) {
+        scrubberRef.current.value = String(Math.round(st.progress * 100));
+      }
+      if (progressLabelRef.current) {
+        progressLabelRef.current.textContent = `${Math.round(st.progress * 100)}%`;
+      }
+
       const chap = Math.min(3, Math.floor(st.progress * 4));
-      setBeatIdx(chap);
+      if (chap !== lastChapterRef.current) {
+        lastChapterRef.current = chap;
+        setBeatIdx(chap);
+      }
+
       drawFrame(st.progress);
 
-      if (speakVoice && chap !== lastSpokenChapterRef.current && "speechSynthesis" in window) {
+      if (recFinishCbRef.current && st.progress >= 0.97) {
+        const done = recFinishCbRef.current;
+        recFinishCbRef.current = null;
+        done();
+      }
+
+      if (
+        speakVoice &&
+        chap !== lastSpokenChapterRef.current &&
+        typeof window !== "undefined" &&
+        "speechSynthesis" in window &&
+        typeof SpeechSynthesisUtterance !== "undefined"
+      ) {
         lastSpokenChapterRef.current = chap;
         window.speechSynthesis.cancel();
         const b = story.beats[chap];
@@ -497,17 +538,12 @@ export function ProblemExplainerStage({
       unsub();
       clock.dispose();
       clockRef.current = null;
+      recFinishCbRef.current = null;
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         window.speechSynthesis.cancel();
       }
     };
-    // Intentionally initialize PlaybackClock for current problem & voice
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode, story, voice, theme, speakVoice]);
-
-  useEffect(() => {
-    clockRef.current?.setSpeed(videoSpeed);
-  }, [videoSpeed]);
+  }, [mode, story, voice, theme, speakVoice, videoSpeed]);
 
   const toggleVideoPlay = () => {
     const clock = clockRef.current;
@@ -524,7 +560,17 @@ export function ProblemExplainerStage({
   const handleDownloadWebm = () => {
     const canvas = videoCanvasRef.current;
     const clock = clockRef.current;
-    if (!canvas || !clock || typeof MediaRecorder === "undefined") return;
+    if (
+      !canvas ||
+      !clock ||
+      typeof MediaRecorder === "undefined" ||
+      typeof canvas.captureStream !== "function"
+    ) {
+      setVideoNotice("WebM canvas capture is not supported in this browser.");
+      return;
+    }
+
+    setVideoNotice(null);
     const stream = canvas.captureStream(30);
     const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9")
       ? "video/webm;codecs=vp9"
@@ -546,13 +592,20 @@ export function ProblemExplainerStage({
     };
 
     setRecordingWebm(true);
+    setVideoPlaying(true);
     clock.setProgress(0);
     clock.setDuration(8);
     clock.play();
     rec.start();
-    setTimeout(() => {
+
+    recFinishCbRef.current = () => {
       if (rec.state !== "inactive") rec.stop();
-    }, 4200);
+    };
+    // Hard safety guard slightly after full 8s timeline
+    window.setTimeout(() => {
+      recFinishCbRef.current = null;
+      if (rec.state !== "inactive") rec.stop();
+    }, 8400);
   };
 
   return (
@@ -560,16 +613,18 @@ export function ProblemExplainerStage({
       data-testid="problem-explainer-stage"
       className="rounded-xl border border-[var(--line-control)] bg-[var(--surface-2)] overflow-hidden"
     >
-      {/* Top Mode Bar: 2D Visual | 3D Scene | Story CAD | Video Explainer */}
+      {/* Top 6-Mode Strip: 2D Visual | Particle | Paper-CAD | Packet Net | 3D Scene | Video */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface)] px-2.5 py-1.5">
         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
           Visual Problem Guide
         </span>
-        <div className="flex items-center gap-1" role="tablist" aria-label="Problem explainer visual mode">
+        <div className="flex flex-wrap items-center gap-1" role="tablist" aria-label="Problem explainer visual mode">
           {[
             { id: "2d" as const, label: "2D Visual", icon: Layers },
+            { id: "particle" as const, label: "Particle", icon: Sparkles },
+            { id: "cad" as const, label: "Paper-CAD", icon: Box },
+            { id: "network" as const, label: "Packet Net", icon: Network },
             { id: "3d" as const, label: "3D Scene", icon: Box },
-            { id: "cad" as const, label: "Story CAD", icon: Box },
             { id: "video" as const, label: "Video", icon: Film },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -609,9 +664,9 @@ export function ProblemExplainerStage({
               <text x={14} y={20} fontSize={10} fontWeight={700} fill="var(--ink-2)" fontFamily="monospace">
                 {safeBeat.title.toUpperCase()}
               </text>
-              <rect x={320} y={7} width={126} height={20} rx={6} fill="var(--ember-soft)" stroke="var(--ember)" />
-              <text x={383} y={21} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--ember)" fontFamily="monospace">
-                {safeBeat.targetBadge.slice(0, 18)}
+              <rect x={314} y={7} width={132} height={20} rx={6} fill="var(--ember-soft)" stroke="var(--ember)" />
+              <text x={380} y={21} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--ember)" fontFamily="monospace">
+                {safeBeat.targetBadge.slice(0, 19)}
               </text>
 
               {story.items.slice(0, 7).map((item, idx) => {
@@ -643,7 +698,20 @@ export function ProblemExplainerStage({
                 );
               })}
 
-              {safeBeat.highlightPair ? (() => {
+              {/* Pattern-aware visual overlay: window envelope or pair arc */}
+              {patternLower.includes("window") ? (
+                <rect
+                  x={124}
+                  y={42}
+                  width={120}
+                  height={56}
+                  rx={10}
+                  fill="none"
+                  stroke="#F59E0B"
+                  strokeWidth={2}
+                  strokeDasharray="5 3"
+                />
+              ) : safeBeat.highlightPair ? (() => {
                 const count = Math.min(7, story.items.length);
                 const totalW = count * 56 - 8;
                 const startX = (460 - totalW) / 2;
@@ -661,7 +729,7 @@ export function ProblemExplainerStage({
               })() : null}
 
               <text x={14} y={136} fontSize={10} fill="var(--ink-2)" fontFamily="monospace">
-                Map / State: {safeBeat.mapSnapshot.map(([k, v]) => `${k}->${v}`).join("  |  ") || "ready"}
+                Pattern State: {safeBeat.mapSnapshot.map(([k, v]) => `${k}->${v}`).join("  |  ") || "ready"}
               </text>
             </svg>
 
@@ -697,10 +765,66 @@ export function ProblemExplainerStage({
               </div>
             </div>
           </div>
+        ) : mode === "particle" ? (
+          <div className="space-y-2">
+            <ParticleAlgoStage
+              problem={problem}
+              items={story.items}
+              activeIndices={safeBeat.activeIndices}
+              targetLabel={safeBeat.targetBadge}
+              activeBeatIdx={beatIdx}
+              theme={theme}
+              compact
+              voice={voice}
+            />
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-[var(--ink)]">
+                {voice === "story" ? safeBeat.storyCaption : safeBeat.plainCaption}
+              </span>
+              <button
+                type="button"
+                onClick={() => setBeatIdx((b) => (b + 1) % story.beats.length)}
+                className="shrink-0 rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-semibold"
+              >
+                Next Beat ({(beatIdx % story.beats.length) + 1}/{story.beats.length})
+              </button>
+            </div>
+          </div>
+        ) : mode === "cad" ? (
+          <PaperCadExplainer problem={problem} voice={voice} compact />
+        ) : mode === "network" ? (
+          <div className="space-y-2">
+            <ProtocolNetworkStage
+              problem={problem}
+              activeBeatIdx={beatIdx}
+              compact
+              voice={voice}
+            />
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <span className="font-medium text-[var(--ink)]">
+                {voice === "story" ? safeBeat.storyCaption : safeBeat.plainCaption}
+              </span>
+              <button
+                type="button"
+                onClick={() => setBeatIdx((b) => (b + 1) % story.beats.length)}
+                className="shrink-0 rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-semibold"
+              >
+                Next Hop ({(beatIdx % story.beats.length) + 1}/{story.beats.length})
+              </button>
+            </div>
+          </div>
         ) : mode === "3d" ? (
           <div className="space-y-2">
             <div ref={threeHostRef} className="relative h-[210px] w-full overflow-hidden rounded-lg border border-[var(--line)]">
               <canvas ref={threeCanvasRef} className="block h-full w-full" aria-label="3D Problem Concept Rig" />
+              {threeLost ? (
+                <div
+                  role="status"
+                  className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--bg-inset)]/90 text-xs text-[var(--ink-secondary)]"
+                >
+                  Recovering GPU context...
+                </div>
+              ) : null}
               <div className="pointer-events-none absolute top-2 left-2.5 rounded bg-slate-950/75 px-2 py-0.5 font-mono text-[10px] text-slate-200">
                 3D CONCEPT RIG · HOVER CAMERA TO INSPECT
               </div>
@@ -727,34 +851,6 @@ export function ProblemExplainerStage({
               </div>
             </div>
           </div>
-        ) : mode === "cad" ? (
-          <div className="space-y-2">
-            <div className="iso iso-ink rounded-lg border border-[var(--line)] p-2 bg-[var(--surface)]" data-theme={theme}>
-              <svg viewBox="0 0 460 195" className="w-full h-auto" role="img" aria-label="Isometric CAD Story Blueprint">
-                {cadData.stations.map((st) => {
-                  const plan = { x: st.x, y: st.y, w: 1.5, d: 1.5, r: 0.12 };
-                  const solid = slabOf(plan, 0, st.h, cadData.proj, 6, 0.04);
-                  const shadow = castShadowPath(plan, 0, st.h, cadData.proj);
-                  const [cx, cy] = iso([st.x + 0.75, st.y + 0.75, st.h], cadData.proj);
-                  return (
-                    <g key={st.id} className={`iso-solid ${st.active ? "m-ride" : "m-hi"}`} data-lit={st.active ? "1" : undefined}>
-                      <path className="cast" d={shadow} />
-                      <path className="iso-fill" d={solid.fill} />
-                      {solid.shades.map((d, k) => (d ? <path key={k} className="iso-shade" data-shade={k} d={d} /> : null))}
-                      <path className="iso-top" d={solid.top} />
-                      <path className="iso-line iso-edge" d={solid.outline} />
-                      <text x={cx} y={cy - 12} textAnchor="middle" fontSize={9.5} fontWeight={700} fill="var(--ink)" fontFamily="monospace">
-                        {st.label}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
-            </div>
-            <p className="text-xs font-medium text-[var(--ink)]">
-              {voice === "story" ? safeBeat.storyCaption : safeBeat.plainCaption}
-            </p>
-          </div>
         ) : (
           <div className="space-y-2">
             <canvas
@@ -762,6 +858,9 @@ export function ProblemExplainerStage({
               className="block h-[210px] w-full rounded-lg border border-[var(--line)] bg-[#0b1120]"
               aria-label="Guided Video Lesson Canvas"
             />
+            {videoNotice ? (
+              <p className="text-[11px] font-medium text-[var(--viz-error)]">{videoNotice}</p>
+            ) : null}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5">
                 <button
@@ -797,18 +896,22 @@ export function ProblemExplainerStage({
               </div>
               <div className="flex items-center gap-2">
                 <input
+                  ref={scrubberRef}
                   type="range"
                   min={0}
                   max={100}
-                  value={Math.round(videoProgress * 100)}
+                  defaultValue={0}
                   onChange={(e) => {
                     const p = Number(e.target.value) / 100;
                     clockRef.current?.setProgress(p);
-                    setVideoProgress(p);
+                    if (progressLabelRef.current) progressLabelRef.current.textContent = `${e.target.value}%`;
                   }}
                   aria-label="Video timeline scrub"
                   className="w-24 accent-[var(--ember)]"
                 />
+                <span ref={progressLabelRef} className="font-mono text-[10px] w-7 text-[var(--ink-2)] tabular-nums">
+                  0%
+                </span>
                 <button
                   type="button"
                   onClick={handleDownloadWebm}
@@ -816,7 +919,7 @@ export function ProblemExplainerStage({
                   className="btn-tactile inline-flex items-center gap-1 rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-1 font-semibold text-[var(--ink)] disabled:opacity-50"
                 >
                   <Download className="h-3 w-3" />
-                  <span>{recordingWebm ? "Recording..." : "Save .webm"}</span>
+                  <span>{recordingWebm ? "Recording 8s..." : "Save .webm"}</span>
                 </button>
               </div>
             </div>

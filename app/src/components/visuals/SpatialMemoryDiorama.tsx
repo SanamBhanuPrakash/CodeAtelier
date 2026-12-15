@@ -62,6 +62,7 @@ export function SpatialMemoryDiorama({
   const pinSpecsRef = useRef<PinSpec[]>([]);
   const [contextLost, setContextLost] = useState(false);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [restoreEpoch, setRestoreEpoch] = useState(0);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -138,7 +139,10 @@ export function SpatialMemoryDiorama({
       canvas,
       ownerId: "diorama_3d_metal",
       onContextLost: () => setContextLost(true),
-      onContextRestored: () => setContextLost(false),
+      onContextRestored: () => {
+        setContextLost(false);
+        setRestoreEpoch((n) => n + 1);
+      },
       onResize: (w, h, dpr) => {
         if (!renderer) return;
         renderer.setPixelRatio(dpr);
@@ -327,6 +331,7 @@ export function SpatialMemoryDiorama({
       container.removeEventListener("pointermove", handlePointerMove);
       container.removeEventListener("pointerleave", handlePointerLeave);
       runtime.dynamicDisposables.forEach((d) => d.dispose());
+      grid.dispose();
       benchGeo.dispose();
       benchMat.dispose();
       stackMat.dispose();
@@ -342,9 +347,9 @@ export function SpatialMemoryDiorama({
         // ignore dispose error
       }
     };
-    // Intentionally mount WebGL context once per lifetime; scene state sync runs in dedicated light effect
+    // Mount WebGL once cleanly, only re-initializing after GPU context restore
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreEpoch]);
 
   // Theme sync without recreating WebGL context
   useEffect(() => {
@@ -438,29 +443,7 @@ export function SpatialMemoryDiorama({
       rt.dynamicGroup.add(bead);
       rt.electronBeads.push({ mesh: bead, curve, offset: idx * 0.18 });
     });
-  }, [memFlow]);
-
-  if (webglFailed || contextLost) {
-    return (
-      <div className="flex h-full min-h-[300px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-[var(--border-hairline)] bg-[var(--bg-inset)] p-6 text-center">
-        <p className="text-sm font-medium text-[var(--ink-primary)]">
-          {contextLost ? "WebGL Context Interrupted" : "3D Hardware Acceleration Unavailable"}
-        </p>
-        <p className="max-w-md text-xs text-[var(--ink-secondary)]">
-          The browser temporarily reclaimed the GPU surface. All variable tracking, memory wires, and step execution remain 100% intact in 2D Flow and Isometric CAD.
-        </p>
-        {onFallbackTo2D ? (
-          <button
-            type="button"
-            onClick={onFallbackTo2D}
-            className="rounded-md bg-[var(--accent-brand)] px-3 py-1.5 text-xs font-medium text-white"
-          >
-            Switch to 2D Flow / Iso CAD
-          </button>
-        ) : null}
-      </div>
-    );
-  }
+  }, [memFlow, restoreEpoch]);
 
   return (
     <div
@@ -469,6 +452,29 @@ export function SpatialMemoryDiorama({
       data-engine="diorama_3d_metal"
     >
       <canvas ref={canvasRef} className="block h-full w-full" aria-label="3D Conductive Memory Vaults" />
+
+      {webglFailed || contextLost ? (
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-[var(--bg-inset)]/95 p-6 text-center backdrop-blur-sm"
+        >
+          <p className="text-sm font-medium text-[var(--ink-primary)]">
+            {contextLost ? "WebGL Context Interrupted" : "3D Hardware Acceleration Unavailable"}
+          </p>
+          <p className="max-w-md text-xs text-[var(--ink-secondary)]">
+            The canvas stays mounted so GPU recovery runs automatically when restored. All stepping and memory wires remain active in 2D Flow and Iso CAD.
+          </p>
+          {onFallbackTo2D ? (
+            <button
+              type="button"
+              onClick={onFallbackTo2D}
+              className="rounded-md bg-[var(--accent-brand)] px-3 py-1.5 text-xs font-medium text-white"
+            >
+              Switch to 2D Flow / Iso CAD
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div ref={pinsLayerRef} className="pointer-events-none absolute inset-0 overflow-hidden">
         {pinSpecs.map((pin) => (

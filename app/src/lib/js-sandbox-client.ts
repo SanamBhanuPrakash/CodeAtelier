@@ -98,7 +98,7 @@ export class JsSandboxClient {
       }, 10_000);
 
       const onMsg = (ev: MessageEvent) => {
-        if (ev.source !== iframe.contentWindow) return;
+        if (ev.source !== iframe.contentWindow || ev.origin !== "null") return;
         const data = ev.data as { type?: string } | undefined;
         if (data?.type === "js-sandbox:ready") {
           clearTimeout(timeout);

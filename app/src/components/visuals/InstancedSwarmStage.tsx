@@ -27,6 +27,7 @@ export function InstancedSwarmStage({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [lost, setLost] = useState(false);
+  const [restoreEpoch, setRestoreEpoch] = useState(0);
 
   const hasMutation = Boolean(memFlow?.heapObjects.some((h) => h.isMutated));
   const pausedRef = useRef(paused);
@@ -76,7 +77,10 @@ export function InstancedSwarmStage({
       canvas,
       ownerId: "instanced_swarm",
       onContextLost: () => setLost(true),
-      onContextRestored: () => setLost(false),
+      onContextRestored: () => {
+        setLost(false);
+        setRestoreEpoch((n) => n + 1);
+      },
       onResize: (w, h, dpr) => {
         if (!renderer) return;
         renderer.setPixelRatio(dpr);
@@ -187,9 +191,9 @@ export function InstancedSwarmStage({
         // ignore
       }
     };
-    // Mount WebGL once cleanly
+    // Mount WebGL once cleanly, re-initializing after GPU restore
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreEpoch]);
 
   return (
     <div
@@ -197,13 +201,15 @@ export function InstancedSwarmStage({
       className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border border-[var(--border-hairline)]"
       data-engine="instanced_swarm"
     >
+      <canvas ref={canvasRef} className="block h-full w-full" aria-label="GPU Instanced Mesh Swarm" />
       {lost ? (
-        <div className="flex h-full items-center justify-center text-xs text-[var(--ink-secondary)]">
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--bg-inset)]/90 text-xs text-[var(--ink-secondary)]"
+        >
           Recovering GPU context...
         </div>
-      ) : (
-        <canvas ref={canvasRef} className="block h-full w-full" aria-label="GPU Instanced Mesh Swarm" />
-      )}
+      ) : null}
       <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between font-mono text-[11px] text-slate-300">
         <span className="rounded bg-slate-950/75 px-2 py-0.5">
           640 INSTANCED MESH TOKENS • 1 WEBGL DRAW CALL

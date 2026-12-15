@@ -114,8 +114,10 @@ export function AnimationLab() {
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [gpuInfo, setGpuInfo] = useState<string>("Checking browser WebGPU support...");
 
+  const viewportWrapRef = useRef<HTMLDivElement | null>(null);
   const canvas2dRef = useRef<HTMLCanvasElement | null>(null);
   const threeHostRef = useRef<HTMLDivElement | null>(null);
+  const viewportSizeRef = useRef<{ w: number; h: number }>({ w: 780, h: 420 });
   const pointerRef = useRef<{ x: number; y: number; normX: number; normY: number; down: boolean }>({
     x: 340,
     y: 200,
@@ -163,6 +165,7 @@ export function AnimationLab() {
 
   const isThreeEngine = selectedId === "galaxy_gpu" || selectedId === "mesh_3d" || selectedId === "glsl_shader";
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [restoreEpoch, setRestoreEpoch] = useState(0);
 
   // Live WebGPU capability probe when inspecting WebGPU Telemetry Lab
   useEffect(() => {
@@ -196,18 +199,37 @@ export function AnimationLab() {
     };
   }, [selectedId]);
 
-  // 2D Canvas Engine (Spring/SVG Morph, Force Particles, Boids/Verlet Cloth, Generative Flow/Tree, Frame Perf Scope)
+  // 2D Canvas Engine (Spring/SVG Morph, Force Particles, O(N) Spatial-Hash Boids / Verlet Cloth, Generative Flow/Tree, Frame Perf Scope)
   useEffect(() => {
     if (isThreeEngine && !webglUnavailable) return;
     const cvs = canvas2dRef.current;
+    const wrap = viewportWrapRef.current;
     if (!cvs) return;
     const ctx = cvs.getContext("2d");
     if (!ctx) return;
 
-    const w = 780;
-    const h = 420;
-    cvs.width = w;
-    cvs.height = h;
+    let w = Math.max(320, wrap?.clientWidth || 780);
+    let h = 420;
+    let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    const applySize = () => {
+      w = Math.max(320, wrap?.clientWidth || 780);
+      h = 420;
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      viewportSizeRef.current = { w, h };
+      cvs.width = Math.round(w * dpr);
+      cvs.height = Math.round(h * dpr);
+      cvs.style.width = `${w}px`;
+      cvs.style.height = `${h}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    applySize();
+
+    const ro =
+      typeof ResizeObserver !== "undefined" && wrap
+        ? new ResizeObserver(() => applySize())
+        : null;
+    if (wrap) ro?.observe(wrap);
 
     // 1. State pools initialized cleanly per lab selection / reset
     const springState = { x: w * 0.28, y: h * 0.5, vx: 0, vy: 0, tx: w * 0.72, ty: h * 0.5 };
@@ -288,6 +310,11 @@ export function AnimationLab() {
       const rawDt = Math.max(0.001, Math.min(0.035, (now - lastTs) / 1000));
       const frameMs = Math.max(1, Math.min(50, now - lastTs));
       lastTs = now;
+      if (document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const p = paramsRef.current;
       const dt = p.paused ? 0 : rawDt * p.speed;
       simTime += dt;
@@ -397,25 +424,49 @@ export function AnimationLab() {
 
         if (p.boidsOrCloth === "boids") {
           const n = Math.min(boids.length, Math.max(25, Math.round(p.count / 4)));
+          const cellSize = 56;
+          const grid = new Map<number, number[]>();
+          if (dt > 0) {
+            for (let i = 0; i < n; i += 1) {
+              const bx = Math.floor(boids[i]!.x / cellSize);
+              const by = Math.floor(boids[i]!.y / cellSize);
+              const key = (bx << 16) ^ (by & 0xffff);
+              let bucket = grid.get(key);
+              if (!bucket) {
+                bucket = [];
+                grid.set(key, bucket);
+              }
+              bucket.push(i);
+            }
+          }
           for (let i = 0; i < n; i += 1) {
             const b = boids[i]!;
             if (dt > 0) {
               let avgX = 0, avgY = 0, avgVx = 0, avgVy = 0, sepX = 0, sepY = 0, neigh = 0;
-              for (let j = 0; j < n; j += 1) {
-                if (i === j) continue;
-                const other = boids[j]!;
-                const dx = other.x - b.x;
-                const dy = other.y - b.y;
-                const d = Math.hypot(dx, dy);
-                if (d < 56) {
-                  avgX += other.x;
-                  avgY += other.y;
-                  avgVx += other.vx;
-                  avgVy += other.vy;
-                  neigh += 1;
-                  if (d < 22 && d > 0.1) {
-                    sepX -= (dx / d) * (22 - d);
-                    sepY -= (dy / d) * (22 - d);
+              const cx = Math.floor(b.x / cellSize);
+              const cy = Math.floor(b.y / cellSize);
+              for (let ox = -1; ox <= 1; ox += 1) {
+                for (let oy = -1; oy <= 1; oy += 1) {
+                  const list = grid.get(((cx + ox) << 16) ^ ((cy + oy) & 0xffff));
+                  if (!list) continue;
+                  for (let k = 0; k < list.length; k += 1) {
+                    const j = list[k]!;
+                    if (i === j) continue;
+                    const other = boids[j]!;
+                    const dx = other.x - b.x;
+                    const dy = other.y - b.y;
+                    const d = Math.hypot(dx, dy);
+                    if (d < 56) {
+                      avgX += other.x;
+                      avgY += other.y;
+                      avgVx += other.vx;
+                      avgVy += other.vy;
+                      neigh += 1;
+                      if (d < 22 && d > 0.1) {
+                        sepX -= (dx / d) * (22 - d);
+                        sepY -= (dy / d) * (22 - d);
+                      }
+                    }
                   }
                 }
               }
@@ -586,12 +637,15 @@ export function AnimationLab() {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      ro?.disconnect();
+    };
   }, [selectedId, isThreeEngine, webglUnavailable, resetNonce]);
 
   // 3D Three.js Engine (GPU Starfield Galaxy, Procedural Displaced 3D Mesh, Editable GLSL Shaders)
   useEffect(() => {
-    if (!isThreeEngine || webglUnavailable || !threeHostRef.current) return;
+    if (!isThreeEngine || !threeHostRef.current) return;
     const host = threeHostRef.current;
 
     let renderer: THREE.WebGLRenderer | null = null;
@@ -602,28 +656,35 @@ export function AnimationLab() {
       return () => window.clearTimeout(id);
     }
 
-    const onContextLost = (e: Event) => {
-      e.preventDefault();
-      setWebglUnavailable(true);
-    };
-    renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
-
     const w = Math.max(320, host.clientWidth);
     const h = 420;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(w, h);
-    host.replaceChildren(renderer.domElement);
+    const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 120);
 
     const lease = webglContextPool.acquire({
       canvas: renderer.domElement,
       ownerId: `studio_${selectedId}`,
       onContextLost: () => setWebglUnavailable(true),
-      onContextRestored: () => setWebglUnavailable(false),
+      onContextRestored: () => {
+        setWebglUnavailable(false);
+        setRestoreEpoch((n) => n + 1);
+      },
+      onResize: (rw, rh, dpr) => {
+        if (!renderer) return;
+        const safeW = Math.max(200, rw);
+        const safeH = Math.max(200, rh);
+        renderer.setPixelRatio(dpr);
+        renderer.setSize(safeW, safeH, false);
+        camera.aspect = safeW / safeH;
+        camera.updateProjectionMatrix();
+      },
     });
+
+    renderer.setPixelRatio(lease.getDpr());
+    renderer.setSize(w, h, false);
+    host.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color("#0c0f16");
-    const camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 120);
 
     const lightA = new THREE.DirectionalLight(0xfff4e6, 1.4);
     lightA.position.set(5, 8, 6);
@@ -774,25 +835,32 @@ export function AnimationLab() {
           pos.setXYZ(i, bx + norm.getX(i) * wave, by + norm.getY(i) * wave, bz + norm.getZ(i) * wave);
         }
         pos.needsUpdate = true;
+        if (!p.wireframe) {
+          knotMesh.geometry.computeVertexNormals();
+        }
         (knotMesh.material as THREE.MeshStandardMaterial).wireframe = p.wireframe;
         (knotMesh.material as THREE.MeshStandardMaterial).color.set(p.colorHex);
       }
 
-      renderer?.render(scene, camera);
+      if (!document.hidden) {
+        renderer?.render(scene, camera);
+      }
       rafId = window.requestAnimationFrame(tick);
     };
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      renderer?.domElement.removeEventListener("webglcontextlost", onContextLost, false);
       disposableGeo?.dispose();
       disposableMat?.dispose();
       lease.release();
-      renderer?.forceContextLoss();
-      renderer?.dispose();
+      try {
+        renderer?.dispose();
+      } catch {
+        // ignore dispose error
+      }
     };
-  }, [selectedId, isThreeEngine, webglUnavailable, appliedShader, resetNonce]);
+  }, [selectedId, isThreeEngine, appliedShader, resetNonce, restoreEpoch]);
 
   const handleCompileGlsl = () => {
     const safety = validateGlslFragmentSafety(shaderCode);
@@ -947,6 +1015,7 @@ export function AnimationLab() {
 
             {/* Live Viewport Container */}
             <div
+              ref={viewportWrapRef}
               className="relative h-[420px] w-full rounded-xl border border-[var(--line)] bg-[#0c0f16] overflow-hidden select-none"
               onPointerDown={(e) => {
                 pointerRef.current.down = true;
@@ -956,10 +1025,10 @@ export function AnimationLab() {
               }}
               onPointerMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
-                pointerRef.current.normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-                pointerRef.current.normY = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
-                pointerRef.current.x = pointerRef.current.normX * 780;
-                pointerRef.current.y = pointerRef.current.normY * 420;
+                pointerRef.current.normX = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+                pointerRef.current.normY = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+                pointerRef.current.x = pointerRef.current.normX * viewportSizeRef.current.w;
+                pointerRef.current.y = pointerRef.current.normY * viewportSizeRef.current.h;
                 if (orbitRef.current.drag) {
                   orbitRef.current.theta -= (e.clientX - orbitRef.current.lx) * 0.008;
                   orbitRef.current.phi = Math.max(0.1, Math.min(1.4, orbitRef.current.phi + (e.clientY - orbitRef.current.ly) * 0.008));
@@ -976,11 +1045,13 @@ export function AnimationLab() {
                 orbitRef.current.drag = false;
               }}
             >
-              {isThreeEngine && !webglUnavailable ? (
-                <div ref={threeHostRef} className="h-full w-full" />
-              ) : (
+              <div
+                ref={threeHostRef}
+                className={isThreeEngine && !webglUnavailable ? "h-full w-full" : "hidden"}
+              />
+              {!isThreeEngine || webglUnavailable ? (
                 <canvas ref={canvas2dRef} className="h-full w-full block" />
-              )}
+              ) : null}
 
               {selectedId === "webgpu_perf" ? (
                 <div className="pointer-events-none absolute bottom-3 left-3 right-3 rounded-lg bg-black/75 px-3 py-1.5 font-mono-code text-xs text-[#34d399]">

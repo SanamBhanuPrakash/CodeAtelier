@@ -1,4 +1,5 @@
 import type { WorkbenchProblem } from "./schemas";
+import { ADVANCED_PATTERN_PROBLEMS } from "./advanced-patterns-seed";
 import { EXTENDED_PATTERN_PROBLEMS } from "./extended-patterns-seed";
 
 const CORE_STAGE1_PROBLEMS: WorkbenchProblem[] = [
@@ -577,6 +578,7 @@ else:
 export const CURATED_SEED_PROBLEMS: WorkbenchProblem[] = [
   ...CORE_STAGE1_PROBLEMS,
   ...EXTENDED_PATTERN_PROBLEMS,
+  ...ADVANCED_PATTERN_PROBLEMS,
 ];
 
 export function getCuratedProblemById(id: string): WorkbenchProblem | undefined {

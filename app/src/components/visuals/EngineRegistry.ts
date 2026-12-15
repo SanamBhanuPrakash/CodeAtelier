@@ -4,14 +4,14 @@
 export type VisualEngineId =
   | "diorama_3d_metal"      // 01. 3D Conductive Memory Diorama (MengTo PMREM + Chamfer Slabs)
   | "caliper_3d_sculptor"   // 02. 3D Pointer Calipers & Hash Vault Drum (Orbit + Click Inspect)
-  | "isometric_cad"         // 03. 30deg Isometric Architectural CAD Pipeline (Ink + 3-Tone + Flow)
+  | "isometric_cad"         // 03. Paper-CAD Isometric Architectural Explainer (designed-to-scale)
   | "recursion_3d_tower"    // 04. 3D Recursion & Loop Epoch Extrusion Tower
-  | "flow_2d_exact"         // 05. 2D Exact Sequence Arrays + FLIP Morph Expressions
+  | "flow_2d_exact"         // 05. 2D Exact Sequence Arrays + Pointer Calipers + Hash Buckets
   | "verlet_physics"        // 06. Verlet Spring-Damper Pointer & Heap Graph Canvas
   | "complexity_landscape"  // 07. True O(N) vs O(N^2) Lattice + GPU Field Curves
-  | "instanced_swarm"       // 08. WebGL2 InstancedMesh Particle Flux (1,200 Tokens / 1 Draw)
+  | "instanced_swarm"       // 08. Semantic DSA Particle Force Field + GPU Swarm
   | "memory_wires"          // 09. Stack Frame + Heap Reference Wire Stage
-  | "sequence_filmstrip";   // 10. Virtualized Sequence Blueprint & Stepper Minimap
+  | "sequence_filmstrip";   // 10. Nocturnal Packet Network & Sequence Stage (protocol-explorer)
 
 export interface VisualEngineDescriptor {
   id: VisualEngineId;
@@ -28,10 +28,10 @@ export const VISUAL_ENGINES: VisualEngineDescriptor[] = [
     id: "flow_2d_exact",
     code: "05",
     shortLabel: "2D Flow",
-    title: "2D Sequence, Buckets & FLIP Expressions",
+    title: "2D Sequence Calipers, Buckets & Expressions",
     group: "2d_exact",
-    technique: "DOM FLIP + Tabular Cells + Morph Pills",
-    bestFor: "Zero-distraction pointer & hash inspection",
+    technique: "Sequence Index Track + Pointer Calipers + Buckets",
+    bestFor: "Zero-distraction pointer & hash bucket inspection",
   },
   {
     id: "diorama_3d_metal",
@@ -54,11 +54,11 @@ export const VISUAL_ENGINES: VisualEngineDescriptor[] = [
   {
     id: "isometric_cad",
     code: "03",
-    shortLabel: "Iso CAD",
-    title: "Isometric 30deg Blueprint CAD Pipeline",
+    shortLabel: "Paper CAD",
+    title: "Paper-CAD Isometric Blueprint & Learning Rail",
     group: "3d_spatial",
-    technique: "30deg Vector Projection + 3-Tone Ink Shading",
-    bestFor: "Readable how-Python-executes machine diagram",
+    technique: "2:1 Pastel Vector Solids + Step Rail + Key Idea",
+    bestFor: "Architectural intuition, traps & complexity intuition",
   },
   {
     id: "recursion_3d_tower",
@@ -90,11 +90,11 @@ export const VISUAL_ENGINES: VisualEngineDescriptor[] = [
   {
     id: "instanced_swarm",
     code: "08",
-    shortLabel: "GPU Swarm",
-    title: "Instanced Mesh Data-Flux Swarm",
+    shortLabel: "Particle Flow",
+    title: "DSA Semantic Particle Field & GPU Swarm",
     group: "gpu_physics",
-    technique: "Three.js Single-Draw InstancedMesh + Compute Force",
-    bestFor: "High-throughput operations, hashes & BFS ripples",
+    technique: "Force-Field Token Attractor + Instanced 3D Toggle",
+    bestFor: "Interactive hash buckets, windows, calipers & ripples",
   },
   {
     id: "memory_wires",
@@ -108,11 +108,11 @@ export const VISUAL_ENGINES: VisualEngineDescriptor[] = [
   {
     id: "sequence_filmstrip",
     code: "10",
-    shortLabel: "Sequence",
-    title: "Virtualized Execution Sequence & Minimap",
+    shortLabel: "Packet Net",
+    title: "Nocturnal Packet Network & Execution Sequence",
     group: "2d_exact",
-    technique: "Multi-Lane Time Filmstrip (Code / ALU / Mem / Out)",
-    bestFor: "Backtracking over hundreds of executed lines",
+    technique: "Isometric Telemetry Topology + Op Flow Table",
+    bestFor: "Tracing ALU/Heap data hops & stepping long loops",
   },
 ];
 

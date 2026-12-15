@@ -49,6 +49,7 @@ export function SpatialStructureSculptor({
   const pausedRef = useRef(paused);
   const pinTargetsRef = useRef<Array<{ id: string; text: string; pos: THREE.Vector3 }>>([]);
   const [lost, setLost] = useState(false);
+  const [restoreEpoch, setRestoreEpoch] = useState(0);
 
   useEffect(() => {
     pausedRef.current = paused;
@@ -93,7 +94,10 @@ export function SpatialStructureSculptor({
       canvas,
       ownerId: "caliper_3d_sculptor",
       onContextLost: () => setLost(true),
-      onContextRestored: () => setLost(false),
+      onContextRestored: () => {
+        setLost(false);
+        setRestoreEpoch((n) => n + 1);
+      },
       onResize: (w, h, dpr) => {
         if (!renderer) return;
         renderer.setPixelRatio(dpr);
@@ -224,9 +228,9 @@ export function SpatialStructureSculptor({
         // ignore dispose error
       }
     };
-    // Mount WebGL once cleanly
+    // Mount WebGL once cleanly, re-hydrating after GPU context restore
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreEpoch]);
 
   useEffect(() => {
     const rt = runtimeRef.current;
@@ -301,7 +305,7 @@ export function SpatialStructureSculptor({
       rt.hashDrum = drum;
       rt.disposables.push(drumGeo);
     }
-  }, [primaryDict, primarySeq]);
+  }, [primaryDict, primarySeq, restoreEpoch]);
 
   return (
     <div
@@ -309,13 +313,15 @@ export function SpatialStructureSculptor({
       className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border border-[var(--border-hairline)]"
       data-engine="caliper_3d_sculptor"
     >
+      <canvas ref={canvasRef} className="block h-full w-full" aria-label="3D Pointer Calipers & Hash Vault" />
       {lost ? (
-        <div className="flex h-full items-center justify-center text-xs text-[var(--ink-secondary)]">
+        <div
+          role="status"
+          className="absolute inset-0 z-20 flex items-center justify-center bg-[var(--bg-inset)]/90 text-xs text-[var(--ink-secondary)]"
+        >
           Recovering GPU context...
         </div>
-      ) : (
-        <canvas ref={canvasRef} className="block h-full w-full" aria-label="3D Pointer Calipers & Hash Vault" />
-      )}
+      ) : null}
       <div ref={labelLayerRef} className="pointer-events-none absolute inset-0 overflow-hidden">
         {pinTargets.map((pt) => (
           <span

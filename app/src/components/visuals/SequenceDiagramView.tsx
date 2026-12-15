@@ -30,7 +30,7 @@ export function SequenceDiagramView({
   onSeekStep,
 }: SequenceDiagramViewProps) {
   const [filter, setFilter] = useState<SequenceFilter>("all");
-  const [showAllRows, setShowAllRows] = useState(false);
+  const [chunkLimit, setChunkLimit] = useState(120);
 
   const allRows = useMemo(() => deriveSequenceTimeline(artifact), [artifact]);
 
@@ -45,15 +45,16 @@ export function SequenceDiagramView({
     return allRows.filter((r) => r.isError || r.toLane === "output");
   }, [allRows, filter]);
 
-  // Keep DOM crisp even on 5,000-step loops by windowing ±45 rows around current step unless user expands
+  // Keep DOM crisp even on 5,000-step loops by windowing/chunking around current step
   const visibleRows = useMemo(() => {
-    if (showAllRows || filteredRows.length <= 90) return filteredRows;
+    if (filteredRows.length <= chunkLimit) return filteredRows;
     const activePos = filteredRows.findIndex((r) => r.stepIndex >= currentStepIndex);
     const center = activePos >= 0 ? activePos : 0;
-    const start = Math.max(0, center - 45);
-    const end = Math.min(filteredRows.length, start + 90);
+    const half = Math.floor(chunkLimit / 2);
+    const start = Math.max(0, center - half);
+    const end = Math.min(filteredRows.length, start + chunkLimit);
     return filteredRows.slice(start, end);
-  }, [filteredRows, showAllRows, currentStepIndex]);
+  }, [filteredRows, chunkLimit, currentStepIndex]);
 
   if (!artifact) {
     return (
@@ -105,14 +106,30 @@ export function SequenceDiagramView({
           })}
         </div>
 
-        {filteredRows.length > 90 ? (
-          <button
-            type="button"
-            onClick={() => setShowAllRows((s) => !s)}
-            className="text-[11px] font-semibold text-[#60A5FA] hover:underline"
-          >
-            {showAllRows ? "Window around current step" : `Showing 90/${filteredRows.length} · Expand all`}
-          </button>
+        {filteredRows.length > 120 ? (
+          <div className="flex items-center gap-2 text-[11px]">
+            <span className="font-mono-code text-[#94A3B8]">
+              {visibleRows.length}/{filteredRows.length} rows
+            </span>
+            {chunkLimit < filteredRows.length ? (
+              <button
+                type="button"
+                onClick={() => setChunkLimit((c) => Math.min(filteredRows.length, c + 120))}
+                className="font-semibold text-[#60A5FA] hover:underline"
+              >
+                Load +120
+              </button>
+            ) : null}
+            {chunkLimit > 120 ? (
+              <button
+                type="button"
+                onClick={() => setChunkLimit(120)}
+                className="text-[#94A3B8] hover:text-[#F1F5F9] underline"
+              >
+                Window
+              </button>
+            ) : null}
+          </div>
         ) : null}
       </div>
 
