@@ -1,0 +1,50 @@
+[
+  {
+    "name": "executing",
+    "version": "2.3.0",
+    "filename": "executing-2.3.0-py3-none-any.whl",
+    "sha256": "736e859c9f8701f11fcf516856f26f562e04776387824b43a35a1dfe21c84122",
+    "bytes": 29393,
+    "license": "MIT"
+  },
+  {
+    "name": "stack-data",
+    "version": "0.6.3",
+    "filename": "stack_data-0.6.3-py3-none-any.whl",
+    "sha256": "d5558e0c25a4cb0853cddad3d77da9891a08cb85dd9f9f91b9f8cd66e511e695",
+    "bytes": 24521,
+    "license": "MIT"
+  },
+  {
+    "name": "pure-eval",
+    "version": "0.2.4",
+    "filename": "pure_eval-0.2.4-py3-none-any.whl",
+    "sha256": "96cae060a313cfaad51bb761278bfb0e62dc0248d9315a81173752dc546cd37a",
+    "bytes": 11893,
+    "license": "MIT"
+  },
+  {
+    "name": "asttokens",
+    "version": "3.0.2",
+    "filename": "asttokens-3.0.2-py3-none-any.whl",
+    "sha256": "9da13157f5b28becde0bd374fc677dcd3c290614264eff096f167c469cd9f933",
+    "bytes": 28702,
+    "license": "Apache 2.0"
+  },
+  {
+    "name": "pyflakes",
+    "version": "4.1.0",
+    "filename": "pyflakes-4.1.0-py2.py3-none-any.whl",
+    "sha256": "b2e05e6bac8e49b67be2a6ffa63422c60f7193fc72e8180255907b41ec997dc1",
+    "bytes": 66258,
+    "license": "MIT"
+  },
+  {
+    "name": "friendly-traceback",
+    "version": "0.7.61",
+    "filename": "friendly_traceback-0.7.61-py3-none-any.whl",
+    "sha256": "6945346e49a4ef72c855723f09a6d9b1b4fbf43759d4529f779f29259efab9f7",
+    "bytes": 732558,
+    "license": "MIT"
+  }
+]

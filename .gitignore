@@ -1,0 +1,35 @@
+# Private local research & scratch artifacts (never publish)
+gemini/
+node_modules/
+
+# Next.js build, dependencies & generated local bundles (rebuilt via npm run build:sandbox)
+app/node_modules/
+app/.next/
+app/out/
+app/public/pyodide/
+app/public/sandbox/
+app/public/vs/
+app/tsconfig.tsbuildinfo
+app/AGENTS.md
+
+# Secrets & environment variables (allow tracked example template)
+.env
+.env.*
+app/.env
+app/.env.*
+!.env.example
+!app/.env.example
+
+# Test & coverage outputs
+test-results/
+playwright-report/
+coverage/
+app/test-results/
+app/playwright-report/
+app/coverage/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

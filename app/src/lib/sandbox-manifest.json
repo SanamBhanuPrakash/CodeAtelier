@@ -1,0 +1,46 @@
+{
+  "generatedAt": "2026-12-15T05:49:16.507Z",
+  "runnerSri": "sha384-/es99m6jZpYI8HNZGT6A4FVfgsHIm/4qYSA+A7GOayyX+ICNrjMYnGKDer4c/GTr",
+  "runnerCsp": "default-src 'none'; script-src 'sha384-/es99m6jZpYI8HNZGT6A4FVfgsHIm/4qYSA+A7GOayyX+ICNrjMYnGKDer4c/GTr' 'wasm-unsafe-eval'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
+  "jsRunnerSri": "sha384-JbUg462wQKXW5mtrNDFARub3QdRdVB0V9AVuozR1rDW3H2o8hEDvA7mv1WhT4COJ",
+  "jsRunnerCsp": "default-src 'none'; script-src 'sha384-JbUg462wQKXW5mtrNDFARub3QdRdVB0V9AVuozR1rDW3H2o8hEDvA7mv1WhT4COJ'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
+  "assets": {
+    "/pyodide/pyodide.asm.wasm": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329",
+    "/pyodide/python_stdlib.zip": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28",
+    "/pyodide/pyodide-lock.json": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010",
+    "/pyodide/tracer.py": "4d3d6e9e980339b125fa213f092bdd01a04d74fe0303556c829406f23155079a",
+    "/pyodide/error_rules.py": "5dadfa76f1ad328b106bb0f635fdab2c456e8f3bcae2e466309e2e4999df9232"
+  },
+  "wheels": [
+    {
+      "url": "/pyodide/wheels/executing-2.3.0-py3-none-any.whl",
+      "sha256": "736e859c9f8701f11fcf516856f26f562e04776387824b43a35a1dfe21c84122",
+      "bytes": 29393
+    },
+    {
+      "url": "/pyodide/wheels/stack_data-0.6.3-py3-none-any.whl",
+      "sha256": "d5558e0c25a4cb0853cddad3d77da9891a08cb85dd9f9f91b9f8cd66e511e695",
+      "bytes": 24521
+    },
+    {
+      "url": "/pyodide/wheels/pure_eval-0.2.4-py3-none-any.whl",
+      "sha256": "96cae060a313cfaad51bb761278bfb0e62dc0248d9315a81173752dc546cd37a",
+      "bytes": 11893
+    },
+    {
+      "url": "/pyodide/wheels/asttokens-3.0.2-py3-none-any.whl",
+      "sha256": "9da13157f5b28becde0bd374fc677dcd3c290614264eff096f167c469cd9f933",
+      "bytes": 28702
+    },
+    {
+      "url": "/pyodide/wheels/pyflakes-4.1.0-py2.py3-none-any.whl",
+      "sha256": "b2e05e6bac8e49b67be2a6ffa63422c60f7193fc72e8180255907b41ec997dc1",
+      "bytes": 66258
+    },
+    {
+      "url": "/pyodide/wheels/friendly_traceback-0.7.61-py3-none-any.whl",
+      "sha256": "6945346e49a4ef72c855723f09a6d9b1b4fbf43759d4529f779f29259efab9f7",
+      "bytes": 732558
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env
+.env.local
+public/pyodide/
+public/sandbox/
+test-results/
+playwright-report/
+coverage/
