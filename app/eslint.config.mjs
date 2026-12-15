@@ -9,6 +9,7 @@ const eslintConfig = [
       ".next/**",
       "public/pyodide/**",
       "public/sandbox/**",
+      "public/vs/**",
       "vendor/**",
       "next-env.d.ts",
     ],
