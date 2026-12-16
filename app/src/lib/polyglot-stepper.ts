@@ -2343,7 +2343,7 @@ class AstInterpreter {
       schemaVersion: 4,
       cleanCode: this.originalSource,
       heapInit: Array.from(this.heapSerialized.entries()),
-      keyframes: this.keyframes.slice(0, 120),
+      keyframes: this.keyframes.slice(0, 500),
       steps: this.steps.slice(0, MAX_STEPS),
       stdout: this.stdout.slice(0, MAX_STDOUT),
       truncatedReason: this.truncatedReason,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Eye, FlaskConical, Lock, Maximize2, Minimize2, PlusCircle, ShieldAlert, Sparkles } from "lucide-react";
 import { GLOSSARY_ENTRIES } from "@/lib/dictionary";
 import { formatTaggedPyValue } from "@/lib/py-format";
@@ -88,11 +88,27 @@ export function StatementAndProbePane({
     setPinnedRuleId(null);
   }
 
-  // BYOP form state
+  // BYOP form state (uncontrolled DOM defaults prevent SSR->hydration input loss)
   const [byopTitle, setByopTitle] = useState("");
   const [byopStatement, setByopStatement] = useState("");
   const [byopStarter, setByopStarter] = useState("");
+  const byopTitleRef = useRef<HTMLInputElement | null>(null);
+  const byopStatementRef = useRef<HTMLTextAreaElement | null>(null);
+  const byopStarterRef = useRef<HTMLTextAreaElement | null>(null);
   const [confirmUnlockModal, setConfirmUnlockModal] = useState(false);
+
+  useEffect(() => {
+    if (subTab !== "byop") return;
+    if (byopTitleRef.current?.value && byopTitleRef.current.value !== byopTitle) {
+      setByopTitle(byopTitleRef.current.value);
+    }
+    if (byopStatementRef.current?.value && byopStatementRef.current.value !== byopStatement) {
+      setByopStatement(byopStatementRef.current.value);
+    }
+    if (byopStarterRef.current?.value && byopStarterRef.current.value !== byopStarter) {
+      setByopStarter(byopStarterRef.current.value);
+    }
+  }, [subTab, byopTitle, byopStatement, byopStarter]);
 
   const activeTokens = useMemo(() => {
     if (!activeRuleId || !problem.asked) return [];
@@ -572,8 +588,9 @@ export function StatementAndProbePane({
                 </label>
                 <input
                   id="byop-title"
+                  ref={byopTitleRef}
                   type="text"
-                  value={byopTitle}
+                  defaultValue={byopTitle}
                   onChange={(e) => setByopTitle(e.target.value)}
                   placeholder="e.g., Contains Duplicate"
                   className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] px-2.5 py-1.5 text-[var(--ink)]"
@@ -586,8 +603,9 @@ export function StatementAndProbePane({
                 </label>
                 <textarea
                   id="byop-statement"
+                  ref={byopStatementRef}
                   rows={5}
-                  value={byopStatement}
+                  defaultValue={byopStatement}
                   onChange={(e) => setByopStatement(e.target.value)}
                   placeholder="Paste the full problem statement here..."
                   className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] p-2.5 text-[var(--ink)]"
@@ -600,8 +618,9 @@ export function StatementAndProbePane({
                 </label>
                 <textarea
                   id="byop-starter"
+                  ref={byopStarterRef}
                   rows={4}
-                  value={byopStarter}
+                  defaultValue={byopStarter}
                   onChange={(e) => setByopStarter(e.target.value)}
                   placeholder={"def solve(nums: list[int]) -> bool:\n    pass"}
                   className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] p-2.5 font-mono-code text-[var(--ink)]"
@@ -612,10 +631,13 @@ export function StatementAndProbePane({
                 type="button"
                 disabled={byopBusy || byopStatement.trim().length < 5}
                 onClick={async () => {
+                  const titleVal = (byopTitleRef.current?.value ?? byopTitle).trim() || "Custom Problem";
+                  const stmtVal = (byopStatementRef.current?.value ?? byopStatement).trim();
+                  const starterVal = byopStarterRef.current?.value ?? byopStarter;
                   await onCreateByopProblem({
-                    title: byopTitle.trim() || "Custom Problem",
-                    rawStatement: byopStatement.trim(),
-                    sampleCode: byopStarter,
+                    title: titleVal,
+                    rawStatement: stmtVal,
+                    sampleCode: starterVal,
                   });
                   setSubTab("decode");
                 }}

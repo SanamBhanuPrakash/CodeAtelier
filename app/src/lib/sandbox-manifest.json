@@ -1,15 +1,15 @@
 {
-  "generatedAt": "2026-12-15T09:00:19.966Z",
-  "runnerSri": "sha384-/es99m6jZpYI8HNZGT6A4FVfgsHIm/4qYSA+A7GOayyX+ICNrjMYnGKDer4c/GTr",
-  "runnerCsp": "default-src 'none'; script-src 'sha384-/es99m6jZpYI8HNZGT6A4FVfgsHIm/4qYSA+A7GOayyX+ICNrjMYnGKDer4c/GTr' 'wasm-unsafe-eval'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
-  "jsRunnerSri": "sha384-Bpx9pLZEV/F+KyoYkiWrsiBTw+pYDiDv9obdzC49IivEDIotOnkcZ7HeZOYaXAnX",
-  "jsRunnerCsp": "default-src 'none'; script-src 'sha384-Bpx9pLZEV/F+KyoYkiWrsiBTw+pYDiDv9obdzC49IivEDIotOnkcZ7HeZOYaXAnX'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
+  "generatedAt": "2026-12-16T10:50:29.854Z",
+  "runnerSri": "sha384-tjfSSYbOxsmJKF5tzF6zMeWn1eerp8GjlcQPtLO6wr3+fQ3pJuy+hg3ZCmAssNOk",
+  "runnerCsp": "default-src 'none'; script-src 'sha384-tjfSSYbOxsmJKF5tzF6zMeWn1eerp8GjlcQPtLO6wr3+fQ3pJuy+hg3ZCmAssNOk' 'wasm-unsafe-eval'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
+  "jsRunnerSri": "sha384-vQ/2dPoPQneDq3OAtymPiF3L24yInLP9GAduePyC/Wm9cH1JBy/L3cqOnA1Q8rpG",
+  "jsRunnerCsp": "default-src 'none'; script-src 'sha384-vQ/2dPoPQneDq3OAtymPiF3L24yInLP9GAduePyC/Wm9cH1JBy/L3cqOnA1Q8rpG'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
   "assets": {
     "/pyodide/pyodide.asm.wasm": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329",
     "/pyodide/python_stdlib.zip": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28",
     "/pyodide/pyodide-lock.json": "5dc2fc119108bc148c7457dc86e7675b5c87e1cafd420b9c34c1eaef7b36c010",
-    "/pyodide/tracer.py": "14bbe0f56fecc6dce3efa2f1128fd8e40320830e2e9dcf74a7b2066b969cea47",
-    "/pyodide/error_rules.py": "29136fc8433bcd1f2d1fff8cb38ae4fb4502d017c824d6ed4c2483cfa7019d6a"
+    "/pyodide/tracer.py": "729a75f6ebcc5fca14a66cf83218b865315075ef74bf285256868aa4f8c56036",
+    "/pyodide/error_rules.py": "cb33126260061940063e42ddbe12534e8d5280fd8045510b16f2eac9f097cec7"
   },
   "wheels": [
     {

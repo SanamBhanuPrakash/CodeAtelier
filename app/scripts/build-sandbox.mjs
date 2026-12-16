@@ -21,6 +21,23 @@ function sha384Base64(buf) {
   return crypto.createHash("sha384").update(buf).digest("base64");
 }
 
+function buildSandboxCsp(scriptSrcTokens) {
+  const metaCsp = [
+    "default-src 'none'",
+    `script-src ${scriptSrcTokens.join(" ")}`,
+    "worker-src 'none'",
+    "child-src 'none'",
+    "connect-src 'none'",
+    "img-src 'none'",
+    "media-src 'none'",
+    "form-action 'none'",
+    "base-uri 'none'",
+  ].join("; ") + ";";
+  // frame-ancestors is enforced via HTTP response headers; HTML spec forbids it inside <meta>.
+  const httpCsp = `${metaCsp} frame-ancestors 'self';`;
+  return { metaCsp, httpCsp };
+}
+
 async function main() {
   // 1. Bundle src/sandbox/runner.ts -> public/sandbox/runner.bundle.js
   const bundleOut = path.join(PUBLIC_SANDBOX, "runner.bundle.js");
@@ -38,12 +55,14 @@ async function main() {
 
   const bundleBytes = fs.readFileSync(bundleOut);
   const runnerSri = `sha384-${sha384Base64(bundleBytes)}`;
+  const runnerPolicy = buildSandboxCsp([`'${runnerSri}'`, "'wasm-unsafe-eval'"]);
 
-  // 2. Emit static opaque-iframe runner.html with exact SRI integrity
+  // 2. Emit static opaque-iframe runner.html with exact SRI integrity & embedded meta CSP
   const runnerHtml = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="${runnerPolicy.metaCsp}" />
   <title>Python Execution Sandbox</title>
 </head>
 <body>
@@ -113,12 +132,14 @@ async function main() {
   });
   const jsBundleBytes = fs.readFileSync(jsBundleOut);
   const jsRunnerSri = `sha384-${sha384Base64(jsBundleBytes)}`;
+  const jsRunnerPolicy = buildSandboxCsp([`'${jsRunnerSri}'`]);
 
-  // Emit strict zero-eval, zero-unsafe-inline JS/Polyglot sandbox shell
+  // Emit strict zero-eval, zero-unsafe-inline JS/Polyglot sandbox shell with embedded meta CSP
   const jsRunnerHtml = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="${jsRunnerPolicy.metaCsp}" />
   <title>Polyglot AST Sandbox</title>
 </head>
 <body>
@@ -131,9 +152,9 @@ async function main() {
   const manifest = {
     generatedAt: new Date().toISOString(),
     runnerSri,
-    runnerCsp: `default-src 'none'; script-src '${runnerSri}' 'wasm-unsafe-eval'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';`,
+    runnerCsp: runnerPolicy.httpCsp,
     jsRunnerSri,
-    jsRunnerCsp: `default-src 'none'; script-src '${jsRunnerSri}'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';`,
+    jsRunnerCsp: jsRunnerPolicy.httpCsp,
     assets: assetHashes,
     wheels,
   };

@@ -6,12 +6,25 @@ export interface PlaybackState {
   playing: boolean;
   speed: number;
   elapsedSec: number;
+  reducedMotion: boolean;
+}
+
+export interface PlaybackClockOptions {
+  durationSec?: number | undefined;
+  loop?: boolean | undefined;
+  /** Optional discrete step count (>= 2) to quantize progress under `prefers-reduced-motion: reduce`. */
+  stepSnap?: number | undefined;
+  /** When true, always quantize progress onto `stepSnap` steps regardless of reduced-motion preference. */
+  snapAlways?: boolean | undefined;
 }
 
 export type PlaybackListener = (state: PlaybackState, dt: number) => void;
 
+const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
+
 export class PlaybackClock {
   private progress = 0;
+  private rawProgress = 0;
   private playing = false;
   private speed = 1;
   private durationSec: number;
@@ -19,28 +32,84 @@ export class PlaybackClock {
   private rafId: number | null = null;
   private lastTs = 0;
   private loop: boolean;
+  private stepSnap: number | null;
+  private snapAlways: boolean;
   private listeners = new Set<PlaybackListener>();
   private visibilityBound = false;
   private reducedMotion = false;
+  private reducedMotionQuery: MediaQueryList | null = null;
+  private reducedMotionBound = false;
 
-  constructor({ durationSec = 2.4, loop = true }: { durationSec?: number; loop?: boolean } = {}) {
+  constructor({
+    durationSec = 2.4,
+    loop = true,
+    stepSnap,
+    snapAlways = false,
+  }: PlaybackClockOptions = {}) {
     this.durationSec = Math.max(0.2, durationSec);
     this.loop = loop;
-    if (typeof window !== "undefined") {
-      this.reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    this.stepSnap =
+      stepSnap !== undefined && Number.isFinite(stepSnap) && stepSnap >= 2
+        ? Math.floor(stepSnap)
+        : null;
+    this.snapAlways = snapAlways;
+    this.bindReducedMotion();
+  }
+
+  private onReducedMotionChange = (ev?: MediaQueryListEvent) => {
+    const next = ev ? ev.matches : (this.reducedMotionQuery?.matches ?? false);
+    if (next !== this.reducedMotion) {
+      this.reducedMotion = next;
+      this.emit(0);
     }
+  };
+
+  private bindReducedMotion() {
+    if (
+      this.reducedMotionBound ||
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+    const mql = window.matchMedia(REDUCED_MOTION_QUERY);
+    if (!mql) return;
+    this.reducedMotionQuery = mql;
+    this.reducedMotion = Boolean(mql.matches);
+    if (typeof mql.addEventListener === "function") {
+      mql.addEventListener("change", this.onReducedMotionChange);
+    } else if (typeof mql.addListener === "function") {
+      mql.addListener(this.onReducedMotionChange);
+    }
+    this.reducedMotionBound = true;
+  }
+
+  private unbindReducedMotion() {
+    if (!this.reducedMotionBound || !this.reducedMotionQuery) return;
+    const mql = this.reducedMotionQuery;
+    if (typeof mql.removeEventListener === "function") {
+      mql.removeEventListener("change", this.onReducedMotionChange);
+    } else if (typeof mql.removeListener === "function") {
+      mql.removeListener(this.onReducedMotionChange);
+    }
+    this.reducedMotionQuery = null;
+    this.reducedMotionBound = false;
   }
 
   private onVisibilityChange = () => {
     if (typeof document === "undefined") return;
     if (document.hidden) {
-      if (this.rafId !== null) {
+      if (this.rafId !== null && typeof cancelAnimationFrame === "function") {
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
       this.lastTs = 0;
-    } else if (this.playing && this.rafId === null) {
-      this.lastTs = performance.now();
+    } else if (
+      this.playing &&
+      this.rafId === null &&
+      typeof requestAnimationFrame === "function"
+    ) {
+      this.lastTs = typeof performance !== "undefined" ? performance.now() : 0;
       this.rafId = requestAnimationFrame(this.tick);
     }
   };
@@ -70,24 +139,41 @@ export class PlaybackClock {
     this.lastTs = now;
     // Clamp dt <= 1/30s so background stall or GC pause never teleports motion
     const dt = Math.min(1 / 30, Math.max(0, rawDt));
-    const effSpeed = this.reducedMotion ? this.speed * 4 : this.speed;
+    // Never accelerate under prefers-reduced-motion: reduce (clamp <= 1x)
+    const effSpeed = this.reducedMotion ? Math.min(1, this.speed) : this.speed;
     const stepDelta = (dt * effSpeed) / this.durationSec;
 
     this.elapsedSec += dt * effSpeed;
-    this.progress += stepDelta;
+    let nextRaw = this.rawProgress + stepDelta;
+    let completed = false;
 
-    if (this.progress >= 1) {
+    if (nextRaw >= 1) {
       if (this.loop) {
-        this.progress = this.progress % 1;
+        nextRaw = nextRaw % 1;
       } else {
-        this.progress = 1;
+        nextRaw = 1;
         this.playing = false;
+        completed = true;
       }
     }
 
-    this.emit(dt);
+    this.rawProgress = nextRaw;
 
-    if (this.playing) {
+    const shouldSnap = this.stepSnap !== null && (this.snapAlways || this.reducedMotion);
+    if (shouldSnap && this.stepSnap !== null) {
+      const snapped = completed
+        ? 1
+        : Math.min(1, Math.floor(nextRaw * this.stepSnap) / this.stepSnap);
+      if (snapped !== this.progress || completed) {
+        this.progress = snapped;
+        this.emit(dt);
+      }
+    } else {
+      this.progress = nextRaw;
+      this.emit(dt);
+    }
+
+    if (this.playing && typeof requestAnimationFrame === "function") {
       this.rafId = requestAnimationFrame(this.tick);
     } else {
       this.rafId = null;
@@ -101,12 +187,17 @@ export class PlaybackClock {
     }
   }
 
+  isReducedMotion(): boolean {
+    return this.reducedMotion;
+  }
+
   getState(): PlaybackState {
     return {
       progress: this.progress,
       playing: this.playing,
       speed: this.speed,
       elapsedSec: this.elapsedSec,
+      reducedMotion: this.reducedMotion,
     };
   }
 
@@ -122,11 +213,12 @@ export class PlaybackClock {
     if (this.playing) return;
     if (this.progress >= 1 && !this.loop) {
       this.progress = 0;
+      this.rawProgress = 0;
     }
     this.playing = true;
     this.bindVisibility();
-    if (typeof window !== "undefined") {
-      this.lastTs = performance.now();
+    if (typeof window !== "undefined" && typeof requestAnimationFrame === "function") {
+      this.lastTs = typeof performance !== "undefined" ? performance.now() : 0;
       this.rafId = requestAnimationFrame(this.tick);
     }
     this.emit(0);
@@ -134,7 +226,7 @@ export class PlaybackClock {
 
   pause() {
     this.playing = false;
-    if (this.rafId !== null) {
+    if (this.rafId !== null && typeof cancelAnimationFrame === "function") {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
@@ -143,7 +235,9 @@ export class PlaybackClock {
   }
 
   setProgress(next: number) {
-    this.progress = Math.min(1, Math.max(0, next));
+    const clamped = Math.min(1, Math.max(0, next));
+    this.rawProgress = clamped;
+    this.progress = clamped;
     this.emit(0);
   }
 
@@ -156,9 +250,18 @@ export class PlaybackClock {
     this.durationSec = Math.max(0.2, seconds);
   }
 
+  setStepSnap(steps: number | undefined, snapAlways = this.snapAlways) {
+    this.stepSnap =
+      steps !== undefined && Number.isFinite(steps) && steps >= 2
+        ? Math.floor(steps)
+        : null;
+    this.snapAlways = snapAlways;
+  }
+
   dispose() {
     this.pause();
     this.unbindVisibility();
+    this.unbindReducedMotion();
     this.listeners.clear();
   }
 }

@@ -1058,7 +1058,7 @@ def detect_static_dsa_warnings(code_str: str) -> list[dict]:
 
         def visit_BoolOp(self, node: ast.BoolOp):
             if isinstance(node.op, ast.Or) and any(isinstance(v, ast.Compare) for v in node.values):
-                if any(isinstance(v, (ast.Constant, ast.Name)) for v in node.values):
+                if any(isinstance(v, ast.Constant) and bool(v.value) is True for v in node.values):
                     warnings.append({
                         "id": "bool-or-value-precedence",
                         "line": node.lineno,

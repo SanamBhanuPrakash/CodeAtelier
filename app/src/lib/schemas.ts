@@ -287,7 +287,7 @@ export const CompiledEventsArtifactSchema = z.object({
   schemaVersion: z.literal(4),
   cleanCode: z.string().max(100_000),
   heapInit: z.array(z.tuple([SafeKeySchema, TaggedPyValueSchema])).max(500),
-  keyframes: z.array(TraceKeyframeSchema).max(120),
+  keyframes: z.array(TraceKeyframeSchema).max(500),
   steps: z.array(TraceStepSchema).max(5000),
   stdout: z.string().max(65_536),
   truncatedReason: z
@@ -349,9 +349,57 @@ const SafeNotesMapSchema = z
 export const ExportBackupSchema = z.object({
   version: z.literal(1),
   exportedAtIso: z.string(),
-  problems: z.array(WorkbenchProblemSchema),
+  problems: z.array(WorkbenchProblemSchema).max(500),
   notesByProblemId: SafeNotesMapSchema.default({}),
 });
+
+/** Strip optional leading/trailing markdown code fences around JSON payloads. */
+export function stripJsonFence(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("```")) {
+    return trimmed;
+  }
+  return trimmed
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
+}
+
+/** Redact emails, sk-/sk-ant- API keys, and Bearer tokens before AI prompt assembly or logging. */
+export function scrubAiPii(text: string): string {
+  return text
+    .replace(/\bsk-(?:ant-[A-Za-z0-9_-]{6,}|[A-Za-z0-9_-]{10,})/g, "[REDACTED_API_KEY]")
+    .replace(/\bBearer[ \t]+[A-Za-z0-9._~+/-]{6,}=*/gi, "Bearer [REDACTED]")
+    .replace(/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,63}\b/g, "[REDACTED_EMAIL]");
+}
+
+export const AiClarifyResponseSchema = z.object({
+  plain: z.string().min(1).max(1200),
+  story: z.string().min(1).max(1200),
+  breaks: z.string().max(800).default(""),
+});
+
+export type AiClarifyResponse = z.infer<typeof AiClarifyResponseSchema>;
+
+export const AiExplainBackResponseSchema = z.object({
+  tier: z.enum(["missing", "partial", "clear"]),
+  feedbackPlain: z.string().min(1).max(1200),
+  feedbackStory: z.string().min(1).max(1200),
+  missingIdea: z.string().max(600).default(""),
+});
+
+export type AiExplainBackResponse = z.infer<typeof AiExplainBackResponseSchema>;
+
+export const AiDecodeByopResponseSchema = z.object({
+  plain: z.string().min(1).max(4000),
+  story: z.string().min(1).max(4000),
+  breaks: z.string().min(25).max(1500),
+  inputShape: z.string().min(1).max(400),
+  outputShape: z.string().min(1).max(400),
+  hiddenRules: z.array(HiddenRuleSchema).max(8).default([]),
+});
+
+export type AiDecodeByopResponse = z.infer<typeof AiDecodeByopResponseSchema>;
 
 export const AiActionRequestSchema = z.discriminatedUnion("action", [
   z.object({

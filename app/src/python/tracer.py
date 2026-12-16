@@ -1,8 +1,11 @@
 import ast
 import builtins
 import collections
+import collections.abc
 import copy
 import datetime
+import decimal
+import fractions
 import functools
 import heapq
 import inspect
@@ -10,11 +13,15 @@ import io
 import json
 import math
 import os
+import pprint
+import queue
 import random
+import string
 import sys
 import time
 import tracemalloc
 import traceback
+import types
 import bisect
 import itertools
 import typing
@@ -28,8 +35,19 @@ MAX_MEM_BYTES = 128 * 1024 * 1024
 MAX_SLEEP_VIRTUAL_SEC = 30.0
 KEYFRAME_INTERVAL = 50
 MAX_RECURSION_COLLAPSE = 64
+_MAX_POW_EXP = 256
+_MAX_POW_RESULT_BITS = 4096
+_MAX_RANGE_COUNT = 2_000_000
+_MAX_BYTES_ALLOC = 1_000_000
 
 _REAL_PERF_COUNTER = time.perf_counter
+_ORIG_POW = builtins.pow
+_ORIG_RANGE = builtins.range
+_ORIG_BYTES = builtins.bytes
+_ORIG_GETATTR = builtins.getattr
+_ORIG_SETATTR = builtins.setattr
+_ORIG_DELATTR = builtins.delattr
+_ORIG_DIR = builtins.dir
 
 
 class NeedInputSignal(BaseException):
@@ -66,7 +84,7 @@ def serialize_value(val, heap_out: dict, seen_ids: dict, depth: int = 0):
         return {"__pyType": "bytes", "preview": repr(val[:64])[:512], "totalLen": len(val)}
 
     obj_key = f"h_{id(val)}"
-    if isinstance(val, (list, tuple, set, dict)) or hasattr(val, "__dict__"):
+    if isinstance(val, (list, tuple, set, dict)) or hasattr(val, "__dict__") or hasattr(val, "__slots__"):
         if id(val) in seen_ids or depth >= 3:
             return {"__pyType": "ref", "id": obj_key}
         seen_ids[id(val)] = True
@@ -102,8 +120,28 @@ def serialize_value(val, heap_out: dict, seen_ids: dict, depth: int = 0):
                 return {"__pyType": "ref", "id": obj_key}
             return node
 
-        # Custom object (e.g. ListNode / TreeNode)
-        d = {k: v for k, v in vars(val).items() if not str(k).startswith("_")}
+        # Custom object (e.g. ListNode / TreeNode, including __slots__ classes)
+        d = {}
+        if hasattr(val, "__dict__"):
+            for k, v in vars(val).items():
+                ks = str(k)
+                if not ks.startswith("_"):
+                    d[ks] = v
+        if hasattr(val, "__slots__"):
+            for cls in type(val).__mro__:
+                slots = cls.__dict__.get("__slots__", ())
+                if isinstance(slots, str):
+                    slots = (slots,)
+                elif not isinstance(slots, collections.abc.Iterable):
+                    continue
+                for slot in slots:
+                    slot_name = str(slot)
+                    if slot_name.startswith("_") or slot_name in d:
+                        continue
+                    try:
+                        d[slot_name] = _ORIG_GETATTR(val, slot_name)
+                    except AttributeError:
+                        pass
         entries = [[str(k)[:64], serialize_value(v, heap_out, seen_ids, depth + 1)] for k, v in list(d.items())[:32]]
         node = {"__pyType": "dict", "entries": [["__class__", type(val).__name__]] + entries}
         if depth == 0:
@@ -311,36 +349,327 @@ def _make_safe_sys_proxy():
 
 
 _BLOCKED_USER_IMPORTS = frozenset({
-    "builtins", "io", "os", "sys", "importlib", "traceback",
-    "ctypes", "gc", "js", "pyodide", "tracer", "error_rules",
-    "subprocess", "socket", "urllib", "http", "pathlib", "shutil",
+    "builtins", "io", "_io", "os", "posix", "sys", "importlib", "traceback",
+    "ctypes", "gc", "js", "pyodide", "_pyodide", "emscripten", "tracer", "error_rules",
+    "subprocess", "socket", "urllib", "http", "pathlib", "shutil", "inspect",
+    "types", "linecache", "codecs", "dis", "marshal", "pickle", "code", "codeop",
+    "pdb", "bdb", "runpy", "pkgutil", "zipimport", "mmap", "signal", "resource",
+    "faulthandler", "tracemalloc", "threading", "_thread", "multiprocessing",
+    "asyncio", "concurrent", "sqlite3", "glob", "tempfile", "fcntl", "pty",
+    "tty", "termios", "ssl", "ftplib", "poplib", "smtplib", "webbrowser",
+    "pydoc", "venv", "ensurepip", "ast", "_ast", "sysconfig", "platform",
+    "site", "warnings", "weakref", "operator",
 })
 
+_SAFE_TRACE_IMPORTS = frozenset({
+    "collections", "heapq", "bisect", "math", "cmath", "itertools",
+    "functools", "typing", "random", "string", "time", "sys",
+    "re", "json", "copy", "dataclasses", "enum", "decimal",
+    "fractions", "statistics", "datetime", "numbers", "abc",
+    "array", "queue", "pprint", "__future__",
+})
 
-def _make_sandbox_builtins():
+_BLOCKED_REFLECTION_ATTRS = frozenset({
+    "__class__", "__mro__", "__bases__", "__subclasses__", "__globals__",
+    "__builtins__", "__code__", "__closure__", "__dict__", "__init__",
+    "__new__", "__reduce__", "__reduce_ex__", "__getattribute__",
+    "__setattr__", "__delattr__", "__loader__", "__spec__", "__import__",
+    "__wrapped__", "__self__", "__func__", "__qualname__", "__module__",
+    "gi_frame", "gi_code", "gi_yieldfrom",
+    "cr_frame", "cr_code", "cr_await",
+    "ag_frame", "ag_code", "ag_await",
+    "f_globals", "f_locals", "f_back", "f_builtins", "f_code",
+    "tb_frame", "tb_next", "func_globals", "func_code", "func_closure",
+})
+
+_PUBLIC_MOD_DUNDER = frozenset({"__name__", "__doc__", "__package__"})
+
+_SHARED_STDLIB_MODULES = (collections, heapq, bisect, math, itertools, functools, random, string, typing, fractions, queue, decimal, pprint)
+_ORIG_MODULE_DICTS = {mod.__name__: dict(mod.__dict__) for mod in _SHARED_STDLIB_MODULES}
+_MUTABLE_STDLIB_CLASSES = (
+    collections.Counter,
+    collections.OrderedDict,
+    collections.ChainMap,
+    collections.UserDict,
+    collections.UserList,
+    collections.UserString,
+    random.Random,
+    fractions.Fraction,
+    queue.Queue,
+    queue.LifoQueue,
+    queue.PriorityQueue,
+    pprint.PrettyPrinter,
+    string.Template,
+    string.Formatter,
+)
+_ORIG_CLASS_DICTS = {cls: dict(cls.__dict__) for cls in _MUTABLE_STDLIB_CLASSES}
+
+
+def _validate_trace_reflection_ast(tree: ast.AST) -> None:
+    blocked = _BLOCKED_REFLECTION_ATTRS - {"__init__"}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr in blocked:
+            raise PermissionError(f"Sandbox policy blocks direct access to '{node.attr}'")
+
+
+def _restore_shared_stdlib_modules():
+    for mod in _SHARED_STDLIB_MODULES:
+        orig = _ORIG_MODULE_DICTS[mod.__name__]
+        mod.__dict__.clear()
+        mod.__dict__.update(orig)
+    for cls in _MUTABLE_STDLIB_CLASSES:
+        orig_cls = _ORIG_CLASS_DICTS[cls]
+        for k in list(cls.__dict__.keys()):
+            if k not in orig_cls:
+                try:
+                    _ORIG_DELATTR(cls, k)
+                except Exception:
+                    pass
+        for k, v in orig_cls.items():
+            if k in ("__dict__", "__weakref__"):
+                continue
+            if cls.__dict__.get(k) is not v:
+                try:
+                    _ORIG_SETATTR(cls, k, v)
+                except Exception:
+                    pass
+    if hasattr(random, "_inst") and hasattr(random._inst, "__dict__"):
+        for k in list(random._inst.__dict__.keys()):
+            if k not in ("_randbelow", "gauss_next", "VERSION"):
+                try:
+                    del random._inst.__dict__[k]
+                except Exception:
+                    pass
+
+
+class _FrozenModule(types.ModuleType):
+    """Read-only ModuleType proxy blocking monkeypatching and internal module leaks across runs."""
+
+    def __init__(self, target: types.ModuleType):
+        super().__init__(target.__name__)
+        object.__setattr__(self, "_sandbox_target", target)
+
+    def __getattribute__(self, name: str):
+        if name not in _PUBLIC_MOD_DUNDER and name.startswith("_"):
+            raise AttributeError(f"Access to '{name}' is restricted on sandbox module")
+        target = object.__getattribute__(self, "_sandbox_target")
+        val = _ORIG_GETATTR(target, name)
+        if isinstance(val, types.ModuleType):
+            sub_root = val.__name__.split(".")[0]
+            if sub_root != target.__name__.split(".")[0] and sub_root not in _ALLOWED_FROM_MODULES:
+                raise AttributeError(f"Access to submodule '{name}' is restricted in sandbox")
+            return _FrozenModule(val)
+        return val
+
+    def __setattr__(self, name: str, value):
+        raise PermissionError(f"Sandbox modules are read-only: cannot modify '{name}'")
+
+    def __delattr__(self, name: str):
+        raise PermissionError(f"Sandbox modules are read-only: cannot delete '{name}'")
+
+    def __dir__(self):
+        target = object.__getattribute__(self, "_sandbox_target")
+        return [k for k in _ORIG_DIR(target) if not k.startswith("_")]
+
+
+_FROZEN_STDLIB = {mod.__name__: _FrozenModule(mod) for mod in _SHARED_STDLIB_MODULES}
+
+
+def _safe_pow(base, exp, mod=None):
+    if not isinstance(exp, (int, float)):
+        raise TypeError("pow() exponent must be int or float in sandbox")
+    if not math.isfinite(exp) or abs(exp) > _MAX_POW_EXP:
+        raise ValueError(f"Exponent exceeds sandbox limit ({_MAX_POW_EXP})")
+    if isinstance(base, int) and not isinstance(base, bool) and isinstance(exp, int) and exp >= 0:
+        if mod is None:
+            if base != 0 and abs(base) > 1 and base.bit_length() * exp > _MAX_POW_RESULT_BITS:
+                raise ValueError("pow() result exceeds sandbox bit-length limit")
+        else:
+            if not isinstance(mod, int) or isinstance(mod, bool) or mod == 0:
+                return _ORIG_POW(base, exp, mod)
+            if mod.bit_length() > _MAX_POW_RESULT_BITS or base.bit_length() > _MAX_POW_RESULT_BITS:
+                raise ValueError("pow() modulus/base exceeds sandbox bit-length limit")
+    return _ORIG_POW(base, exp) if mod is None else _ORIG_POW(base, exp, mod)
+
+
+def _safe_range(*args):
+    r = _ORIG_RANGE(*args)
+    if len(r) > _MAX_RANGE_COUNT:
+        raise ValueError(f"range() count exceeds sandbox limit ({_MAX_RANGE_COUNT:,})")
+    return r
+
+
+def _safe_bytes(*args):
+    if len(args) == 1 and isinstance(args[0], int) and args[0] > _MAX_BYTES_ALLOC:
+        raise ValueError(f"bytes() allocation exceeds sandbox limit ({_MAX_BYTES_ALLOC:,})")
+    return _ORIG_BYTES(*args)
+
+
+def _safe_getattr(obj, name, *default):
+    name_str = str(name)
+    if name_str in _BLOCKED_REFLECTION_ATTRS or (name_str.startswith("__") and name_str.endswith("__")):
+        raise AttributeError(f"Sandbox blocks reflection access to '{name_str}'")
+    return _ORIG_GETATTR(obj, name_str, *default)
+
+
+def _safe_setattr(obj, name, value):
+    name_str = str(name)
+    if inspect.ismodule(obj) or isinstance(obj, type):
+        raise PermissionError("Cannot modify module or type attributes in sandbox")
+    if name_str in _BLOCKED_REFLECTION_ATTRS or (name_str.startswith("__") and name_str.endswith("__")):
+        raise AttributeError(f"Sandbox blocks setting restricted attribute '{name_str}'")
+    return _ORIG_SETATTR(obj, name_str, value)
+
+
+def _safe_delattr(obj, name):
+    name_str = str(name)
+    if inspect.ismodule(obj) or isinstance(obj, type):
+        raise PermissionError("Cannot delete module or type attributes in sandbox")
+    if name_str in _BLOCKED_REFLECTION_ATTRS or (name_str.startswith("__") and name_str.endswith("__")):
+        raise AttributeError(f"Sandbox blocks deleting restricted attribute '{name_str}'")
+    return _ORIG_DELATTR(obj, name_str)
+
+
+def _safe_hasattr(obj, name):
+    try:
+        _safe_getattr(obj, name)
+        return True
+    except AttributeError:
+        return False
+
+
+def _make_sandbox_builtins(module_overrides: dict | None = None, byop_only: bool = False):
     orig_import = builtins.__import__
     safe_sys = _make_safe_sys_proxy()
 
     def _safe_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if level != 0:
+            raise ImportError("Relative imports are disallowed in sandbox")
         root_mod = str(name).split(".")[0]
-        if root_mod == "sys":
-            return safe_sys
-        if root_mod in _BLOCKED_USER_IMPORTS:
-            raise ImportError(f"Sandbox policy blocks importing '{name}'")
-        return orig_import(name, globals, locals, fromlist, level)
+        if byop_only:
+            if root_mod not in _ALLOWED_FROM_MODULES:
+                raise ImportError(f"Sandbox policy blocks importing '{name}'")
+        else:
+            if root_mod == "sys":
+                return safe_sys
+            if module_overrides and root_mod in module_overrides:
+                return module_overrides[root_mod]
+            if root_mod != "__future__" and (
+                root_mod.startswith("_") or root_mod in _BLOCKED_USER_IMPORTS or root_mod not in _SAFE_TRACE_IMPORTS
+            ):
+                raise ImportError(f"Sandbox policy blocks importing '{name}'")
+        mod = orig_import(name, globals, locals, fromlist, level)
+        if root_mod in _FROZEN_STDLIB and not fromlist and "." not in str(name):
+            return _FROZEN_STDLIB[root_mod]
+        if isinstance(mod, types.ModuleType) and root_mod != "__future__":
+            return _FrozenModule(mod)
+        return mod
+
+    if byop_only:
+        byop_names = (
+            "abs", "all", "any", "bin", "bool", "chr", "dict", "divmod",
+            "enumerate", "filter", "float", "frozenset", "hex", "int",
+            "isinstance", "issubclass", "iter", "len", "list", "map",
+            "max", "min", "next", "oct", "ord", "reversed", "round",
+            "set", "slice", "sorted", "str", "sum", "tuple", "zip",
+            "Exception", "ArithmeticError", "LookupError", "IndexError",
+            "KeyError", "ValueError", "ZeroDivisionError", "TypeError",
+            "StopIteration", "RuntimeError", "OverflowError", "AssertionError",
+            "AttributeError", "NameError",
+        )
+        custom_builtins = {_k: _ORIG_GETATTR(builtins, _k) for _k in byop_names}
+        custom_builtins["__import__"] = _safe_import
+        custom_builtins["pow"] = _safe_pow
+        custom_builtins["range"] = _safe_range
+        custom_builtins["getattr"] = _safe_getattr
+        return custom_builtins
 
     custom_builtins = dict(vars(builtins))
-    custom_builtins["__import__"] = _safe_import
-    for blocked in ("open", "breakpoint", "eval", "exec"):
+    for blocked in (
+        "open", "breakpoint", "eval", "exec", "compile",
+        "vars", "dir", "globals", "locals", "memoryview", "bytearray",
+    ):
         custom_builtins.pop(blocked, None)
+    custom_builtins["__import__"] = _safe_import
+    custom_builtins["pow"] = _safe_pow
+    custom_builtins["range"] = _safe_range
+    custom_builtins["bytes"] = _safe_bytes
+    custom_builtins["getattr"] = _safe_getattr
+    custom_builtins["setattr"] = _safe_setattr
+    custom_builtins["delattr"] = _safe_delattr
+    custom_builtins["hasattr"] = _safe_hasattr
     return custom_builtins
 
 
+def _make_sandbox_stdlib_bindings() -> dict[str, object]:
+    return {
+        "List": typing.List,
+        "Dict": typing.Dict,
+        "Set": typing.Set,
+        "Tuple": typing.Tuple,
+        "Optional": typing.Optional,
+        "Any": typing.Any,
+        "collections": _FROZEN_STDLIB["collections"],
+        "deque": collections.deque,
+        "Counter": collections.Counter,
+        "defaultdict": collections.defaultdict,
+        "heapq": _FROZEN_STDLIB["heapq"],
+        "bisect": _FROZEN_STDLIB["bisect"],
+        "math": _FROZEN_STDLIB["math"],
+        "itertools": _FROZEN_STDLIB["itertools"],
+        "functools": _FROZEN_STDLIB["functools"],
+        "random": _FROZEN_STDLIB["random"],
+    }
+
+
+_HIDDEN_LOCAL_NAMES = frozenset({
+    "List", "Dict", "Set", "Tuple", "Optional", "Any",
+    "collections", "deque", "Counter", "defaultdict",
+    "heapq", "bisect", "math", "itertools", "functools", "random", "time",
+})
+
+_DET_TIME_METHODS = frozenset({
+    "time", "time_ns", "monotonic", "monotonic_ns",
+    "perf_counter", "perf_counter_ns", "process_time", "process_time_ns", "sleep",
+})
+
+
+def _is_hidden_local(ks: str, v) -> bool:
+    if (ks.startswith("__") and ks.endswith("__")) or ks.startswith("_viz_") or ks in _HIDDEN_LOCAL_NAMES:
+        return True
+    return inspect.ismodule(v) or inspect.isfunction(v) or inspect.isbuiltin(v) or inspect.isclass(v) or inspect.ismethod(v)
+
+
+def _serialize_error_locals(raw_loc: dict) -> list:
+    out = []
+    for k, v in raw_loc.items():
+        ks = str(k)
+        if _is_hidden_local(ks, v):
+            continue
+        out.append([ks[:128], serialize_value(v, {}, {}, 0)])
+        if len(out) >= 24:
+            break
+    return out
+
+
 def _build_safe_globals(expr_hook, run_seed: int, run_base_ns: int, step_counter_ref: list[int], virtual_sleep_ref: list[int]):
-    # Deterministic clock facade (separate from real watchdog)
-    class _DetTime:
-        def __getattr__(self, name):
-            return getattr(time, name)
+    # Deterministic clock facade (separate from real watchdog, protected against mutation)
+    class _DetTime(types.ModuleType):
+        def __init__(self):
+            super().__init__("time")
+
+        def __getattribute__(self, name: str):
+            if name in _DET_TIME_METHODS or name in _PUBLIC_MOD_DUNDER:
+                return types.ModuleType.__getattribute__(self, name)
+            if name.startswith("_"):
+                raise AttributeError(f"Access to '{name}' is restricted on sandbox time facade")
+            return _ORIG_GETATTR(time, name)
+
+        def __setattr__(self, name: str, value):
+            raise PermissionError("Sandbox time facade is read-only")
+
+        def __delattr__(self, name: str):
+            raise PermissionError("Sandbox time facade is read-only")
 
         def time(self):
             return (run_base_ns + step_counter_ref[0] * 1_000_000 + virtual_sleep_ref[0]) / 1e9
@@ -360,6 +689,12 @@ def _build_safe_globals(expr_hook, run_seed: int, run_base_ns: int, step_counter
         def perf_counter_ns(self):
             return self.monotonic_ns()
 
+        def process_time(self):
+            return self.monotonic()
+
+        def process_time_ns(self):
+            return self.monotonic_ns()
+
         def sleep(self, secs: float):
             if secs < 0:
                 raise ValueError("sleep length must be non-negative")
@@ -373,25 +708,9 @@ def _build_safe_globals(expr_hook, run_seed: int, run_base_ns: int, step_counter
 
     g = {
         "__name__": "__main__",
-        "__builtins__": _make_sandbox_builtins(),
+        "__builtins__": _make_sandbox_builtins(module_overrides={"time": det_time}),
         "_viz_expr": expr_hook,
-        # Auto-imported DSA & LeetCode standard helpers (Stage 1 BYOP ergonomics)
-        "List": typing.List,
-        "Dict": typing.Dict,
-        "Set": typing.Set,
-        "Tuple": typing.Tuple,
-        "Optional": typing.Optional,
-        "Any": typing.Any,
-        "collections": collections,
-        "deque": collections.deque,
-        "Counter": collections.Counter,
-        "defaultdict": collections.defaultdict,
-        "heapq": heapq,
-        "bisect": bisect,
-        "math": math,
-        "itertools": itertools,
-        "functools": functools,
-        "random": random,
+        **_make_sandbox_stdlib_bindings(),
         "time": det_time,
     }
     return g
@@ -423,30 +742,21 @@ def run_trace(
     max_steps: int = MAX_STEPS,
 ) -> dict:
     inputs = inputs or []
+    max_steps = min(max(1, int(max_steps)), MAX_STEPS)
     _reset_sandbox_fs()
 
     static_warnings = detect_static_dsa_warnings(code)
 
-    # Compile user code + optional function driver
-    driver_lines = ""
     prebound_args = None
     if entry_function and call_args_json is not None:
         prebound_args = _from_tagged_value(json.loads(call_args_json))
-        # Support both top-level functions and class Solution methods via prebound globals (zero string interpolation)
-        driver_lines = (
-            "\nif _viz_fn_name in globals() and callable(globals()[_viz_fn_name]):\n"
-            "    _viz_result = globals()[_viz_fn_name](*_viz_args)\n"
-            "elif 'Solution' in globals():\n"
-            "    _viz_sol = globals()['Solution']()\n"
-            "    _viz_result = getattr(_viz_sol, _viz_fn_name)(*_viz_args)\n"
-        )
 
     user_line_count = len(code.splitlines())
-    full_code = code + driver_lines
 
     t_parse0 = _REAL_PERF_COUNTER()
     try:
         parsed_raw_user = ast.parse(code, filename="<user_code>", mode="exec")
+        _validate_trace_reflection_ast(parsed_raw_user)
         parse_ms = round((_REAL_PERF_COUNTER() - t_parse0) * 1000, 2)
         ast_node_count = sum(1 for _ in ast.walk(parsed_raw_user))
         t_comp0 = _REAL_PERF_COUNTER()
@@ -460,8 +770,8 @@ def run_trace(
             "coNames": [str(n)[:64] for n in raw_compiled.co_names[:30]],
             "coConstsCount": int(len(raw_compiled.co_consts)),
         }
-        parsed = parsed_raw_user if not driver_lines else ast.parse(full_code, filename="<user_code>", mode="exec")
-    except SyntaxError as se:
+        parsed = parsed_raw_user
+    except (SyntaxError, PermissionError) as se:
         parse_ms = round((_REAL_PERF_COUNTER() - t_parse0) * 1000, 2)
         return {
             "schemaVersion": 4,
@@ -485,7 +795,7 @@ def run_trace(
         }
 
     # Instrument AST ONLY on user lines
-    instrumented = _ExprInstrumentor(full_code).visit(parsed)
+    instrumented = _ExprInstrumentor(code).visit(parsed)
     ast.fix_missing_locations(instrumented)
     compiled = compile(instrumented, "<user_code>", "exec")
 
@@ -511,10 +821,6 @@ def run_trace(
     replay_stdin = _ReplayStdin(inputs, eof_closed, stdout_full, harness)
 
     exec_globals = _build_safe_globals(_viz_expr, run_seed, run_base_ns, step_counter_ref, virtual_sleep_ref)
-    if entry_function:
-        exec_globals["_viz_fn_name"] = entry_function
-    if prebound_args is not None:
-        exec_globals["_viz_args"] = prebound_args
 
     prev_frames: dict[str, dict] = {}
     prev_heap: dict[str, dict] = {}
@@ -530,14 +836,17 @@ def run_trace(
     tracemalloc.start()
 
     orig_stdin, orig_stdout, orig_stderr = sys.stdin, sys.stdout, sys.stderr
-    orig_time_sleep = time.sleep
-    orig_time_time = time.time
-    orig_time_mono = time.monotonic
+    _time_patch_names = (
+        "sleep", "time", "time_ns",
+        "monotonic", "monotonic_ns",
+        "perf_counter", "perf_counter_ns",
+        "process_time", "process_time_ns",
+    )
+    orig_time_funcs = {name: _ORIG_GETATTR(time, name) for name in _time_patch_names}
 
-    # Patch time module functions globally during execution so `import time; time.sleep()` also obeys virtual clock
-    time.sleep = exec_globals["time"].sleep
-    time.time = exec_globals["time"].time
-    time.monotonic = exec_globals["time"].monotonic
+    # Patch time module functions globally during execution so `import time; time.*()` also obeys virtual clock
+    for name in _time_patch_names:
+        _ORIG_SETATTR(time, name, _ORIG_GETATTR(exec_globals["time"], name))
 
     sys.stdin = replay_stdin
     sys.stdout = rec_stdout
@@ -567,11 +876,10 @@ def run_trace(
         if _REAL_PERF_COUNTER() - start_real > MAX_WALL_SEC:
             truncated_reason = "time_cap"
             raise ExecutionLimitError("time_cap: Execution exceeded 5.0-second limit.")
-        if step_idx % 50 == 0:
-            cur_mem, _ = tracemalloc.get_traced_memory()
-            if cur_mem > MAX_MEM_BYTES:
-                truncated_reason = "memory_cap"
-                raise ExecutionLimitError("memory_cap: Allocation exceeded 128 MB limit.")
+        cur_mem, _ = tracemalloc.get_traced_memory()
+        if cur_mem > MAX_MEM_BYTES:
+            truncated_reason = "memory_cap"
+            raise ExecutionLimitError("memory_cap: Allocation exceeded 128 MB limit.")
 
         chain = _extract_active_frames(top_frame)
         if not chain:
@@ -584,16 +892,16 @@ def run_trace(
         top_scalar_ids: list[list[str]] = []
 
         for idx, f in enumerate(chain):
-            fid = f"f_{idx}_{f.f_code.co_name}_{id(f)}"
+            fid = f"f_{idx}_{f.f_code.co_name[:64]}_{id(f)}"[:128]
             raw_loc = dict(f.f_locals)  # PEP 667 FrameLocalsProxy coercion
             if idx == len(chain) - 1:
                 last_locals_dict = raw_loc
             locals_entries = []
             for k, v in raw_loc.items():
+                if len(locals_entries) >= 64:
+                    break
                 ks = str(k)
-                if (ks.startswith("__") and ks.endswith("__")) or ks.startswith("_viz_") or ks in ("List", "Dict", "Set", "Tuple", "Optional", "Any", "collections", "deque", "Counter", "defaultdict", "heapq", "bisect", "math", "itertools", "functools", "random", "time"):
-                    continue
-                if inspect.ismodule(v) or inspect.isfunction(v) or inspect.isbuiltin(v) or inspect.isclass(v) or inspect.ismethod(v):
+                if _is_hidden_local(ks, v):
                     continue
                 ser = serialize_value(v, current_heap, {}, depth=0)
                 locals_entries.append([ks[:128], ser])
@@ -604,7 +912,7 @@ def run_trace(
 
             current_frames[fid] = {
                 "frameId": fid,
-                "name": "<module>" if f.f_code.co_name == "<module>" else f.f_code.co_name,
+                "name": ("<module>" if f.f_code.co_name == "<module>" else f.f_code.co_name)[:128],
                 "line": int(f.f_lineno),
                 "locals": locals_entries,
             }
@@ -652,7 +960,7 @@ def run_trace(
                 heap_delta.append({"op": "del", "objId": hid, "reason": "frame_pop" if popped_any_frame else "rebound_gc"})
 
         traced_cur, traced_peak = tracemalloc.get_traced_memory()
-        stdout_delta = stdout_step.getvalue()
+        stdout_delta = stdout_step.getvalue()[:16384]
         stdout_step.seek(0)
         stdout_step.truncate(0)
 
@@ -661,8 +969,8 @@ def run_trace(
             "step": step_idx,
             "cleanLine": clean_line,
             "event": event_kind,
-            "frameDelta": frame_delta,
-            "heapDelta": heap_delta,
+            "frameDelta": frame_delta[:64],
+            "heapDelta": heap_delta[:128],
             "stdoutDelta": stdout_delta,
             "memStats": {
                 "tracedBytes": int(traced_cur),
@@ -678,12 +986,12 @@ def run_trace(
 
         steps.append(step_obj)
 
-        if step_idx % KEYFRAME_INTERVAL == 0:
+        if step_idx % KEYFRAME_INTERVAL == 0 and len(keyframes) < 500:
             keyframes.append({
                 "step": step_idx,
-                "stdoutSoFar": stdout_full.getvalue(),
+                "stdoutSoFar": stdout_full.getvalue()[:65536],
                 "frames": [current_frames[fid] for fid in ordered_fids],
-                "heap": [[k, v] for k, v in current_heap.items()],
+                "heap": [[k, v] for k, v in list(current_heap.items())[:500]],
             })
 
         prev_frames = current_frames
@@ -722,6 +1030,13 @@ def run_trace(
     try:
         sys.settrace(_trace)
         exec(compiled, exec_globals, exec_globals)
+        if entry_function and prebound_args is not None:
+            target_fn = exec_globals.get(entry_function)
+            if not callable(target_fn) and "Solution" in exec_globals and callable(exec_globals["Solution"]):
+                sol_obj = exec_globals["Solution"]()
+                target_fn = _ORIG_GETATTR(sol_obj, entry_function)
+            if callable(target_fn):
+                exec_globals["_viz_result"] = target_fn(*prebound_args)
     except NeedInputSignal as nis:
         need_input_req = {"prompt": nis.prompt, "mode": nis.mode}
     except ExecutionLimitError as ele:
@@ -738,20 +1053,20 @@ def run_trace(
             TimeoutError(msg),
             code,
             None,
-            [[str(k), serialize_value(v, {}, {}, 0)] for k, v in list(last_locals_dict.items())[:24]],
+            _serialize_error_locals(last_locals_dict),
         )
     except BaseException as exc:
         last_exc = exc
         last_tb = exc.__traceback__
-        loc_ser = [[str(k), serialize_value(v, {}, {}, 0)] for k, v in list(last_locals_dict.items())[:24]]
+        loc_ser = _serialize_error_locals(last_locals_dict)
         autopsy = translate_error(exc, code, last_tb, loc_ser, last_locals_dict, exec_globals)
     finally:
         sys.settrace(None)
         tracemalloc.stop()
         sys.stdin, sys.stdout, sys.stderr = orig_stdin, orig_stdout, orig_stderr
-        time.sleep = orig_time_sleep
-        time.time = orig_time_time
-        time.monotonic = orig_time_mono
+        for name, orig_fn in orig_time_funcs.items():
+            _ORIG_SETATTR(time, name, orig_fn)
+        _restore_shared_stdlib_modules()
 
     return {
         "schemaVersion": 4,
@@ -820,7 +1135,12 @@ def _strict_py_equal(a, b, oracle_mode: str = "exact") -> bool:
                 return False
         return True
     if oracle_mode == "float_close" and isinstance(a, (int, float)) and not isinstance(a, bool) and isinstance(b, (int, float)) and not isinstance(b, bool):
-        return abs(float(a) - float(b)) <= 1e-6
+        fa, fb = float(a), float(b)
+        if math.isnan(fa) and math.isnan(fb):
+            return True
+        if math.isinf(fa) or math.isinf(fb):
+            return fa == fb
+        return abs(fa - fb) <= 1e-6
     if type(a) is not type(b):
         return False
     if isinstance(a, float):
@@ -828,9 +1148,9 @@ def _strict_py_equal(a, b, oracle_mode: str = "exact") -> bool:
             return True
         return a == b
     if isinstance(a, (list, tuple)):
-        return len(a) == len(b) and all(_strict_py_equal(x, y, "exact") for x, y in zip(a, b))
+        return len(a) == len(b) and all(_strict_py_equal(x, y, oracle_mode) for x, y in zip(a, b))
     if isinstance(a, dict):
-        return len(a) == len(b) and all(k in b and _strict_py_equal(v, b[k], "exact") for k, v in a.items())
+        return len(a) == len(b) and all(k in b and _strict_py_equal(v, b[k], oracle_mode) for k, v in a.items())
     return a == b
 
 
@@ -859,21 +1179,7 @@ def run_tests(code: str, entry_function: str, tests_json: str, oracle_mode: str 
         ns = {
             "__name__": "__main__",
             "__builtins__": safe_builtins,
-            "List": typing.List,
-            "Dict": typing.Dict,
-            "Set": typing.Set,
-            "Tuple": typing.Tuple,
-            "Optional": typing.Optional,
-            "Any": typing.Any,
-            "collections": collections,
-            "deque": collections.deque,
-            "Counter": collections.Counter,
-            "defaultdict": collections.defaultdict,
-            "heapq": heapq,
-            "bisect": bisect,
-            "math": math,
-            "itertools": itertools,
-            "functools": functools,
+            **_make_sandbox_stdlib_bindings(),
         }
         try:
             test_steps = [0]
@@ -884,7 +1190,7 @@ def run_tests(code: str, entry_function: str, tests_json: str, oracle_mode: str 
                 test_steps[0] += 1
                 if test_steps[0] > 150000:
                     raise ExecutionLimitError("Test step limit reached (possible infinite loop).")
-                if test_steps[0] % 256 == 0:
+                if test_steps[0] % 16 == 0:
                     now = _REAL_PERF_COUNTER()
                     if (now - test_t0) > 2.5 or (now - suite_t0) > 5.0:
                         raise ExecutionLimitError("Test wall timeout exceeded.")
@@ -900,13 +1206,15 @@ def run_tests(code: str, entry_function: str, tests_json: str, oracle_mode: str 
             sys.stderr = io.StringIO()
             time.sleep = _safe_test_sleep
             try:
-                compiled_test = compile(code, "<user_code>", "exec")
+                parsed_test_ast = ast.parse(code, "<user_code>", "exec")
+                _validate_trace_reflection_ast(parsed_test_ast)
+                compiled_test = compile(parsed_test_ast, "<user_code>", "exec")
                 sys.settrace(_guard_trace)
                 exec(compiled_test, ns, ns)
                 fn = ns.get(entry_function)
                 if fn is None and "Solution" in ns:
                     sol = ns["Solution"]()
-                    fn = getattr(sol, entry_function, None)
+                    fn = _ORIG_GETATTR(sol, entry_function, None)
                 if fn is None:
                     results.append({
                         "id": tc["id"],
@@ -925,6 +1233,7 @@ def run_tests(code: str, entry_function: str, tests_json: str, oracle_mode: str 
                 tracemalloc.stop()
                 time.sleep = orig_sleep
                 sys.stdin, sys.stdout, sys.stderr = orig_in, orig_out, orig_err
+                _restore_shared_stdlib_modules()
             passed = _strict_py_equal(actual, expected, oracle_mode)
             results.append({
                 "id": tc["id"],
@@ -950,25 +1259,48 @@ def run_tests(code: str, entry_function: str, tests_json: str, oracle_mode: str 
 # Strict AST Allowlist for BYOP Chaffs / AI-drafted functions (Gate A)
 _ALLOWED_AST_NODES = (
     ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return,
-    ast.Assign, ast.AugAssign, ast.AnnAssign, ast.If, ast.For, ast.While,
-    ast.Break, ast.Continue, ast.Pass, ast.Expr, ast.BinOp, ast.UnaryOp,
-    ast.BoolOp, ast.Compare, ast.IfExp, ast.Call, ast.Subscript, ast.Slice,
-    ast.Attribute, ast.Name, ast.Constant, ast.List, ast.Tuple, ast.Set, ast.Dict,
-    ast.ListComp, ast.SetComp, ast.DictComp, ast.comprehension, ast.Lambda,
-    ast.ImportFrom, ast.alias,
+    ast.Assign, ast.AugAssign, ast.AnnAssign, ast.Delete, ast.Nonlocal,
+    ast.If, ast.For, ast.While, ast.Break, ast.Continue, ast.Pass, ast.Expr,
+    ast.BinOp, ast.UnaryOp, ast.BoolOp, ast.Compare, ast.IfExp, ast.Call,
+    ast.keyword, ast.Subscript, ast.Slice, ast.Attribute, ast.Name, ast.Constant,
+    ast.List, ast.Tuple, ast.Set, ast.Dict,
+    ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp, ast.comprehension,
+    ast.Lambda, ast.Import, ast.ImportFrom, ast.alias,
     ast.Add, ast.Sub, ast.Mult, ast.Div, ast.FloorDiv, ast.Mod, ast.Pow,
     ast.BitAnd, ast.BitOr, ast.BitXor, ast.LShift, ast.RShift,
     ast.UAdd, ast.USub, ast.Not, ast.Invert, ast.And, ast.Or,
     ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE, ast.Is, ast.IsNot, ast.In, ast.NotIn,
     ast.Load, ast.Store, ast.Del,
 )
-_ALLOWED_FROM_MODULES = {"collections", "heapq", "bisect", "math", "itertools", "functools", "typing"}
+_ALLOWED_FROM_MODULES = {
+    "collections", "heapq", "bisect", "math", "itertools",
+    "functools", "typing", "random", "string",
+}
 _BANNED_NAMES = {
     "eval", "exec", "compile", "open", "input", "getattr", "setattr", "delattr",
     "globals", "locals", "vars", "dir", "type", "object", "memoryview", "bytearray",
     "format", "format_map",
     "print", "js", "pyodide", "ctypes", "gc", "sys", "os", "__import__",
+    "gi_frame", "gi_code", "cr_frame", "cr_code", "ag_frame", "ag_code",
+    "f_globals", "f_locals", "f_back", "f_builtins", "f_code", "tb_frame", "tb_next",
 }
+_MAX_BYOP_AST_DEPTH = 48
+
+
+def _is_safe_delete_target(target: ast.AST) -> bool:
+    if isinstance(target, (ast.Name, ast.Subscript)):
+        return True
+    if isinstance(target, (ast.Tuple, ast.List)):
+        return all(_is_safe_delete_target(elt) for elt in target.elts)
+    return False
+
+
+def _validate_pow_lshift_rhs(rhs: ast.AST) -> tuple[bool, str]:
+    if not isinstance(rhs, ast.Constant) or isinstance(rhs.value, bool) or not isinstance(rhs.value, (int, float)):
+        return False, "Non-constant exponent/shift rejected in BYOP AST"
+    if not math.isfinite(rhs.value) or abs(rhs.value) > 64:
+        return False, "Exponent/shift exceeds 64"
+    return True, "ok"
 
 
 def validate_safe_byop_ast(code: str) -> tuple[bool, str]:
@@ -976,32 +1308,98 @@ def validate_safe_byop_ast(code: str) -> tuple[bool, str]:
         return False, "Exceeds 45-line limit"
     try:
         tree = ast.parse(code)
-    except SyntaxError as e:
+    except (SyntaxError, RecursionError, MemoryError, ValueError) as e:
         return False, f"SyntaxError: {e}"
+
     node_count = 0
     fn_defs = 0
-    for node in ast.walk(tree):
+    stack: list[tuple[ast.AST, int]] = [(tree, 0)]
+    while stack:
+        node, depth = stack.pop()
+        if depth > _MAX_BYOP_AST_DEPTH:
+            return False, f"AST nesting depth exceeds {_MAX_BYOP_AST_DEPTH}"
         node_count += 1
         if node_count > 400:
             return False, "AST node count exceeds 400"
+        if isinstance(node, ast.Starred):
+            return False, "Starred unpacking (*) is disallowed in BYOP AST"
         if not isinstance(node, _ALLOWED_AST_NODES):
             return False, f"Disallowed AST node: {type(node).__name__}"
+
         if isinstance(node, ast.FunctionDef):
             fn_defs += 1
             if fn_defs > 2:
                 return False, "Max 2 FunctionDef allowed"
-        if isinstance(node, ast.ImportFrom):
-            if node.module not in _ALLOWED_FROM_MODULES:
+            if node.decorator_list:
+                return False, "Decorators are disallowed in BYOP AST"
+            if node.name in _BANNED_NAMES or node.name.startswith("_"):
+                return False, f"Disallowed function name: {node.name}"
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                parts = alias.name.split(".")
+                if parts[0] not in _ALLOWED_FROM_MODULES or any(p in _BANNED_NAMES or p.startswith("_") for p in parts):
+                    return False, f"Disallowed import module: {alias.name}"
+                if alias.asname and (alias.asname in _BANNED_NAMES or (alias.asname != "_" and alias.asname.startswith("_"))):
+                    return False, f"Disallowed import alias: {alias.asname}"
+        elif isinstance(node, ast.ImportFrom):
+            if node.level != 0:
+                return False, "Relative imports are disallowed"
+            if not node.module:
+                return False, "Missing import module"
+            mod_parts = node.module.split(".")
+            if mod_parts[0] not in _ALLOWED_FROM_MODULES or any(p in _BANNED_NAMES or p.startswith("_") for p in mod_parts):
                 return False, f"Disallowed import module: {node.module}"
-        if isinstance(node, ast.Name) and (node.id in _BANNED_NAMES or node.id.startswith("_")):
-            return False, f"Disallowed identifier: {node.id}"
-        if isinstance(node, ast.Attribute) and (node.attr in _BANNED_NAMES or node.attr.startswith("_")):
-            return False, f"Disallowed attribute: {node.attr}"
-        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Pow, ast.LShift)):
-            if not isinstance(node.right, ast.Constant):
-                return False, "Non-constant exponent/shift rejected in BYOP AST"
-            if isinstance(node.right.value, (int, float)) and abs(node.right.value) > 64:
-                return False, "Exponent/shift exceeds 64"
+            for alias in node.names:
+                if alias.name == "*":
+                    return False, "Wildcard import (*) is disallowed"
+                if alias.name in _BANNED_NAMES or alias.name.startswith("_"):
+                    return False, f"Disallowed import symbol: {alias.name}"
+                if alias.asname and (alias.asname in _BANNED_NAMES or (alias.asname != "_" and alias.asname.startswith("_"))):
+                    return False, f"Disallowed import alias: {alias.asname}"
+        elif isinstance(node, ast.Name):
+            if node.id in _BANNED_NAMES or (node.id != "_" and node.id.startswith("_")):
+                return False, f"Disallowed identifier: {node.id}"
+        elif isinstance(node, ast.arg):
+            if node.arg in _BANNED_NAMES or (node.arg != "_" and node.arg.startswith("_")):
+                return False, f"Disallowed parameter: {node.arg}"
+        elif isinstance(node, ast.Attribute):
+            if node.attr in _BANNED_NAMES or node.attr.startswith("_"):
+                return False, f"Disallowed attribute: {node.attr}"
+        elif isinstance(node, ast.keyword):
+            if node.arg is None:
+                return False, "Keyword unpacking (**) rejected in BYOP AST"
+            if node.arg in _BANNED_NAMES or node.arg.startswith("_"):
+                return False, f"Disallowed keyword argument: {node.arg}"
+        elif isinstance(node, ast.Delete):
+            if not all(_is_safe_delete_target(t) for t in node.targets):
+                return False, "Disallowed delete target in BYOP AST"
+        elif isinstance(node, ast.Constant):
+            if isinstance(node.value, int) and not isinstance(node.value, bool) and node.value.bit_length() > 256:
+                return False, "Integer literal exceeds 256-bit limit"
+            if isinstance(node.value, (str, bytes)) and len(node.value) > 10_000:
+                return False, "String/bytes literal exceeds length limit"
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Pow, ast.LShift)):
+            ok_rhs, reason_rhs = _validate_pow_lshift_rhs(node.right)
+            if not ok_rhs:
+                return False, reason_rhs
+            if isinstance(node.left, ast.Constant) and isinstance(node.left.value, int) and not isinstance(node.left.value, bool):
+                if node.left.value != 0 and abs(node.left.value) > 1 and node.left.value.bit_length() * abs(int(node.right.value)) > _MAX_POW_RESULT_BITS:
+                    return False, "Constant power exceeds bit-length limit"
+        elif isinstance(node, ast.AugAssign) and isinstance(node.op, (ast.Pow, ast.LShift)):
+            ok_rhs, reason_rhs = _validate_pow_lshift_rhs(node.value)
+            if not ok_rhs:
+                return False, reason_rhs
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult):
+            for seq_side, cnt_side in ((node.left, node.right), (node.right, node.left)):
+                is_seq_lit = isinstance(seq_side, (ast.List, ast.Tuple)) or (
+                    isinstance(seq_side, ast.Constant) and isinstance(seq_side.value, (str, bytes))
+                )
+                if is_seq_lit and isinstance(cnt_side, ast.Constant) and isinstance(cnt_side.value, int) and cnt_side.value > 100_000:
+                    return False, "Sequence repetition exceeds 100,000 limit"
+
+        for child in ast.iter_child_nodes(node):
+            stack.append((child, depth + 1))
+
     return True, "ok"
 
 
@@ -1014,42 +1412,18 @@ def run_chaff_probe(
 ) -> dict:
     probe_args = [_from_tagged_value(x) for x in json.loads(probe_args_json)]
     chaffs = json.loads(chaffs_json)
-    def _safe_pow(base, exp, mod=None):
-        if isinstance(exp, (int, float)) and abs(exp) > 256:
-            raise ValueError("Exponent exceeds 256")
-        return pow(base, exp) if mod is None else pow(base, exp, mod)
-
-    safe_builtins = {
-        k: getattr(builtins, k)
-        for k in (
-            "len", "range", "enumerate", "zip", "min", "max", "sum", "abs",
-            "sorted", "reversed", "any", "all", "int", "float", "str", "bool",
-            "list", "dict", "set", "tuple", "ord", "chr", "round", "divmod",
-            "IndexError", "KeyError", "ValueError", "ZeroDivisionError", "TypeError",
-        )
-    }
-    safe_builtins["pow"] = _safe_pow
+    safe_builtins = _make_sandbox_builtins(byop_only=True)
 
     def _run_one(fn_code: str):
         ok, reason = validate_safe_byop_ast(fn_code)
         if not ok:
             raise ValueError(f"Unsafe code rejected: {reason}")
+        random.seed(42)
         ns = {
             "__builtins__": safe_builtins,
-            "collections": collections,
-            "deque": collections.deque,
-            "Counter": collections.Counter,
-            "defaultdict": collections.defaultdict,
-            "heapq": heapq,
-            "bisect": bisect,
-            "math": math,
-            "itertools": itertools,
-            "functools": functools,
-            "List": typing.List,
-            "Dict": typing.Dict,
-            "Set": typing.Set,
-            "Tuple": typing.Tuple,
-            "Optional": typing.Optional,
+            **_make_sandbox_stdlib_bindings(),
+            "string": _FROZEN_STDLIB["string"],
+            "typing": _FROZEN_STDLIB["typing"],
         }
         p_steps = [0]
         p_t0 = _REAL_PERF_COUNTER()
@@ -1058,7 +1432,7 @@ def run_chaff_probe(
             p_steps[0] += 1
             if p_steps[0] > 80000:
                 raise ExecutionLimitError("Probe step limit exceeded.")
-            if p_steps[0] % 256 == 0:
+            if p_steps[0] % 16 == 0:
                 if (_REAL_PERF_COUNTER() - p_t0) > 1.5:
                     raise ExecutionLimitError("Probe wall timeout exceeded.")
                 _cur_m, _peak_m = tracemalloc.get_traced_memory()
@@ -1076,7 +1450,7 @@ def run_chaff_probe(
             exec(compile(fn_code, "<probe>", "exec"), ns, ns)
             fn = ns.get(entry_function)
             if fn is None and "Solution" in ns:
-                fn = getattr(ns["Solution"](), entry_function, None)
+                fn = _ORIG_GETATTR(ns["Solution"](), entry_function, None)
             if fn is None:
                 raise NameError(f"Missing `{entry_function}`")
             return fn(*copy.deepcopy(probe_args))
@@ -1084,6 +1458,7 @@ def run_chaff_probe(
             sys.settrace(None)
             tracemalloc.stop()
             sys.stdin, sys.stdout, sys.stderr = orig_in, orig_out, orig_err
+            _restore_shared_stdlib_modules()
 
     wheat_val = None
     wheat_err = None
@@ -1176,8 +1551,10 @@ def run_complexity_probe(
         }
 
     try:
-        compiled = compile(code, "<scale_probe>", "exec")
-    except SyntaxError:
+        parsed_scale_ast = ast.parse(code, "<scale_probe>", "exec")
+        _validate_trace_reflection_ast(parsed_scale_ast)
+        compiled = compile(parsed_scale_ast, "<scale_probe>", "exec")
+    except (SyntaxError, PermissionError):
         return {
             "points": [],
             "detectedTimeClass": "O(1)",
@@ -1190,24 +1567,11 @@ def run_complexity_probe(
         if (_REAL_PERF_COUNTER() - suite_t0) > 1.8:
             truncated = True
             break
+        random.seed(42)
         ns = {
             "__name__": "__main__",
             "__builtins__": safe_builtins,
-            "List": typing.List,
-            "Dict": typing.Dict,
-            "Set": typing.Set,
-            "Tuple": typing.Tuple,
-            "Optional": typing.Optional,
-            "Any": typing.Any,
-            "collections": collections,
-            "deque": collections.deque,
-            "Counter": collections.Counter,
-            "defaultdict": collections.defaultdict,
-            "heapq": heapq,
-            "bisect": bisect,
-            "math": math,
-            "itertools": itertools,
-            "functools": functools,
+            **_make_sandbox_stdlib_bindings(),
         }
         orig_in, orig_out, orig_err = sys.stdin, sys.stdout, sys.stderr
         sys.stdin = io.StringIO("")
@@ -1217,7 +1581,7 @@ def run_complexity_probe(
             exec(compiled, ns, ns)
             fn = ns.get(entry_function)
             if fn is None and "Solution" in ns:
-                fn = getattr(ns["Solution"](), entry_function, None)
+                fn = _ORIG_GETATTR(ns["Solution"](), entry_function, None)
             if fn is None:
                 break
 
@@ -1230,7 +1594,7 @@ def run_complexity_probe(
                     op_count[0] += 1
                     if op_count[0] > 40000:
                         raise ExecutionLimitError("Scale step cap hit")
-                    if op_count[0] % 256 == 0 and (_REAL_PERF_COUNTER() - call_t0) > 0.6:
+                    if op_count[0] % 64 == 0 and (_REAL_PERF_COUNTER() - call_t0) > 0.6:
                         raise ExecutionLimitError("Scale wall cap hit")
                 return _count_trace
 
@@ -1248,6 +1612,7 @@ def run_complexity_probe(
             break
         finally:
             sys.stdin, sys.stdout, sys.stderr = orig_in, orig_out, orig_err
+            _restore_shared_stdlib_modules()
 
     if len(points) < 2:
         return {

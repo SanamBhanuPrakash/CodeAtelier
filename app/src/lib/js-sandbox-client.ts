@@ -1,15 +1,46 @@
 "use client";
 
 import type { SupportedLanguage } from "./language-config";
-import type {
+import {
+  CompiledEventsArtifactSchema,
+  ComplexityProbeResultSchema,
+  TestRunResultSchema,
+  type CompiledEventsArtifact,
+  type ComplexityProbeResult,
+  type TaggedPyValue,
+} from "./schemas";
+import { z } from "zod";
+
+export type {
   CompiledEventsArtifact,
   ComplexityProbeResult,
+  SupportedLanguage,
   TaggedPyValue,
-  TestRunResultSchema,
-} from "./schemas";
-import type { z } from "zod";
+};
 
+export const LintItemSchema = z.object({
+  line: z.number(),
+  col: z.number(),
+  message: z.string(),
+  severity: z.enum(["error", "warning"]),
+});
+
+export type LintItem = z.infer<typeof LintItemSchema>;
 export type TestRunResult = z.infer<typeof TestRunResultSchema>;
+
+const ReadyMessageSchema = z.object({
+  type: z.literal("js-sandbox:ready"),
+});
+
+const PortMessageSchema = z.union([
+  z.object({ type: z.literal("js-sandbox:booted") }),
+  z.object({
+    id: z.string().min(1),
+    ok: z.boolean(),
+    result: z.unknown().optional(),
+    error: z.string().optional(),
+  }),
+]);
 
 interface PendingCall {
   resolve: (value: unknown) => void;
@@ -99,8 +130,8 @@ export class JsSandboxClient {
 
       const onMsg = (ev: MessageEvent) => {
         if (ev.source !== iframe.contentWindow || ev.origin !== "null") return;
-        const data = ev.data as { type?: string } | undefined;
-        if (data?.type === "js-sandbox:ready") {
+        const parsed = ReadyMessageSchema.safeParse(ev.data);
+        if (parsed.success) {
           clearTimeout(timeout);
           window.removeEventListener("message", onMsg);
           resolve();
@@ -112,10 +143,9 @@ export class JsSandboxClient {
         reject(new Error("Failed to load /sandbox/js-runner.html"));
       };
       window.addEventListener("message", onMsg);
+      this.iframe = iframe;
       document.body.appendChild(iframe);
     });
-
-    this.iframe = iframe;
     const channel = new MessageChannel();
     const hostPort = channel.port1;
 
@@ -125,28 +155,32 @@ export class JsSandboxClient {
       }, 10_000);
 
       hostPort.onmessage = (ev: MessageEvent) => {
-        const msg = ev.data as
-          | { type: "js-sandbox:booted" }
-          | { id: string; ok: boolean; result?: unknown; error?: string };
+        const parsed = PortMessageSchema.safeParse(ev.data);
+        if (!parsed.success) return;
+        const msg = parsed.data;
 
-        if ("type" in msg && msg.type === "js-sandbox:booted") {
+        if ("type" in msg) {
           clearTimeout(timeout);
           this.port = hostPort;
           resolve();
           return;
         }
-        if ("id" in msg) {
-          const item = this.pending.get(msg.id);
-          if (!item) return;
-          this.pending.delete(msg.id);
-          clearTimeout(item.timer);
-          if (msg.ok) item.resolve(msg.result);
-          else item.reject(new Error(msg.error ?? "Sandbox execution error"));
-        }
+        const item = this.pending.get(msg.id);
+        if (!item) return;
+        this.pending.delete(msg.id);
+        clearTimeout(item.timer);
+        if (msg.ok) item.resolve(msg.result);
+        else item.reject(new Error(msg.error ?? "Sandbox execution error"));
       };
+
+      if (!iframe.contentWindow) {
+        clearTimeout(timeout);
+        reject(new Error("Polyglot sandbox iframe window unavailable"));
+        return;
+      }
+      iframe.contentWindow.postMessage({ type: "js-sandbox:init" }, "*", [channel.port2]);
     });
 
-    iframe.contentWindow?.postMessage({ type: "js-sandbox:init" }, "*", [channel.port2]);
     await booted;
   }
 
@@ -166,20 +200,20 @@ export class JsSandboxClient {
     }
   }
 
-  private async rpc<T>(payload: Record<string, unknown>, timeoutMs = 8000): Promise<T> {
+  private async rpc(payload: Record<string, unknown>, timeoutMs = 8000): Promise<unknown> {
     await this.ensureReady();
     const port = this.port;
     if (!port) throw new Error("Polyglot sandbox port not initialized");
 
     const id = `js_${++this.reqCounter}`;
-    return await new Promise<T>((resolve, reject) => {
+    return await new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
         this.teardown();
         reject(new Error("Execution timed out (possible infinite loop)"));
       }, timeoutMs);
       this.pending.set(id, {
-        resolve: resolve as (v: unknown) => void,
+        resolve,
         reject,
         timer,
       });
@@ -194,13 +228,14 @@ export class JsSandboxClient {
     args?: TaggedPyValue[];
   }): Promise<CompiledEventsArtifact> {
     const plainArgs = (opts.args ?? []).map(untagToPlainJs);
-    return await this.rpc<CompiledEventsArtifact>({
+    const raw = await this.rpc({
       method: "trace",
       code: opts.code,
       language: opts.language,
       entryFunction: opts.entryFunction ?? null,
       args: plainArgs,
     });
+    return CompiledEventsArtifactSchema.parse(raw);
   }
 
   async runTests(opts: {
@@ -212,10 +247,10 @@ export class JsSandboxClient {
   }): Promise<TestRunResult[]> {
     const normalized = opts.tests.map((tc) => ({
       id: tc.id,
-      input: tc.input.map(untagToPlainJs),
-      expected: untagToPlainJs(tc.expected),
+      input: tc.input,
+      expected: tc.expected,
     }));
-    return await this.rpc<TestRunResult[]>({
+    const raw = await this.rpc({
       method: "run_tests",
       code: opts.code,
       language: opts.language,
@@ -223,16 +258,16 @@ export class JsSandboxClient {
       tests: normalized,
       oracleMode: opts.oracleMode,
     });
+    return z.array(TestRunResultSchema).parse(raw);
   }
 
-  async lint(code: string, language: SupportedLanguage): Promise<
-    { line: number; col: number; message: string; severity: "error" | "warning" }[]
-  > {
-    return await this.rpc({
+  async lint(code: string, language: SupportedLanguage): Promise<LintItem[]> {
+    const raw = await this.rpc({
       method: "lint",
       code,
       language,
     });
+    return z.array(LintItemSchema).parse(raw);
   }
 
   async runComplexityProbe(opts: {
@@ -241,13 +276,14 @@ export class JsSandboxClient {
     entryFunction: string | null;
     baseArgs: TaggedPyValue[];
   }): Promise<ComplexityProbeResult> {
-    return await this.rpc<ComplexityProbeResult>({
+    const raw = await this.rpc({
       method: "complexity_probe",
       code: opts.code,
       language: opts.language,
       entryFunction: opts.entryFunction,
       baseArgs: opts.baseArgs.map(untagToPlainJs),
     });
+    return ComplexityProbeResultSchema.parse(raw);
   }
 }
 
