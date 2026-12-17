@@ -1,0 +1,255 @@
+{
+  "order": 7,
+  "id": "binary-search-boundary",
+  "title": "Exact Target Bisector",
+  "sourceRef": "14-Pattern Canon (Binary Search)",
+  "patternId": "binary-search",
+  "patternTag": "Binary Search",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "search_target",
+  "oracleMode": "exact",
+  "oneLiner": "Halve sorted candidates with an airtight lo <= hi termination guard.",
+  "timeTarget": "O(log N)",
+  "spaceTarget": "O(1)",
+  "rawStatement": "Given ascending sorted integers `nums` and `target`, return `target`'s index in O(log N) time, or `-1` if missing.",
+  "statement": {
+    "original": "Given ascending sorted integers `nums` and `target`, return `target`'s index in O(log N) time, or `-1` if missing.",
+    "plain": "Repeatedly bisect `[lo, hi]` with `while lo <= hi`, discarding left (`lo = mid + 1`) or right (`hi = mid - 1`) half cleanly.",
+    "story": "Slice a sorted index vault in half on each inspection pivot (`mid`) until the gauge hits `target` or bounds cross (`lo > hi`).",
+    "breaks": "Breaks if you write `while lo < hi:` (skips 1-item interval `[5], 5` or last element after shrinking) or start `hi = len(nums) - 2`."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]` (sorted ascending), `target: int`",
+    "outputShape": "`int` index or `-1`",
+    "hiddenRules": [
+      {
+        "id": "inclusive-bound",
+        "clause": "`while lo <= hi` checks the converged 1-element interval",
+        "highlightExampleTokens": [
+          "lo <= hi"
+        ],
+        "plainExplain": "When `lo == hi`, that remaining slot still hasn't been compared to `target`.",
+        "storyExplain": "Check the final uninspected slot before declaring missing."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def search_target(nums: list[int], target: int) -> int:\n    \"\"\"Return target's index in ascending sorted nums in O(log N), or -1 if missing.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def search_target(nums: list[int], target: int) -> int:\n    \"\"\"Return target's index in ascending sorted nums in O(log N), or -1 if missing.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def search_target(nums: list[int], target: int) -> int:\n    \"\"\"Return target's index in ascending sorted nums in O(log N), or -1 if missing.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function search_target(nums, target) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function search_target(nums: number[], target: number): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int search_target(vector<int>& nums, int target) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int search_target(int[] nums, int target) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func search_target(nums []int, target int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def search_target(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+    "javascript": "function search_target(nums, target) {\n  let lo = 0, hi = nums.length - 1;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    if (nums[mid] === target) return mid;\n    if (nums[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+    "typescript": "function search_target(nums: number[], target: number): number {\n  let lo: number = 0, hi: number = nums.length - 1;\n  while (lo <= hi) {\n    const mid: number = (lo + hi) >> 1;\n    if (nums[mid] === target) return mid;\n    if (nums[mid] < target) lo = mid + 1;\n    else hi = mid - 1;\n  }\n  return -1;\n}",
+    "cpp": "class Solution {\npublic:\n    int search_target(vector<int>& nums, int target) {\n        int lo = 0, hi = nums.size() - 1;\n        while (lo <= hi) {\n            int mid = (lo + hi) >> 1;\n            if (nums[mid] == target) return mid;\n            if (nums[mid] < target) lo = mid + 1;\n            else hi = mid - 1;\n        }\n        return -1;\n    }\n};",
+    "java": "class Solution {\n    public int search_target(int[] nums, int target) {\n        int lo = 0, hi = nums.length - 1;\n        while (lo <= hi) {\n            int mid = (lo + hi) >> 1;\n            if (nums[mid] == target) return mid;\n            if (nums[mid] < target) lo = mid + 1;\n            else hi = mid - 1;\n        }\n        return -1;\n    }\n}",
+    "go": "func search_target(nums []int, target int) int {\n    lo := 0\n    hi := len(nums) - 1\n    for lo <= hi {\n        mid := (lo + hi) >> 1\n        if nums[mid] == target {\n            return mid\n        }\n        if nums[mid] < target {\n            lo = mid + 1\n        } else {\n            hi = mid - 1\n        }\n    }\n    return -1\n}"
+  },
+  "userCode": "def search_target(nums: list[int], target: int) -> int:\n    \"\"\"Return target's index in ascending sorted nums in O(log N), or -1 if missing.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "bs-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -1,
+            0,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        9
+      ],
+      "expected": 4,
+      "label": "Right half"
+    },
+    {
+      "id": "bs-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -1,
+            0,
+            3,
+            5,
+            9,
+            12
+          ]
+        },
+        2
+      ],
+      "expected": -1,
+      "label": "Missing target"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "bs-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            7
+          ]
+        },
+        7
+      ],
+      "expected": 0,
+      "label": "Single item converged"
+    },
+    {
+      "id": "bs-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -3,
+            1,
+            4
+          ]
+        },
+        -5
+      ],
+      "expected": -1,
+      "label": "Smaller than minimum"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "bs-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            4,
+            8,
+            12
+          ]
+        },
+        12
+      ],
+      "expected": 3,
+      "label": "Tail index"
+    },
+    {
+      "id": "bs-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        5
+      ],
+      "expected": -1,
+      "label": "Empty slice"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "strict-lt-loop",
+      "name": "Chaff A: Uses `while lo < hi` skipping last slot",
+      "misconceptionSummary": "Stops loop one iteration too early.",
+      "buggyPython": "def search_target(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+      "whyCaughtPlain": "Fails on `[7]` with `target = 7` returning `-1`.",
+      "whyCaughtStory": "Stops when both calipers converge without peeking inside.",
+      "violatedRuleId": "inclusive-bound"
+    },
+    {
+      "id": "missed-tail-hi",
+      "name": "Chaff B: Initializes `hi = len(nums) - 2` missing rightmost slot",
+      "misconceptionSummary": "Excludes last array element from search range.",
+      "buggyPython": "def search_target(nums, target):\n    lo, hi = 0, len(nums) - 2\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+      "whyCaughtPlain": "Misses rightmost target `[1, 4, 8, 12], 12`.",
+      "whyCaughtStory": "Locks the rightmost vault drawer outside range."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def search_target(nums: list[int], target: int) -> int:\n    for idx, val in enumerate(nums):\n        if val == target:\n            return idx\n    return -1",
+      "subgoals": [
+        {
+          "label": "1. Scan elements sequentially",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Check every position left-to-right ignoring sorted order.",
+          "storyWhy": "Open every drawer one by one until `target` shows up."
+        },
+        {
+          "label": "2. Return -1 when absent",
+          "startLine": 5,
+          "endLine": 5,
+          "plainWhy": "Report `-1` after exhausting all candidates.",
+          "storyWhy": "Declare missing after checking the whole corridor."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(1)",
+        "plain": "Linear scan checks up to N positions instead of bisecting.",
+        "story": "Checks every vault slot linearly instead of cutting in half."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def search_target(nums, target):\n    lo, hi = 0, len(nums) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if nums[mid] == target:\n            return mid\n        if nums[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1",
+      "subgoals": [
+        {
+          "label": "1. Set inclusive [lo, hi] bounds",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Use `lo <= hi` so a single-element `[lo]` interval is still inspected.",
+          "storyWhy": "Frame the entire vault and keep inspecting even when bounds meet."
+        },
+        {
+          "label": "2. Probe midpoint pivot",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Compute `mid` and return immediately on exact match.",
+          "storyWhy": "Open the middle drawer first to check its value."
+        },
+        {
+          "label": "3. Discard excluded half or fail",
+          "startLine": 7,
+          "endLine": 11,
+          "plainWhy": "Advance `lo = mid + 1` or `hi = mid - 1` so search space shrinks strictly each step.",
+          "storyWhy": "Lock off the ruled-out wing; return `-1` once bounds cross."
+        }
+      ],
+      "complexity": {
+        "time": "O(log N)",
+        "space": "O(1)",
+        "plain": "Halves remaining candidates each iteration in O(log N) time and O(1) space.",
+        "story": "Cuts the vault search space in half at every step."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you adapt the binary search update rule to find the leftmost insertion index when duplicates exist?",
+    "Why do fixed-width integer languages compute `lo + (hi - lo) // 2` instead of `(lo + hi) // 2`?"
+  ],
+  "relatedProblemIds": [
+    "koko-eating-bananas",
+    "median-two-sorted-hard",
+    "two-sum-sorted-pointers"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

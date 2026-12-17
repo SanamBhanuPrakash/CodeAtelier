@@ -1,0 +1,292 @@
+{
+  "id": "coin-change-min-dp",
+  "title": "Coin Change Minimum Coins",
+  "sourceRef": "CodeAtelier Mastery · 1D DP",
+  "patternId": "1d-dp",
+  "patternTag": "1D DP",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "min_coins",
+  "oracleMode": "exact",
+  "oneLiner": "Bottom-up DP avoids non-canonical greedy coin failures at every sub-amount.",
+  "timeTarget": "O(amount * |coins|)",
+  "spaceTarget": "O(amount)",
+  "contentHash": "69915fcb74fb",
+  "rawStatement": "Given coin denominations and target `amount`, compute fewest coins needed (infinite supply of each coin) or `-1`.",
+  "statement": {
+    "original": "Given coin denominations and target `amount`, compute fewest coins needed (infinite supply of each coin) or `-1`.",
+    "plain": "Bottom-up 1D DP computes `dp[a] = min(1 + dp[a - c])` across every amount `1..amount`.",
+    "story": "Build a ladder of optimal receipts from `$0` up to `$amount`: every rung checks taking one coin step down to an already-solved smaller rung.",
+    "breaks": "Greedy largest-first breaks immediately on non-canonical coins like `[1, 3, 4]` summing to `6` (`4+1+1 = 3` vs optimal `3+3 = 2`!)."
+  },
+  "asked": {
+    "inputShape": "`coins: list[int]`, `amount: int`",
+    "outputShape": "`int` fewest coins to sum `amount`, or `-1`",
+    "hiddenRules": [
+      {
+        "id": "cc-no-greedy",
+        "clause": "explore all valid coins at each amount rather than greedily grabbing largest denomination",
+        "highlightExampleTokens": [
+          "min",
+          "dp[a - c] + 1"
+        ],
+        "plainExplain": "Canonical US coins mislead greedy heuristics; general coins require DP.",
+        "storyExplain": "Grabbing the biggest `$4` coin forces `4+1+1` (3 coins) instead of `3+3` (2 coins)!"
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def min_coins(coins: list[int], amount: int) -> int:\n    \"\"\"Return minimum coins summing to amount, or -1 if impossible.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def min_coins(coins: list[int], amount: int) -> int:\n    \"\"\"Return minimum coins summing to amount, or -1 if impossible.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def min_coins(coins: list[int], amount: int) -> int:\n    \"\"\"Return minimum coins summing to amount, or -1 if impossible.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function min_coins(coins, amount) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function min_coins(coins: number[], amount: number): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int min_coins(vector<int>& coins, int amount) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int min_coins(int[] coins, int amount) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func min_coins(coins []int, amount int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def min_coins(coins: list[int], amount: int) -> int:\n    dp = [amount + 1] * (amount + 1)\n    dp[0] = 0\n    for a in range(1, amount + 1):\n        for c in coins:\n            if a - c >= 0 and dp[a - c] + 1 < dp[a]:\n                dp[a] = dp[a - c] + 1\n    return -1 if dp[amount] > amount else dp[amount]",
+    "javascript": "function min_coins(coins, amount) {\n  const dp = new Array(amount + 1).fill(amount + 1);\n  dp[0] = 0;\n  for (let a = 1; a <= amount; a++) {\n    for (const c of coins) {\n      if (a - c >= 0 && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;\n    }\n  }\n  return dp[amount] > amount ? -1 : dp[amount];\n}",
+    "typescript": "function min_coins(coins: number[], amount: number): number {\n  const dp: number[] = new Array(amount + 1).fill(amount + 1);\n  dp[0] = 0;\n  for (let a = 1; a <= amount; a++) {\n    for (const c of coins) {\n      if (a - c >= 0 && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;\n    }\n  }\n  return dp[amount] > amount ? -1 : dp[amount];\n}",
+    "cpp": "class Solution {\npublic:\n    int min_coins(vector<int>& coins, int amount) {\n        vector<int> dp(amount + 1, amount + 1);\n        dp[0] = 0;\n        for (int a = 1; a <= amount; a++) {\n            for (int c : coins) {\n                if (a - c >= 0 && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;\n            }\n        }\n        return dp[amount] > amount ? -1 : dp[amount];\n    }\n};",
+    "java": "class Solution {\n    public int min_coins(int[] coins, int amount) {\n        int[] dp = new int[amount + 1];\n        Arrays.fill(dp, amount + 1);\n        dp[0] = 0;\n        for (int a = 1; a <= amount; a++) {\n            for (int c : coins) {\n                if (a - c >= 0 && dp[a - c] + 1 < dp[a]) dp[a] = dp[a - c] + 1;\n            }\n        }\n        return dp[amount] > amount ? -1 : dp[amount];\n    }\n}",
+    "go": "func min_coins(coins []int, amount int) int {\n    dp := make([]int, amount+1)\n    for a := 0; a <= amount; a++ {\n        dp[a] = amount + 1\n    }\n    dp[0] = 0\n    for a := 1; a <= amount; a++ {\n        for _, c := range coins {\n            if a-c >= 0 && dp[a-c]+1 < dp[a] {\n                dp[a] = dp[a-c] + 1\n            }\n        }\n    }\n    if dp[amount] > amount {\n        return -1\n    }\n    return dp[amount]\n}"
+  },
+  "userCode": "def min_coins(coins: list[int], amount: int) -> int:\n    \"\"\"Return minimum coins summing to amount, or -1 if impossible.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "cc-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            5
+          ]
+        },
+        11
+      ],
+      "expected": 3,
+      "label": "5 + 5 + 1 = 11"
+    },
+    {
+      "id": "cc-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            3,
+            4
+          ]
+        },
+        6
+      ],
+      "expected": 2,
+      "label": "Non-greedy 3 + 3 = 6"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "cc-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2
+          ]
+        },
+        3
+      ],
+      "expected": -1,
+      "label": "Impossible amount"
+    },
+    {
+      "id": "cc-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1
+          ]
+        },
+        0
+      ],
+      "expected": 0,
+      "label": "Zero target"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "cc-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            5,
+            10,
+            1
+          ]
+        },
+        27
+      ],
+      "expected": 4,
+      "label": "Optimal 10+10+5+2"
+    },
+    {
+      "id": "cc-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            7
+          ]
+        },
+        4
+      ],
+      "expected": -1,
+      "label": "All coins exceed target"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "cc-greedy-bug",
+      "name": "Robot A (Greedy Largest Coin)",
+      "misconceptionSummary": "Subtracts largest coin repeatedly without DP backtracking.",
+      "buggyPython": "def min_coins(coins, amount):\n    cnt = 0\n    for c in sorted(coins, reverse=True):\n        cnt += amount // c\n        amount %= c\n    return cnt if amount == 0 else -1",
+      "whyCaughtPlain": "Fails `[1, 3, 4], 6` returning `3` (`4+1+1`) instead of `2` (`3+3`).",
+      "whyCaughtStory": "Got tricked by greedy `$4` into spending an extra coin.",
+      "violatedRuleId": "cc-no-greedy"
+    },
+    {
+      "id": "cc-miss-impossible",
+      "name": "Robot B (Leaks Sentinel Amount+1)",
+      "misconceptionSummary": "Returns `dp[amount]` cleanly even when unreachable (`amount+1`).",
+      "buggyPython": "def min_coins(coins, amount):\n    dp = [amount + 1] * (amount + 1)\n    dp[0] = 0\n    for a in range(1, amount + 1):\n        for c in coins:\n            if a >= c: dp[a] = min(dp[a], dp[a-c] + 1)\n    return dp[amount]",
+      "whyCaughtPlain": "Returns `4` instead of `-1` on `[2], amount = 3`.",
+      "whyCaughtStory": "Handed back the fake infinity placeholder instead of `-1`.",
+      "violatedRuleId": "cc-no-greedy"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def min_coins(coins: list[int], amount: int) -> int:\n    ordered = sorted(coins, reverse=True)\n    best = amount + 1\n    def dfs(idx: int, rem: int, cnt: int) -> None:\n        nonlocal best\n        if rem == 0:\n            best = min(best, cnt)\n            return\n        if idx == len(ordered) or cnt >= best:\n            return\n        c = ordered[idx]\n        for take in range(rem // c, -1, -1):\n            if cnt + take >= best:\n                continue\n            dfs(idx + 1, rem - take * c, cnt + take)\n    dfs(0, amount, 0)\n    return -1 if best > amount else best",
+      "subgoals": [
+        {
+          "label": "1. Order coins & initialize best bound",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Try larger denominations first so an upper bound forms quickly for pruning.",
+          "storyWhy": "Sort coins largest-first and set the best receipt record to impossible."
+        },
+        {
+          "label": "2. Handle exact change & base pruning",
+          "startLine": 4,
+          "endLine": 10,
+          "plainWhy": "Update best when rem hits 0; stop when out of coins or count reaches best.",
+          "storyWhy": "If remaining total reaches 0, update best; give up early if already over budget."
+        },
+        {
+          "label": "3. Branch across coin multiplicities",
+          "startLine": 11,
+          "endLine": 17,
+          "plainWhy": "Explore taking rem // c down to 0 copies of coin c without DP state caching.",
+          "storyWhy": "Try every legal quantity of the current coin before moving to smaller coins."
+        }
+      ],
+      "complexity": {
+        "time": "O(S^|coins|)",
+        "space": "O(|coins|)",
+        "plain": "Backtracks across coin quantities without memoizing shared sub-amounts.",
+        "story": "Re-solves the same leftover amounts again across different coin combinations."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def min_coins(coins: list[int], amount: int) -> int:\n    memo: dict[int, int] = {0: 0}\n    def solve(rem: int) -> int:\n        if rem in memo:\n            return memo[rem]\n        best = amount + 1\n        for c in coins:\n            if rem - c >= 0:\n                sub = solve(rem - c)\n                if sub + 1 < best:\n                    best = sub + 1\n        memo[rem] = best\n        return best\n    ans = solve(amount)\n    return -1 if ans > amount else ans",
+      "subgoals": [
+        {
+          "label": "1. Seed memoization cache with base 0",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Return cached minimum coin counts immediately for previously solved sub-amounts.",
+          "storyWhy": "Start a lookup notebook with `$0 -> 0 coins` and check it before recursing."
+        },
+        {
+          "label": "2. Recurse across all valid coins",
+          "startLine": 6,
+          "endLine": 13,
+          "plainWhy": "Try every coin <= rem, keep the minimum subproblem cost + 1, and cache it.",
+          "storyWhy": "Test stepping down by each coin, pick the shortest path, and write it down."
+        },
+        {
+          "label": "3. Translate sentinel to -1 on miss",
+          "startLine": 14,
+          "endLine": 15,
+          "plainWhy": "Return -1 if no coin combination reached exact target amount.",
+          "storyWhy": "Convert the impossible placeholder to -1 if target couldn't be formed."
+        }
+      ],
+      "complexity": {
+        "time": "O(amount * |coins|)",
+        "space": "O(amount)",
+        "plain": "Memoizes each sub-amount once, eliminating exponential re-computation via top-down recursion.",
+        "story": "Each dollar value is solved at most once thanks to the memo notebook."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def min_coins(coins: list[int], amount: int) -> int:\n    dp = [amount + 1] * (amount + 1)\n    dp[0] = 0\n    for a in range(1, amount + 1):\n        for c in coins:\n            if a - c >= 0 and dp[a - c] + 1 < dp[a]:\n                dp[a] = dp[a - c] + 1\n    return -1 if dp[amount] > amount else dp[amount]",
+      "subgoals": [
+        {
+          "label": "1. Initialize DP ladder with sentinel",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Fill dp[0..amount] with amount + 1 (unreachable) and set dp[0] = 0.",
+          "storyWhy": "Set every rung above $0 to impossible, anchoring ground floor $0 at 0 coins."
+        },
+        {
+          "label": "2. Relax transitions bottom-up per amount",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "For each amount a, take the smallest 1 + dp[a - c] across valid coins c.",
+          "storyWhy": "Climb rung-by-rung from $1 to $amount checking one coin step down."
+        },
+        {
+          "label": "3. Guard unreachable amount sentinel",
+          "startLine": 8,
+          "endLine": 8,
+          "plainWhy": "Return -1 when dp[amount] was never improved below amount + 1.",
+          "storyWhy": "Return -1 if the top rung stayed unreachable."
+        }
+      ],
+      "complexity": {
+        "time": "O(amount * |coins|)",
+        "space": "O(amount)",
+        "plain": "Iterative 1D DP eliminates recursion stack overhead and computes exact minimum coins.",
+        "story": "Builds the whole receipt ladder iteratively without call-stack frames."
+      }
+    }
+  ],
+  "followUps": [
+    "How would you reconstruct and return the actual coin multiset used to achieve the minimum count?",
+    "How does the DP loop order differ in Coin Change II when counting distinct combinations instead of minimum coins?"
+  ],
+  "relatedProblemIds": [
+    "combination-sum-backtrack",
+    "house-robber-dp",
+    "word-break-prefixes"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

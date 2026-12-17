@@ -22,15 +22,20 @@ import {
 import { CURATED_SEED_PROBLEMS } from "@/lib/curated-seed";
 import { matchSymbolOrIdiom } from "@/lib/dictionary";
 import { SUPPORTED_LANGUAGES, getLanguageMeta, type SupportedLanguage } from "@/lib/language-config";
-import { getStarterCodeForLanguage } from "@/lib/polyglot-adapters";
+import { getSolutionCodeForLanguage, getStarterCodeForLanguage } from "@/lib/polyglot-adapters";
 import { sharedJsSandboxClient } from "@/lib/js-sandbox-client";
 import { CommandPaletteModal } from "./CommandPaletteModal";
 import type { VisualEngineId } from "./visuals/EngineRegistry";
 import {
+  enqueueDraftSave,
   exportFullBackupJson,
+  flushPendingDraftSaves,
   importFullBackupJson,
+  loadAllLanguageDrafts,
   loadAllProblems,
   loadNote,
+  makeDraftKey,
+  saveLanguageDraft,
   saveNote,
   saveProblem,
 } from "@/lib/local-db";
@@ -269,8 +274,6 @@ export function WorkbenchClient({
 
   const runSeqRef = useRef(0);
   const autoWarmedRef = useRef(false);
-  const saveProblemTimerRef = useRef<number | null>(null);
-  const saveNoteTimerRef = useRef<number | null>(null);
   const workspaceRowRef = useRef<HTMLDivElement | null>(null);
   const pane1Ref = useRef<HTMLDivElement | null>(null);
   const editorFocusRef = useRef<(() => void) | null>(null);
@@ -296,6 +299,14 @@ export function WorkbenchClient({
       })
       .catch(() => {});
 
+    void loadAllLanguageDrafts()
+      .then((drafts) => {
+        if (!cancelled && Object.keys(drafts).length > 0) {
+          setLangCodeDrafts((prev) => ({ ...drafts, ...prev }));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       cancelled = true;
     };
@@ -310,10 +321,6 @@ export function WorkbenchClient({
       .catch(() => {});
     return () => {
       cancelled = true;
-      if (saveNoteTimerRef.current) {
-        window.clearTimeout(saveNoteTimerRef.current);
-        saveNoteTimerRef.current = null;
-      }
     };
   }, [activeProblem.id]);
 
@@ -343,12 +350,11 @@ export function WorkbenchClient({
         prevList.map((p) => {
           if (p.id !== activeProblem.id) return p;
           const updated = updater(p);
-          if (saveProblemTimerRef.current) {
-            window.clearTimeout(saveProblemTimerRef.current);
-          }
-          saveProblemTimerRef.current = window.setTimeout(() => {
-            void saveProblem(updated).catch(() => {});
-          }, 500);
+          enqueueDraftSave(
+            makeDraftKey(updated.id, "python"),
+            () => saveProblem(updated),
+            400
+          );
           return updated;
         })
       );
@@ -361,16 +367,23 @@ export function WorkbenchClient({
       if (activeLang === "python") {
         updateProblem((p) => ({ ...p, userCode: nextCode }));
       } else {
+        const draftKey = makeDraftKey(activeProblem.id, activeLang);
         setLangCodeDrafts((prev) => ({
           ...prev,
-          [`${activeProblem.id}:${activeLang}`]: nextCode,
+          [draftKey]: nextCode,
         }));
+        enqueueDraftSave(
+          draftKey,
+          () => saveLanguageDraft(activeProblem.id, activeLang, nextCode),
+          400
+        );
       }
     },
     [activeLang, activeProblem.id, updateProblem]
   );
 
   const selectProblem = (id: string) => {
+    void flushPendingDraftSaves().catch(() => {});
     runSeqRef.current += 1;
     setActiveId(id);
     store.loadArtifact(null);
@@ -1114,7 +1127,23 @@ export function WorkbenchClient({
         probeLoading={probeLoading}
         probeResult={probeResult}
         onConfirmRevealSolution={() => updateProblem((p) => ({ ...p, solutionRevealed: true }))}
-        onLoadSolutionCode={(cleanCode) => updateProblem((p) => ({ ...p, userCode: cleanCode }))}
+        onLoadSolutionCode={(cleanCode) => {
+          if (activeLang === "python") {
+            updateProblem((p) => ({ ...p, userCode: cleanCode }));
+          } else {
+            const langSolution = getSolutionCodeForLanguage(activeProblem, activeLang);
+            const draftKey = makeDraftKey(activeProblem.id, activeLang);
+            setLangCodeDrafts((prev) => ({
+              ...prev,
+              [draftKey]: langSolution,
+            }));
+            enqueueDraftSave(
+              draftKey,
+              () => saveLanguageDraft(activeProblem.id, activeLang, langSolution, true),
+              150
+            );
+          }
+        }}
         onHoverSubgoalRange={setHoveredSubgoalRange}
         onCreateByopProblem={handleCreateByop}
         byopBusy={byopBusy}
@@ -1467,12 +1496,11 @@ export function WorkbenchClient({
                   const v = e.target.value;
                   const targetProblemId = activeProblem.id;
                   setNoteText(v);
-                  if (saveNoteTimerRef.current) {
-                    window.clearTimeout(saveNoteTimerRef.current);
-                  }
-                  saveNoteTimerRef.current = window.setTimeout(() => {
-                    void saveNote(targetProblemId, v).catch(() => {});
-                  }, 300);
+                  enqueueDraftSave(
+                    `note:${targetProblemId}`,
+                    () => saveNote(targetProblemId, v),
+                    300
+                  );
                 }}
                 placeholder="Capture invariants or edge cases (auto-saved in IndexedDB)..."
                 className="flex-1 w-full resize-none rounded-lg border border-[var(--line-control)] bg-[var(--bg)] p-2 text-xs text-[var(--ink)]"
@@ -1778,13 +1806,21 @@ export function WorkbenchClient({
                     type="button"
                     onClick={() => {
                       if (activeLang === "python") {
-                        updateProblem((p) => ({ ...p, userCode: p.starterCode }));
+                        const freshStub = getStarterCodeForLanguage(activeProblem, "python");
+                        updateProblem((p) => ({ ...p, userCode: freshStub }));
                       } else {
+                        const draftKey = makeDraftKey(activeProblem.id, activeLang);
+                        const freshStub = getStarterCodeForLanguage(activeProblem, activeLang);
                         setLangCodeDrafts((prev) => {
                           const next = { ...prev };
-                          delete next[`${activeProblem.id}:${activeLang}`];
+                          delete next[draftKey];
                           return next;
                         });
+                        enqueueDraftSave(
+                          draftKey,
+                          () => saveLanguageDraft(activeProblem.id, activeLang, freshStub, false),
+                          0
+                        );
                       }
                       store.loadArtifact(null);
                       setArtifact(null);

@@ -1,0 +1,381 @@
+{
+  "id": "course-schedule-cycle",
+  "title": "Detect Prerequisite Cycle (DAG)",
+  "sourceRef": "CodeAtelier Mastery · Graphs",
+  "patternId": "graphs",
+  "patternTag": "Graphs",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "can_finish_courses",
+  "oracleMode": "exact",
+  "oneLiner": "Run Kahn topological indegree peeling to catch multi-node dependency cycles.",
+  "timeTarget": "O(V + E)",
+  "spaceTarget": "O(V + E)",
+  "contentHash": "8049d8aed64e",
+  "rawStatement": "Given `num_courses` and prerequisite pairs `[a, b]` (`b` before `a`), determine whether all courses can be finished cleanly (no cycles).",
+  "statement": {
+    "original": "Given `num_courses` and prerequisite pairs `[a, b]` (`b` before `a`), determine whether all courses can be finished cleanly (no cycles).",
+    "plain": "Kahn's Topological Sort: count prerequisite `indegree`, queue zero-indegree nodes, peel unlocked neighbors until empty, and verify `taken == num_courses`.",
+    "story": "Unlock every course with zero locked prerequisites (`indegree == 0`), strike it off, and lower counts on downstream courses. Any deadlock cycle stops short of `num_courses`!",
+    "breaks": "Checking only direct self-loops `[a, a]` misses multi-hop cycles `[0->1->2->0]`."
+  },
+  "asked": {
+    "inputShape": "`num_courses: int`, `prerequisites: list[list[int]]` (`[course, prereq]`)",
+    "outputShape": "`bool` (`True` iff graph is acyclic DAG)",
+    "hiddenRules": [
+      {
+        "id": "cs-multi-cycle",
+        "clause": "detect arbitrary-length directed cycles using topological peeling or 3-color DFS",
+        "highlightExampleTokens": [
+          "indegree[v] -= 1",
+          "taken == num_courses"
+        ],
+        "plainExplain": "Nodes trapped in a cycle never drop to `indegree == 0`.",
+        "storyExplain": "Deadlocked circles wait forever for one another so `taken < num_courses`."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    \"\"\"Return True iff all courses can be finished without prerequisite cycles.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    \"\"\"Return True iff all courses can be finished without prerequisite cycles.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    \"\"\"Return True iff all courses can be finished without prerequisite cycles.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function can_finish_courses(num_courses, prerequisites) {\n  // TODO: implement\n  return false;\n}",
+    "typescript": "function can_finish_courses(num_courses: number, prerequisites: number[][]): boolean {\n  // TODO: implement\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool can_finish_courses(int num_courses, vector<vector<int>>& prerequisites) {\n        // TODO: implement\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean can_finish_courses(int num_courses, int[][] prerequisites) {\n        // TODO: implement\n        return false;\n    }\n}",
+    "go": "func can_finish_courses(num_courses int, prerequisites [][]int) bool {\n    // TODO: implement\n    return false\n}"
+  },
+  "languageSolutions": {
+    "python": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    adj: list[list[int]] = [[] for _ in range(num_courses)]\n    indegree = [0] * num_courses\n    for pair in prerequisites:\n        course, pre = pair[0], pair[1]\n        adj[pre].append(course)\n        indegree[course] += 1\n    q = [i for i in range(num_courses) if indegree[i] == 0]\n    taken = 0\n    while q:\n        nxt: list[int] = []\n        for u in q:\n            taken += 1\n            for v in adj[u]:\n                indegree[v] -= 1\n                if indegree[v] == 0:\n                    nxt.append(v)\n        q = nxt\n    return taken == num_courses",
+    "javascript": "function can_finish_courses(num_courses, prerequisites) {\n  const adj = Array.from({ length: num_courses }, () => []);\n  const indeg = new Array(num_courses).fill(0);\n  for (const [c, pre] of prerequisites) {\n    adj[pre].push(c);\n    indeg[c]++;\n  }\n  let q = [];\n  for (let i = 0; i < num_courses; i++) if (indeg[i] === 0) q.push(i);\n  let taken = 0;\n  while (q.length) {\n    const nxt = [];\n    for (const u of q) {\n      taken++;\n      for (const v of adj[u]) {\n        indeg[v]--;\n        if (indeg[v] === 0) nxt.push(v);\n      }\n    }\n    q = nxt;\n  }\n  return taken === num_courses;\n}",
+    "typescript": "function can_finish_courses(num_courses: number, prerequisites: number[][]): boolean {\n  const adj: number[][] = Array.from({ length: num_courses }, () => []);\n  const indeg: number[] = new Array(num_courses).fill(0);\n  for (const [c, pre] of prerequisites) {\n    adj[pre].push(c);\n    indeg[c]++;\n  }\n  let q: number[] = [];\n  for (let i = 0; i < num_courses; i++) if (indeg[i] === 0) q.push(i);\n  let taken: number = 0;\n  while (q.length) {\n    const nxt: number[] = [];\n    for (const u of q) {\n      taken++;\n      for (const v of adj[u]) {\n        indeg[v]--;\n        if (indeg[v] === 0) nxt.push(v);\n      }\n    }\n    q = nxt;\n  }\n  return taken === num_courses;\n}",
+    "cpp": "class Solution {\npublic:\n    bool can_finish_courses(int num_courses, vector<vector<int>>& prerequisites) {\n        vector<vector<int>> adj;\n        for (int i = 0; i < num_courses; i++) adj.push_back({});\n        vector<int> indeg(num_courses, 0);\n        for (const auto& pair : prerequisites) {\n            adj[pair[1]].push_back(pair[0]);\n            indeg[pair[0]]++;\n        }\n        vector<int> q;\n        for (int i = 0; i < num_courses; i++) if (indeg[i] == 0) q.push_back(i);\n        int taken = 0;\n        while (!q.empty()) {\n            vector<int> nxt;\n            for (int u : q) {\n                taken++;\n                for (int v : adj[u]) {\n                    indeg[v]--;\n                    if (indeg[v] == 0) nxt.push_back(v);\n                }\n            }\n            q = nxt;\n        }\n        return taken == num_courses;\n    }\n};",
+    "java": "class Solution {\n    public boolean can_finish_courses(int num_courses, int[][] prerequisites) {\n        List<List<Integer>> adj = new ArrayList<>();\n        for (int i = 0; i < num_courses; i++) adj.add(new ArrayList<>());\n        int[] indeg = new int[num_courses];\n        for (int[] p : prerequisites) {\n            adj.get(p[1]).add(p[0]);\n            indeg[p[0]]++;\n        }\n        List<Integer> q = new ArrayList<>();\n        for (int i = 0; i < num_courses; i++) if (indeg[i] == 0) q.add(i);\n        int taken = 0;\n        while (!q.isEmpty()) {\n            List<Integer> nxt = new ArrayList<>();\n            for (int u : q) {\n                taken++;\n                for (int v : adj.get(u)) {\n                    indeg[v]--;\n                    if (indeg[v] == 0) nxt.add(v);\n                }\n            }\n            q = nxt;\n        }\n        return taken == num_courses;\n    }\n}",
+    "go": "func can_finish_courses(num_courses int, prerequisites [][]int) bool {\n    adj := [][]int{}\n    for i := 0; i < num_courses; i++ {\n        adj = append(adj, []int{})\n    }\n    indeg := make([]int, num_courses)\n    for _, pair := range prerequisites {\n        c := pair[0]\n        pre := pair[1]\n        adj[pre] = append(adj[pre], c)\n        indeg[c]++\n    }\n    q := []int{}\n    for i := 0; i < num_courses; i++ {\n        if indeg[i] == 0 {\n            q = append(q, i)\n        }\n    }\n    taken := 0\n    for len(q) > 0 {\n        nxt := []int{}\n        for _, u := range q {\n            taken++\n            for _, v := range adj[u] {\n                indeg[v]--\n                if indeg[v] == 0 {\n                    nxt = append(nxt, v)\n                }\n            }\n        }\n        q = nxt\n    }\n    return taken == num_courses\n}"
+  },
+  "userCode": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    \"\"\"Return True iff all courses can be finished without prerequisite cycles.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "csc-1",
+      "input": [
+        2,
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Valid linear order"
+    },
+    {
+      "id": "csc-2",
+      "input": [
+        2,
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                0
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": false,
+      "label": "Mutual cycle trap"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "csc-h1",
+      "input": [
+        4,
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                0
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                1
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "4-stage chain"
+    },
+    {
+      "id": "csc-h2",
+      "input": [
+        3,
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": true,
+      "label": "Zero prerequisites always finishable"
+    },
+    {
+      "id": "csc-h3",
+      "input": [
+        2,
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": false,
+      "label": "Direct self-loop dependency"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "csc-u1",
+      "input": [
+        3,
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                0
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                1
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": false,
+      "label": "3-node triangle cycle"
+    },
+    {
+      "id": "csc-u2",
+      "input": [
+        4,
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                0
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                0
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                1
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Valid diamond DAG"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "cs-self-only",
+      "name": "Robot A (Self-Loop Only)",
+      "misconceptionSummary": "Returns `False` only on `[a, a]` ignoring 2-node or 3-node mutual cycles.",
+      "buggyPython": "def can_finish_courses(n, prereqs):\n    for a, b in prereqs:\n        if a == b:\n            return False\n    return True",
+      "whyCaughtPlain": "Allows impossible mutual deadlock `[[1, 0], [0, 1]]` to pass!",
+      "whyCaughtStory": "Couldn't spot two friends waiting endlessly for each other.",
+      "violatedRuleId": "cs-multi-cycle"
+    },
+    {
+      "id": "cs-undirected-bug",
+      "name": "Robot B (Treats Edges As Undirected Diamond)",
+      "misconceptionSummary": "Flags valid DAG diamond `1<-0, 2<-0, 3<-1, 3<-2` as cyclic!",
+      "buggyPython": "def can_finish_courses(n, prereqs):\n    return len(prereqs) < n",
+      "whyCaughtPlain": "Fails valid multi-branch DAGs where edge count >= node count cleanly!",
+      "whyCaughtStory": "Thought two different paths leading to course 3 formed a trap circle.",
+      "violatedRuleId": "cs-multi-cycle"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    done = [False] * num_courses\n    taken = 0\n    progress = True\n    while progress:\n        progress = False\n        for c in range(num_courses):\n            if done[c]:\n                continue\n            ready = True\n            for pair in prerequisites:\n                if pair[0] == c and not done[pair[1]]:\n                    ready = False\n                    break\n            if ready:\n                done[c] = True\n                taken += 1\n                progress = True\n    return taken == num_courses",
+      "subgoals": [
+        {
+          "label": "1. Track completed courses & progress flag",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Repeat rounds until no new course unlocks cleanly.",
+          "storyWhy": "Keep ticking off unlocked courses round-by-round until stuck."
+        },
+        {
+          "label": "2. Rescan prerequisite edge list per course",
+          "startLine": 7,
+          "endLine": 19,
+          "plainWhy": "Check all edges to verify every prerequisite of course c is already done.",
+          "storyWhy": "Without an adjacency graph, re-read the whole rulebook for every pending course."
+        }
+      ],
+      "complexity": {
+        "time": "O(V * (V + E))",
+        "space": "O(V)",
+        "plain": "Re-scans the prerequisite list per vertex across passes instead of maintaining indegrees.",
+        "story": "Checks every prerequisite rule over and over in each unlocking wave."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    adj: list[list[int]] = [[] for _ in range(num_courses)]\n    for course, pre in prerequisites:\n        adj[pre].append(course)\n    state = [0] * num_courses\n    def has_cycle(u: int) -> bool:\n        if state[u] == 1:\n            return True\n        if state[u] == 2:\n            return False\n        state[u] = 1\n        for v in adj[u]:\n            if has_cycle(v):\n                return True\n        state[u] = 2\n        return False\n    for i in range(num_courses):\n        if has_cycle(i):\n            return False\n    return True",
+      "subgoals": [
+        {
+          "label": "1. Build adjacency list & 3-color states",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Track 0=unvisited, 1=visiting (active recursion path), and 2=verified acyclic.",
+          "storyWhy": "Build the dependency graph and mark nodes unvisited, active-in-stack, or cleared."
+        },
+        {
+          "label": "2. Detect back-edges to active path (state 1)",
+          "startLine": 6,
+          "endLine": 16,
+          "plainWhy": "Hitting state 1 proves a directed cycle; finishing children promotes u to state 2.",
+          "storyWhy": "Bumping into an active node in your current DFS trail reveals a deadlock loop."
+        },
+        {
+          "label": "3. Check every disconnected graph component",
+          "startLine": 17,
+          "endLine": 20,
+          "plainWhy": "Start DFS from each node 0..V-1 so isolated cycle components are never missed.",
+          "storyWhy": "Launch checks from every course so disconnected cycle islands get caught too."
+        }
+      ],
+      "complexity": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "plain": "Three-color DFS detects cycles in linear time using recursion stack frames.",
+        "story": "Traces active dependency chains in O(V + E) time using recursive colors."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def can_finish_courses(num_courses: int, prerequisites: list[list[int]]) -> bool:\n    adj: list[list[int]] = [[] for _ in range(num_courses)]\n    indegree = [0] * num_courses\n    for pair in prerequisites:\n        course, pre = pair[0], pair[1]\n        adj[pre].append(course)\n        indegree[course] += 1\n    q = [i for i in range(num_courses) if indegree[i] == 0]\n    taken = 0\n    while q:\n        nxt: list[int] = []\n        for u in q:\n            taken += 1\n            for v in adj[u]:\n                indegree[v] -= 1\n                if indegree[v] == 0:\n                    nxt.append(v)\n        q = nxt\n    return taken == num_courses",
+      "subgoals": [
+        {
+          "label": "1. Build graph & count prerequisite indegrees",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Point pre -> course edges forward and tally each course's blocking prerequisite count.",
+          "storyWhy": "Map out which courses each prerequisite unlocks and count locks per course."
+        },
+        {
+          "label": "2. Queue initial zero-indegree courses",
+          "startLine": 8,
+          "endLine": 9,
+          "plainWhy": "Courses with 0 unmet prerequisites can be taken immediately in wave 1.",
+          "storyWhy": "Gather every unlocked course with zero prerequisites to take first."
+        },
+        {
+          "label": "3. Peel unlocked courses & verify total count",
+          "startLine": 10,
+          "endLine": 19,
+          "plainWhy": "Decrement downstream indegrees and enqueue newly zeroed courses; cycles leave taken < num_courses.",
+          "storyWhy": "Finish unlocked courses to decrement downstream locks; any deadlock cycle leaves taken < num_courses."
+        }
+      ],
+      "complexity": {
+        "time": "O(V + E)",
+        "space": "O(V + E)",
+        "plain": "Kahn's iterative BFS avoids recursion overhead and checks acyclicity in one linear pass.",
+        "story": "Peels unlocked courses layer-by-layer without any recursion stack."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you adapt Kahn's BFS loop to return a valid chronological ordering of courses (Course Schedule II)?",
+    "If multiple unlocked courses are ready simultaneously and you must always pick the smallest-numbered course first, what data structure replaces the queue?"
+  ],
+  "relatedProblemIds": [
+    "word-ladder-bfs-hard",
+    "island-cluster-count",
+    "binary-tree-level-order"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

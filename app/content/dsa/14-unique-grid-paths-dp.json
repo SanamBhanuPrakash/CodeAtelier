@@ -1,0 +1,261 @@
+{
+  "order": 14,
+  "id": "unique-grid-paths-dp",
+  "title": "Lattice Route Counter",
+  "sourceRef": "14-Pattern Canon (2-D Grid DP)",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "2-D Grid DP",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "count_grid_paths",
+  "oracleMode": "exact",
+  "oneLiner": "Accumulate top + left transitions across an R x C table.",
+  "timeTarget": "O(R*C)",
+  "spaceTarget": "O(C)",
+  "rawStatement": "Count unique routes from top-left `(0, 0)` to bottom-right `(rows - 1, cols - 1)` moving only Down or Right.",
+  "statement": {
+    "original": "Count unique routes from top-left `(0, 0)` to bottom-right `(rows - 1, cols - 1)` moving only Down or Right.",
+    "plain": "Initialize base row/col boundary to 1 route each, then compute `dp[r][c] = dp[r-1][c] + dp[r][c-1]` across interior tiles.",
+    "story": "Walkers enter each square solely from above or left; summing those two inflows yields every route to that corner.",
+    "breaks": "Breaks immediately if you allocate rows using `[[1]*cols]*rows` (shared row reference aliasing mutates all rows on write!) or zero outer walls."
+  },
+  "asked": {
+    "inputShape": "`rows: int`, `cols: int`",
+    "outputShape": "`int` unique Down/Right grid paths",
+    "hiddenRules": [
+      {
+        "id": "edge-base-ones",
+        "clause": "allocate independent rows `for _ in range(rows)` with `1` boundaries",
+        "highlightExampleTokens": [
+          "[1] * cols",
+          "range(rows)"
+        ],
+        "plainExplain": "List multiplication `[[1]*cols]*rows` copies row pointers, causing cross-row mutation bugs.",
+        "storyExplain": "Every hallway floor needs its own separate ledger sheet."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def count_grid_paths(rows: int, cols: int) -> int:\n    \"\"\"Count unique Down/Right grid routes from (0, 0) to (rows - 1, cols - 1).\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_grid_paths(rows: int, cols: int) -> int:\n    \"\"\"Count unique Down/Right grid routes from (0, 0) to (rows - 1, cols - 1).\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_grid_paths(rows: int, cols: int) -> int:\n    \"\"\"Count unique Down/Right grid routes from (0, 0) to (rows - 1, cols - 1).\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_grid_paths(rows, cols) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function count_grid_paths(rows: number, cols: number): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_grid_paths(int rows, int cols) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int count_grid_paths(int rows, int cols) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func count_grid_paths(rows, cols int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_grid_paths(rows, cols):\n    if rows <= 0 or cols <= 0:\n        return 0\n    row = [1] * cols\n    for _ in range(1, rows):\n        for c in range(1, cols):\n            row[c] += row[c - 1]\n    return row[-1]\n",
+    "javascript": "function count_grid_paths(rows, cols) {\n  if (rows <= 0 || cols <= 0) return 0;\n  const row = new Array(cols).fill(1);\n  for (let r = 1; r < rows; r++) {\n    for (let c = 1; c < cols; c++) {\n      row[c] += row[c - 1];\n    }\n  }\n  return row[cols - 1];\n}",
+    "typescript": "function count_grid_paths(rows: number, cols: number): number {\n  if (rows <= 0 || cols <= 0) return 0;\n  const row: number[] = new Array(cols).fill(1);\n  for (let r = 1; r < rows; r++) {\n    for (let c = 1; c < cols; c++) {\n      row[c] += row[c - 1];\n    }\n  }\n  return row[cols - 1];\n}",
+    "cpp": "class Solution {\npublic:\n    int count_grid_paths(int rows, int cols) {\n        if (rows <= 0 || cols <= 0) return 0;\n        vector<int> row(cols, 1);\n        for (int r = 1; r < rows; r++) {\n            for (int c = 1; c < cols; c++) {\n                row[c] += row[c - 1];\n            }\n        }\n        return row[cols - 1];\n    }\n};",
+    "java": "class Solution {\n    public int count_grid_paths(int rows, int cols) {\n        if (rows <= 0 || cols <= 0) return 0;\n        int[] row = new int[cols];\n        Arrays.fill(row, 1);\n        for (int r = 1; r < rows; r++) {\n            for (int c = 1; c < cols; c++) {\n                row[c] += row[c - 1];\n            }\n        }\n        return row[cols - 1];\n    }\n}",
+    "go": "func count_grid_paths(rows, cols int) int {\n    if rows <= 0 || cols <= 0 {\n        return 0\n    }\n    row := make([]int, cols)\n    for c := 0; c < cols; c++ {\n        row[c] = 1\n    }\n    for r := 1; r < rows; r++ {\n        for c := 1; c < cols; c++ {\n            row[c] += row[c-1]\n        }\n    }\n    return row[cols-1]\n}"
+  },
+  "userCode": "def count_grid_paths(rows: int, cols: int) -> int:\n    \"\"\"Count unique Down/Right grid routes from (0, 0) to (rows - 1, cols - 1).\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "dp2-e1",
+      "input": [
+        3,
+        4
+      ],
+      "expected": 10,
+      "label": "3x4 grid"
+    },
+    {
+      "id": "dp2-e2",
+      "input": [
+        3,
+        7
+      ],
+      "expected": 28,
+      "label": "3x7 classic"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "dp2-h1",
+      "input": [
+        2,
+        2
+      ],
+      "expected": 2,
+      "label": "Smallest 2x2"
+    },
+    {
+      "id": "dp2-h2",
+      "input": [
+        1,
+        1
+      ],
+      "expected": 1,
+      "label": "Single 1x1 cell"
+    },
+    {
+      "id": "dp2-h3",
+      "input": [
+        0,
+        4
+      ],
+      "expected": 0,
+      "label": "Zero rows"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "dp2-u1",
+      "input": [
+        1,
+        5
+      ],
+      "expected": 1,
+      "label": "1D corridor"
+    },
+    {
+      "id": "dp2-u2",
+      "input": [
+        4,
+        4
+      ],
+      "expected": 20,
+      "label": "4x4 square"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "swapped-dims-bug",
+      "name": "Chaff A: Swaps `rows` and `cols` when allocating grid",
+      "misconceptionSummary": "Passes square matrices (`4x4`) but crashes/fails rectangular grids (`3x4`).",
+      "buggyPython": "def count_grid_paths(rows, cols):\n    if rows <= 0 or cols <= 0:\n        return 0\n    dp = [[1] * rows for _ in range(cols)]\n    for r in range(1, rows):\n        for c in range(1, cols):\n            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]\n    return dp[rows - 1][cols - 1]\n",
+      "whyCaughtPlain": "Works on `[2, 2]` and `[4, 4]`, then crashes with IndexError on `[3, 4]` when `rows != cols`.",
+      "whyCaughtStory": "Draws a 4x3 sideways floorplan and steps outside the blueprint wall on rectangular buildings.",
+      "violatedRuleId": "edge-base-ones"
+    },
+    {
+      "id": "zero-walls-bug",
+      "name": "Chaff B: Leaves top and left borders at 0",
+      "misconceptionSummary": "Only seeds `dp[0][0] = 1` forgetting edge boundaries.",
+      "buggyPython": "def count_grid_paths(rows, cols):\n    if rows <= 0 or cols <= 0:\n        return 0\n    dp = [[0] * cols for _ in range(rows)]\n    dp[0][0] = 1\n    for r in range(1, rows):\n        for c in range(1, cols):\n            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]\n    return dp[rows - 1][cols - 1]\n",
+      "whyCaughtPlain": "Outputs `0` for all `rows >= 2, cols >= 2`.",
+      "whyCaughtStory": "No routes feed down the top/left corridors."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def count_grid_paths(rows, cols):\n    if rows <= 0 or cols <= 0:\n        return 0\n    def dfs(r, c):\n        if r == 0 or c == 0:\n            return 1\n        return dfs(r - 1, c) + dfs(r, c - 1)\n    return dfs(rows - 1, cols - 1)",
+      "subgoals": [
+        {
+          "label": "1. Reject non-positive dimensions",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Grids with zero rows or columns admit zero routes.",
+          "storyWhy": "Empty blueprints have no floor to walk on."
+        },
+        {
+          "label": "2. Base case along top/left edges",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Boundary tiles in row `0` or col `0` have exactly `1` straight route from `(0, 0)`.",
+          "storyWhy": "Only one straight path hugs the top or left wall."
+        },
+        {
+          "label": "3. Sum top & left recursive routes",
+          "startLine": 7,
+          "endLine": 8,
+          "plainWhy": "Every interior cell sums paths arriving from above and from the left.",
+          "storyWhy": "Add routes entering from north and west."
+        }
+      ],
+      "complexity": {
+        "time": "O(2^(R+C))",
+        "space": "O(R + C)",
+        "plain": "Explores each path combinatorially without caching overlapping grid coordinates.",
+        "story": "Re-walks shared intersections exponentially."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_grid_paths(rows, cols):\n    if rows <= 0 or cols <= 0:\n        return 0\n    dp = [[1] * cols for _ in range(rows)]\n    for r in range(1, rows):\n        for c in range(1, cols):\n            dp[r][c] = dp[r - 1][c] + dp[r][c - 1]\n    return dp[rows - 1][cols - 1]",
+      "subgoals": [
+        {
+          "label": "1. Guard empty dimensions & build R x C table",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Allocate independent rows initialized to `1` so edge walls seed the recurrence cleanly.",
+          "storyWhy": "Give every floor its own separate ledger sheet seeded with `1`s."
+        },
+        {
+          "label": "2. Fill interior cells row by row",
+          "startLine": 5,
+          "endLine": 7,
+          "plainWhy": "Transition `dp[r][c] = dp[r - 1][c] + dp[r][c - 1]`.",
+          "storyWhy": "Sum top and left inflows across every interior square."
+        },
+        {
+          "label": "3. Return bottom-right route count",
+          "startLine": 8,
+          "endLine": 8,
+          "plainWhy": "Read total unique paths at `(rows - 1, cols - 1)`.",
+          "storyWhy": "Read the final destination corner."
+        }
+      ],
+      "complexity": {
+        "time": "O(R*C)",
+        "space": "O(R*C)",
+        "plain": "Computes each cell once while retaining the full 2-D matrix in memory.",
+        "story": "Fills the entire blueprint grid once without repeat calls."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_grid_paths(rows, cols):\n    if rows <= 0 or cols <= 0:\n        return 0\n    row = [1] * cols\n    for _ in range(1, rows):\n        for c in range(1, cols):\n            row[c] += row[c - 1]\n    return row[-1]",
+      "subgoals": [
+        {
+          "label": "1. Guard dimensions & init 1-D row",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "One single row of `1`s represents both top boundary and rolling previous row.",
+          "storyWhy": "Keep only one active row strip of `1`s in memory."
+        },
+        {
+          "label": "2. Accumulate left inflow onto top",
+          "startLine": 5,
+          "endLine": 7,
+          "plainWhy": "Before update `row[c]` holds top neighbor; adding `row[c - 1]` adds left neighbor.",
+          "storyWhy": "Add the left neighbor right onto the existing above value."
+        },
+        {
+          "label": "3. Return bottom-right entry",
+          "startLine": 8,
+          "endLine": 8,
+          "plainWhy": "`row[-1]` holds routes to `(rows - 1, cols - 1)`.",
+          "storyWhy": "Read the rightmost cell of the final row."
+        }
+      ],
+      "complexity": {
+        "time": "O(R*C)",
+        "space": "O(C)",
+        "plain": "Compresses DP space to a single O(C) rolling row while keeping O(R*C) runtime.",
+        "story": "Updates one rolling row in place instead of storing the full grid."
+      }
+    }
+  ],
+  "followUps": [
+    "How does the DP transition change if certain grid cells are blocked obstacles marked `1`?",
+    "Can you compute `count_grid_paths(rows, cols)` in O(min(R, C)) time and O(1) space using binomial combinatorics?"
+  ],
+  "relatedProblemIds": [
+    "edit-distance-dp-hard",
+    "house-robber-dp"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

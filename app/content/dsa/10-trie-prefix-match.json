@@ -1,0 +1,357 @@
+{
+  "order": 10,
+  "id": "trie-prefix-match",
+  "title": "Prefix Directory Router",
+  "sourceRef": "14-Pattern Canon (Tries / Prefix DAG)",
+  "patternId": "tries",
+  "patternTag": "Tries / Prefix DAG",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "count_prefix_matches",
+  "oracleMode": "exact",
+  "oneLiner": "Share character prefixes inside nested dict chains without rescanning words.",
+  "timeTarget": "O(sum len)",
+  "spaceTarget": "O(sum len)",
+  "rawStatement": "Build a character Trie storing pass counts per prefix stem and answer prefix count queries accurately.",
+  "statement": {
+    "original": "Build a character Trie storing pass counts per prefix stem and answer prefix count queries accurately.",
+    "plain": "Insert each word into nested character dicts incrementing `_cnt`, then walk each prefix string to read the shared stem count.",
+    "story": "Like highway exit signboards incrementing by 1 whenever a car passes that fork—any prefix query reads the signboard at the end of the ramp.",
+    "breaks": "Breaks if you use `p in w` substring matching instead of prefix matching (`'ap' in 'map'`), or overwrite `_cnt = 1` instead of summing."
+  },
+  "asked": {
+    "inputShape": "`words: list[str]`, `prefixes: list[str]`",
+    "outputShape": "`list[int]` matched word counts",
+    "hiddenRules": [
+      {
+        "id": "shared-prefix-cnt",
+        "clause": "each Trie edge node increments `_cnt` for words starting with that path",
+        "highlightExampleTokens": [
+          "_cnt"
+        ],
+        "plainExplain": "Shared prefixes accumulate across all words traversing that edge.",
+        "storyExplain": "Every car taking that turn bumps the corridor sign counter."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def count_prefix_matches(words: list[str], prefixes: list[str]) -> list[int]:\n    \"\"\"Build a prefix structure over words and return the match count for each prefix query.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_prefix_matches(words: list[str], prefixes: list[str]) -> list[int]:\n    \"\"\"Build a prefix structure over words and return the match count for each prefix query.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_prefix_matches(words: list[str], prefixes: list[str]) -> list[int]:\n    \"\"\"Build a prefix structure over words and return the match count for each prefix query.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_prefix_matches(words, prefixes) {\n  // TODO\n  return [];\n}",
+    "typescript": "function count_prefix_matches(words: string[], prefixes: string[]): number[] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> count_prefix_matches(vector<string>& words, vector<string>& prefixes) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> count_prefix_matches(String[] words, String[] prefixes) {\n        // TODO\n        return new ArrayList<>();\n    }\n}",
+    "go": "func count_prefix_matches(words []string, prefixes []string) []int {\n    // TODO\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_prefix_matches(words, prefixes):\n    root = {\"_cnt\": 0}\n    for w in words:\n        node = root\n        node[\"_cnt\"] += 1\n        for ch in w:\n            if ch not in node:\n                node[ch] = {\"_cnt\": 0}\n            node = node[ch]\n            node[\"_cnt\"] += 1\n    out = []\n    for p in prefixes:\n        node = root\n        for ch in p:\n            if ch not in node:\n                out.append(0)\n                node = None\n                break\n            node = node[ch]\n        if node is not None:\n            out.append(node[\"_cnt\"])\n    return out",
+    "javascript": "function count_prefix_matches(words, prefixes) {\n  const counts = new Map();\n  for (const w of words) {\n    let pref = \"\";\n    for (const ch of w) {\n      pref += ch;\n      counts.set(pref, (counts.get(pref) ?? 0) + 1);\n    }\n  }\n  return prefixes.map((p) => (p === \"\" ? words.length : counts.get(p) ?? 0));\n}",
+    "typescript": "function count_prefix_matches(words: string[], prefixes: string[]): number[] {\n  const counts = new Map<string, number>();\n  for (const w of words) {\n    let pref: string = \"\";\n    for (const ch of w) {\n      pref += ch;\n      counts.set(pref, (counts.get(pref) ?? 0) + 1);\n    }\n  }\n  return prefixes.map((p: string) => (p === \"\" ? words.length : counts.get(p) ?? 0));\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> count_prefix_matches(vector<string>& words, vector<string>& prefixes) {\n        unordered_map<string, int> counts;\n        for (const auto& w : words) {\n            string pref = \"\";\n            for (char ch : w) {\n                pref += ch;\n                counts[pref] = counts[pref] + 1;\n            }\n        }\n        vector<int> ans;\n        for (const auto& p : prefixes) {\n            if (p == \"\") ans.push_back(words.size());\n            else ans.push_back(counts.count(p) ? counts[p] : 0);\n        }\n        return ans;\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> count_prefix_matches(String[] words, String[] prefixes) {\n        Map<String, Integer> counts = new HashMap<>();\n        for (String w : words) {\n            String pref = \"\";\n            for (int i = 0; i < w.length(); i++) {\n                pref += w.substring(i, i + 1);\n                counts.put(pref, counts.getOrDefault(pref, 0) + 1);\n            }\n        }\n        List<Integer> ans = new ArrayList<>();\n        for (String p : prefixes) {\n            if (p.equals(\"\")) ans.add(words.length);\n            else ans.add(counts.getOrDefault(p, 0));\n        }\n        return ans;\n    }\n}",
+    "go": "func count_prefix_matches(words []string, prefixes []string) []int {\n    counts := make(map[string]int)\n    for _, w := range words {\n        pref := \"\"\n        for _, ch := range w {\n            pref += ch\n            counts[pref] = counts[pref] + 1\n        }\n    }\n    ans := []int{}\n    for _, p := range prefixes {\n        if p == \"\" {\n            ans = append(ans, len(words))\n        } else {\n            ans = append(ans, counts[p])\n        }\n    }\n    return ans\n}"
+  },
+  "userCode": "def count_prefix_matches(words: list[str], prefixes: list[str]) -> list[int]:\n    \"\"\"Build a prefix structure over words and return the match count for each prefix query.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "tie-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "apple",
+            "app",
+            "apt",
+            "bat"
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            "ap",
+            "app",
+            "ba",
+            "cat"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          3,
+          2,
+          1,
+          0
+        ]
+      },
+      "label": "Shared prefixes"
+    },
+    {
+      "id": "tie-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "run",
+            "run",
+            "runner"
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            "run",
+            "runner",
+            "running"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          3,
+          1,
+          0
+        ]
+      },
+      "label": "Duplicate words & longer query"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "tie-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "map",
+            "cap",
+            "apple"
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            "ap"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1
+        ]
+      },
+      "label": "No mid-word match"
+    },
+    {
+      "id": "tie-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "cat",
+            "car"
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            "",
+            "ca",
+            "dog"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          2,
+          2,
+          0
+        ]
+      },
+      "label": "Empty prefix & missing branch"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "tie-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            "x"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0
+        ]
+      },
+      "label": "Empty vocab"
+    },
+    {
+      "id": "tie-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "go",
+            "goal"
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            "go",
+            "g"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          2,
+          2
+        ]
+      },
+      "label": "Full-word prefix"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "substring-instead-prefix",
+      "name": "Chaff A: Uses `p in w` substring check instead of prefix",
+      "misconceptionSummary": "Confuses substring containment with startsWith prefix.",
+      "buggyPython": "def count_prefix_matches(words, prefixes):\n    return [sum(1 for w in words if p in w) for p in prefixes]\n",
+      "whyCaughtPlain": "Matches `'ap'` inside `'map'` incorrectly.",
+      "whyCaughtStory": "Confuses addresses ending in a word with addresses starting there."
+    },
+    {
+      "id": "overwrite-cnt",
+      "name": "Chaff B: Resets `_cnt = 1` instead of incrementing",
+      "misconceptionSummary": "Overwrites shared prefix counter on second word.",
+      "buggyPython": "def count_prefix_matches(words, prefixes):\n    root = {}\n    for w in words:\n        node = root\n        for ch in w:\n            node = node.setdefault(ch, {})\n            node[\"_cnt\"] = 1\n    out = []\n    for p in prefixes:\n        node = root\n        for ch in p:\n            if ch not in node:\n                out.append(0)\n                node = None\n                break\n            node = node[ch]\n        if node is not None:\n            out.append(node.get(\"_cnt\", 0))\n    return out\n",
+      "whyCaughtPlain": "Reports `1` instead of `3` on shared stem `'ap'`.",
+      "whyCaughtStory": "Repaints `1` over the traffic tally instead of adding.",
+      "violatedRuleId": "shared-prefix-cnt"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def count_prefix_matches(words, prefixes):\n    ans = []\n    for p in prefixes:\n        matches = 0\n        for w in words:\n            if w.startswith(p):\n                matches += 1\n        ans.append(matches)\n    return ans",
+      "subgoals": [
+        {
+          "label": "1. Iterate over prefix queries",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Evaluate each prefix independently without preprocessing `words`.",
+          "storyWhy": "Handle each street-sign query by checking the full city directory from scratch."
+        },
+        {
+          "label": "2. Count matching word starts",
+          "startLine": 5,
+          "endLine": 9,
+          "plainWhy": "Use `w.startswith(p)` (not `p in w`) so mid-word substrings are excluded.",
+          "storyWhy": "Count only addresses beginning with `p`, then append the total."
+        }
+      ],
+      "complexity": {
+        "time": "O(Q * N * L)",
+        "space": "O(1) aux",
+        "plain": "Rescans all `N` words for each of the `Q` prefix queries.",
+        "story": "Re-reads the entire word book for every prefix lookup."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_prefix_matches(words, prefixes):\n    counts = {\"\": len(words)}\n    for w in words:\n        for i in range(1, len(w) + 1):\n            stem = w[:i]\n            counts[stem] = counts.get(stem, 0) + 1\n    return [counts.get(p, 0) for p in prefixes]",
+      "subgoals": [
+        {
+          "label": "1. Seed empty-prefix count",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Every word matches the empty prefix `\"\"`.",
+          "storyWhy": "Record that every word enters the main highway entrance."
+        },
+        {
+          "label": "2. Materialize & tally all word prefixes",
+          "startLine": 3,
+          "endLine": 6,
+          "plainWhy": "Slice each prefix `w[:i]` into a flat lookup dictionary.",
+          "storyWhy": "Print a separate full-string street sign for every prefix slice."
+        },
+        {
+          "label": "3. Answer queries in O(1) lookups",
+          "startLine": 7,
+          "endLine": 7,
+          "plainWhy": "Look up each query stem directly from `counts`.",
+          "storyWhy": "Read each precomputed prefix tally directly."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * L^2 + Q)",
+        "space": "O(N * L^2)",
+        "plain": "Slicing every prefix string trades quadratic character-slice memory for flat dictionary lookups.",
+        "story": "Avoids rescanning queries but duplicates shared prefix strings in memory."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_prefix_matches(words, prefixes):\n    root = {\"_cnt\": 0}\n    for w in words:\n        node = root\n        node[\"_cnt\"] += 1\n        for ch in w:\n            if ch not in node:\n                node[ch] = {\"_cnt\": 0}\n            node = node[ch]\n            node[\"_cnt\"] += 1\n    out = []\n    for p in prefixes:\n        node = root\n        for ch in p:\n            if ch not in node:\n                out.append(0)\n                node = None\n                break\n            node = node[ch]\n        if node is not None:\n            out.append(node[\"_cnt\"])\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Insert words along shared Trie edges",
+          "startLine": 2,
+          "endLine": 10,
+          "plainWhy": "Create nested character nodes on demand and increment `_cnt` along every traversed prefix.",
+          "storyWhy": "Increment each highway ramp counter as words travel down shared letter forks."
+        },
+        {
+          "label": "2. Walk prefix characters & bail early",
+          "startLine": 11,
+          "endLine": 19,
+          "plainWhy": "If any character edge is missing, emit `0` immediately without finishing the prefix.",
+          "storyWhy": "Stop at the first missing exit sign and report `0`."
+        },
+        {
+          "label": "3. Read stem counter at terminal node",
+          "startLine": 20,
+          "endLine": 22,
+          "plainWhy": "Return `node['_cnt']` directly (also handles empty prefix `\"\"` cleanly via `root['_cnt']`).",
+          "storyWhy": "Read the traffic count signboard at the end of the prefix path."
+        }
+      ],
+      "complexity": {
+        "time": "O(sum len)",
+        "space": "O(sum len)",
+        "plain": "Shares common prefix nodes without duplicating prefix strings; build and queries scale linearly with total characters.",
+        "story": "Shares shared letter forks once and reads signboards in one character walk."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you support both prefix counts and exact-word counts when `'app'` and `'apple'` share nodes?",
+    "How would you return the top-3 lexicographically smallest completions at any queried Trie node?"
+  ],
+  "relatedProblemIds": [
+    "trie-autocomplete-prefix",
+    "word-break-prefixes"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

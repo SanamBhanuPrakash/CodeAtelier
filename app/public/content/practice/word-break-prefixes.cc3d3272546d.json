@@ -1,0 +1,280 @@
+{
+  "id": "word-break-prefixes",
+  "title": "Word Break Dictionary Segmentation",
+  "sourceRef": "CodeAtelier Mastery · 1D DP",
+  "patternId": "1d-dp",
+  "patternTag": "1D DP",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "can_word_break",
+  "oracleMode": "exact",
+  "oneLiner": "Evaluate suffix reachability backward across reusable dictionary tokens.",
+  "timeTarget": "O(N * |dict| * k)",
+  "spaceTarget": "O(N)",
+  "contentHash": "cc3d3272546d",
+  "rawStatement": "Return `True` if `s` can be segmented into a space-separated sequence of one or more dictionary words.",
+  "statement": {
+    "original": "Return `True` if `s` can be segmented into a space-separated sequence of one or more dictionary words.",
+    "plain": "Backward 1D DP marks `dp[i] = True` iff any word matches `s[i:i+len(w)]` AND suffix `dp[i+len(w)]` is also reachable.",
+    "story": "Step backward from the finish flag (`dp[n] = True`) checking whether any dictionary tile bridges position `i` onto an already-valid landing square.",
+    "breaks": "Greedy earliest prefix matching breaks whenever overlapping prefixes occur (e.g., `'catsandog'`, `['cats', 'dog', 'sand', 'and', 'cat']`)."
+  },
+  "asked": {
+    "inputShape": "`s: str`, `word_dict: list[str]`",
+    "outputShape": "`bool` (`True` if segmented cleanly into dictionary words)",
+    "hiddenRules": [
+      {
+        "id": "wb-dp-reuse",
+        "clause": "dictionary words may be reused and alternative overlapping splits must be checked via DP",
+        "highlightExampleTokens": [
+          "dp[i + len(w)]"
+        ],
+        "plainExplain": "Checking all matching choices at index `i` avoids dead-end prefix traps.",
+        "storyExplain": "Don't give up just because `'cat'` failed downstream—try `'cats'` too."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    \"\"\"Return True if s can be segmented into dictionary words.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    \"\"\"Return True if s can be segmented into dictionary words.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    \"\"\"Return True if s can be segmented into dictionary words.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function can_word_break(s, word_dict) {\n  // TODO: implement\n  return false;\n}",
+    "typescript": "function can_word_break(s: string, word_dict: string[]): boolean {\n  // TODO: implement\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool can_word_break(string s, vector<string>& word_dict) {\n        // TODO: implement\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean can_word_break(String s, List<String> word_dict) {\n        // TODO: implement\n        return false;\n    }\n}",
+    "go": "func can_word_break(s string, word_dict []string) bool {\n    // TODO: implement\n    return false\n}"
+  },
+  "languageSolutions": {
+    "python": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    word_set = set(word_dict)\n    n = len(s)\n    dp = [False] * (n + 1)\n    dp[n] = True\n    for i in range(n - 1, -1, -1):\n        for w in word_set:\n            if i + len(w) <= n and s[i:i + len(w)] == w and dp[i + len(w)]:\n                dp[i] = True\n                break\n    return dp[0]",
+    "javascript": "function can_word_break(s, word_dict) {\n  const n = s.length;\n  const dp = new Array(n + 1).fill(false);\n  dp[n] = true;\n  for (let i = n - 1; i >= 0; i--) {\n    for (const w of word_dict) {\n      if (i + w.length <= n && s.slice(i, i + w.length) === w && dp[i + w.length]) {\n        dp[i] = true;\n        break;\n      }\n    }\n  }\n  return dp[0];\n}",
+    "typescript": "function can_word_break(s: string, word_dict: string[]): boolean {\n  const n: number = s.length;\n  const dp: boolean[] = new Array(n + 1).fill(false);\n  dp[n] = true;\n  for (let i = n - 1; i >= 0; i--) {\n    for (const w of word_dict) {\n      if (i + w.length <= n && s.slice(i, i + w.length) === w && dp[i + w.length]) {\n        dp[i] = true;\n        break;\n      }\n    }\n  }\n  return dp[0];\n}",
+    "cpp": "class Solution {\npublic:\n    bool can_word_break(string s, vector<string>& word_dict) {\n        int n = s.size();\n        vector<int> dp(n + 1, false);\n        dp[n] = true;\n        for (int i = n - 1; i >= 0; i--) {\n            for (const auto& w : word_dict) {\n                if (i + w.size() <= n && s.substr(i, w.size()) == w && dp[i + w.size()]) {\n                    dp[i] = true;\n                    break;\n                }\n            }\n        }\n        return dp[0];\n    }\n};",
+    "java": "class Solution {\n    public boolean can_word_break(String s, List<String> word_dict) {\n        int n = s.length();\n        boolean[] dp = new boolean[n + 1];\n        Arrays.fill(dp, false);\n        dp[n] = true;\n        for (int i = n - 1; i >= 0; i--) {\n            for (String w : word_dict) {\n                if (i + w.length() <= n && s.substring(i, i + w.length()).equals(w) && dp[i + w.length()]) {\n                    dp[i] = true;\n                    break;\n                }\n            }\n        }\n        return dp[0];\n    }\n}",
+    "go": "func can_word_break(s string, word_dict []string) bool {\n    n := len(s)\n    dp := make([]bool, n+1)\n    for k := 0; k <= n; k++ {\n        dp[k] = false\n    }\n    dp[n] = true\n    for i := n - 1; i >= 0; i-- {\n        for _, w := range word_dict {\n            if i+len(w) <= n && s[i:i+len(w)] == w && dp[i+len(w)] {\n                dp[i] = true\n                break\n            }\n        }\n    }\n    return dp[0]\n}"
+  },
+  "userCode": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    \"\"\"Return True if s can be segmented into dictionary words.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "wb-1",
+      "input": [
+        "ateliercode",
+        {
+          "__pyType": "list",
+          "items": [
+            "atelier",
+            "code"
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Clean 2-word split"
+    },
+    {
+      "id": "wb-2",
+      "input": [
+        "cars",
+        {
+          "__pyType": "list",
+          "items": [
+            "car",
+            "ca",
+            "rs"
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Overlapping prefix trap"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "wb-h1",
+      "input": [
+        "catsandog",
+        {
+          "__pyType": "list",
+          "items": [
+            "cats",
+            "dog",
+            "sand",
+            "and",
+            "cat"
+          ]
+        }
+      ],
+      "expected": false,
+      "label": "Unbreakable dead end"
+    },
+    {
+      "id": "wb-h2",
+      "input": [
+        "applepenapple",
+        {
+          "__pyType": "list",
+          "items": [
+            "apple",
+            "pen"
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Reuse dictionary words across splits"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "wb-u1",
+      "input": [
+        "aaaaaaa",
+        {
+          "__pyType": "list",
+          "items": [
+            "aaaa",
+            "aaa"
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Repeated reuse"
+    },
+    {
+      "id": "wb-u2",
+      "input": [
+        "bb",
+        {
+          "__pyType": "list",
+          "items": [
+            "a",
+            "b",
+            "bbb"
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Single-char repetition"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "wb-greedy-prefix",
+      "name": "Robot A (Greedy Longest Prefix)",
+      "misconceptionSummary": "Consumes longest prefix match linearly without DP fallback.",
+      "buggyPython": "def can_word_break(s, word_dict):\n    i = 0\n    words = sorted(word_dict, key=len, reverse=True)\n    while i < len(s):\n        hit = False\n        for w in words:\n            if s.startswith(w, i):\n                i += len(w); hit = True; break\n        if not hit:\n            return False\n    return True",
+      "whyCaughtPlain": "Fails `'cars', ['car','ca','rs']`: greedily grabs `'car'`, leaving unmatchable `'s'` instead of `'ca'+'rs'`!",
+      "whyCaughtStory": "Bit off `'car'` greedily instead of leaving `'ca'` for `'rs'`.",
+      "violatedRuleId": "wb-dp-reuse"
+    },
+    {
+      "id": "wb-in-substr-bug",
+      "name": "Robot B (Non-Contiguous Check Bug)",
+      "misconceptionSummary": "Checks only `all(w in s)` ignoring unused leftover characters.",
+      "buggyPython": "def can_word_break(s, word_dict):\n    return any(w in s for w in word_dict)",
+      "whyCaughtPlain": "Fails `'catsandog'` because leftover `'og'` remains unsegmented.",
+      "whyCaughtStory": "Celebrated finding one word inside `s` without covering every character cleanly.",
+      "violatedRuleId": "wb-dp-reuse"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    word_set = set(word_dict)\n    n = len(s)\n    def dfs(i: int) -> bool:\n        if i == n:\n            return True\n        for w in word_set:\n            end = i + len(w)\n            if end <= n and s[i:end] == w and dfs(end):\n                return True\n        return False\n    return dfs(0)",
+      "subgoals": [
+        {
+          "label": "1. Prepare dictionary lookup & end check",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Deduplicate dictionary words and succeed as soon as index reaches len(s).",
+          "storyWhy": "Reach the finish line at index n to prove the full string segmented cleanly."
+        },
+        {
+          "label": "2. Try every matching prefix recursively",
+          "startLine": 7,
+          "endLine": 12,
+          "plainWhy": "Recurse from i + len(w) whenever word w matches the slice at position i.",
+          "storyWhy": "Test every dictionary tile starting at i and keep backtracking on dead ends."
+        }
+      ],
+      "complexity": {
+        "time": "O(2^N)",
+        "space": "O(N)",
+        "plain": "Unmemoized backtracking can re-visit failing suffixes exponentially when overlapping words split.",
+        "story": "Re-explores the exact same remaining tail over and over via different prefix paths."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    word_set = set(word_dict)\n    n = len(s)\n    memo: dict[int, bool] = {n: True}\n    def dfs(i: int) -> bool:\n        if i in memo:\n            return memo[i]\n        for w in word_set:\n            end = i + len(w)\n            if end <= n and s[i:end] == w and dfs(end):\n                memo[i] = True\n                return True\n        memo[i] = False\n        return False\n    return dfs(0)",
+      "subgoals": [
+        {
+          "label": "1. Check memoized suffix state",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Cache known True/False reachability per index i, seeded with n -> True.",
+          "storyWhy": "Consult the notebook before trying words from position i."
+        },
+        {
+          "label": "2. Explore matching words & cache outcome",
+          "startLine": 8,
+          "endLine": 15,
+          "plainWhy": "Record True on first valid split or False once all dictionary choices fail.",
+          "storyWhy": "Remember dead-end positions so future paths never waste time retrying them."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * |dict| * k)",
+        "space": "O(N)",
+        "plain": "Each suffix index i is evaluated at most once via top-down memoization.",
+        "story": "Turns exponential branching into linear index checks with a memo notebook."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def can_word_break(s: str, word_dict: list[str]) -> bool:\n    word_set = set(word_dict)\n    n = len(s)\n    dp = [False] * (n + 1)\n    dp[n] = True\n    for i in range(n - 1, -1, -1):\n        for w in word_set:\n            if i + len(w) <= n and s[i:i + len(w)] == w and dp[i + len(w)]:\n                dp[i] = True\n                break\n    return dp[0]",
+      "subgoals": [
+        {
+          "label": "1. Initialize DP reachability & finish flag",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Mark empty suffix dp[n] = True as the reachable base destination.",
+          "storyWhy": "Plant the finish flag at dp[n] = True."
+        },
+        {
+          "label": "2. Sweep backward testing dictionary bridges",
+          "startLine": 6,
+          "endLine": 10,
+          "plainWhy": "Set dp[i] = True and break as soon as any word w bridges i onto valid dp[i+len(w)].",
+          "storyWhy": "Step backward checking if any dictionary tile lands on an already-safe square."
+        },
+        {
+          "label": "3. Return start-index reachability",
+          "startLine": 11,
+          "endLine": 11,
+          "plainWhy": "dp[0] captures whether the entire string [0..n) can be segmented.",
+          "storyWhy": "Check whether the safe path reached all the way back to index 0."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * |dict| * k)",
+        "space": "O(N)",
+        "plain": "Bottom-up tabulation evaluates all suffix indices iteratively with zero call stack.",
+        "story": "Walks backward once across the string without recursive frames."
+      }
+    }
+  ],
+  "followUps": [
+    "How could a Trie speed up checking all matching dictionary words starting at index `i` when `word_dict` is large?",
+    "How does Word Break II extend this DP table to return every valid space-separated segmentation sentence?"
+  ],
+  "relatedProblemIds": [
+    "coin-change-min-dp",
+    "trie-prefix-match",
+    "trie-autocomplete-prefix"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -1,0 +1,273 @@
+{
+  "id": "contains-duplicate-check",
+  "title": "Detect Duplicate Values",
+  "sourceRef": "CodeAtelier Mastery · Arrays & Hashing I",
+  "patternId": "arrays-hashing",
+  "patternTag": "Arrays & Hashing I",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "has_duplicate",
+  "oracleMode": "exact",
+  "oneLiner": "Short-circuit on first repeat using an O(1) hash set lookup.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "5a79c16d8e72",
+  "rawStatement": "Given an integer array `nums`, return `True` if any value appears at least twice, else `False`.",
+  "statement": {
+    "original": "Given an integer array `nums`, return `True` if any value appears at least twice, else `False`.",
+    "plain": "Insert items one-by-one into a hash set and short-circuit immediately on collision.",
+    "story": "Stamp each guest onto your clipboard at the door; if a name is already stamped, ring the duplicate bell immediately.",
+    "breaks": "Hash sets require extra O(n) RAM; if memory is locked to O(1) and mutation is permitted, sort first instead."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`",
+    "outputShape": "`bool` (`True` if any number appears 2+ times)",
+    "hiddenRules": [
+      {
+        "id": "dup-short-circuit",
+        "clause": "return True immediately when colliding with prior elements",
+        "highlightExampleTokens": [
+          "val in seen",
+          "True"
+        ],
+        "plainExplain": "Checking set membership takes O(1) average per element.",
+        "storyExplain": "Don't count everything first—buzz as soon as the second copy walks in."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def has_duplicate(nums: list[int]) -> bool:\n    \"\"\"Return True if any integer appears two or more times in nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def has_duplicate(nums: list[int]) -> bool:\n    \"\"\"Return True if any integer appears two or more times in nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def has_duplicate(nums: list[int]) -> bool:\n    \"\"\"Return True if any integer appears two or more times in nums.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function has_duplicate(nums) {\n  // TODO\n  return false;\n}",
+    "typescript": "function has_duplicate(nums: number[]): boolean {\n  // TODO\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool has_duplicate(vector<int>& nums) {\n        // TODO\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean has_duplicate(int[] nums) {\n        // TODO\n        return false;\n    }\n}",
+    "go": "func has_duplicate(nums []int) bool {\n    // TODO\n    return false\n}"
+  },
+  "languageSolutions": {
+    "python": "def has_duplicate(nums: list[int]) -> bool:\n    seen = set()\n    for val in nums:\n        if val in seen:\n            return True\n        seen.add(val)\n    return False\n",
+    "javascript": "function has_duplicate(nums) {\n  const seen = new Set();\n  for (const val of nums) {\n    if (seen.has(val)) return true;\n    seen.add(val);\n  }\n  return false;\n}",
+    "typescript": "function has_duplicate(nums: number[]): boolean {\n  const seen = new Set<number>();\n  for (const val of nums) {\n    if (seen.has(val)) return true;\n    seen.add(val);\n  }\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool has_duplicate(vector<int>& nums) {\n        unordered_set<int> seen;\n        for (int v : nums) {\n            if (seen.count(v)) return true;\n            seen.insert(v);\n        }\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean has_duplicate(int[] nums) {\n        Set<Integer> seen = new HashSet<>();\n        for (int v : nums) {\n            if (seen.contains(v)) return true;\n            seen.add(v);\n        }\n        return false;\n    }\n}",
+    "go": "func has_duplicate(nums []int) bool {\n    seen := make(map[int]bool)\n    for _, v := range nums {\n        if seen[v] {\n            return true\n        }\n        seen[v] = true\n    }\n    return false\n}"
+  },
+  "userCode": "def has_duplicate(nums: list[int]) -> bool:\n    \"\"\"Return True if any integer appears two or more times in nums.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "cd-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            1
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Separated duplicate"
+    },
+    {
+      "id": "cd-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": false,
+      "label": "All unique"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "cd-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": false,
+      "label": "Empty array"
+    },
+    {
+      "id": "cd-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -5,
+            0,
+            -5
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Negative duplicate"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "cd-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            9
+          ]
+        }
+      ],
+      "expected": false,
+      "label": "Single item"
+    },
+    {
+      "id": "cd-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            5,
+            6,
+            4
+          ]
+        }
+      ],
+      "expected": true,
+      "label": "Tail duplicate"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "dup-adjacent-only",
+      "name": "Robot A (Adjacent-Only Bug)",
+      "misconceptionSummary": "Checks only `nums[i] == nums[i-1]` on an unsorted array.",
+      "buggyPython": "def has_duplicate(nums):\n    for i in range(1, len(nums)):\n        if nums[i] == nums[i - 1]:\n            return True\n    return False",
+      "whyCaughtPlain": "Misses separated duplicates like `[1, 2, 3, 1]`.",
+      "whyCaughtStory": "Only notices identical twins standing side-by-side.",
+      "violatedRuleId": "dup-short-circuit"
+    },
+    {
+      "id": "dup-last-index-skip",
+      "name": "Robot B (Skips Tail Element)",
+      "misconceptionSummary": "Stops loop at `len(nums) - 1`, missing final duplicate.",
+      "buggyPython": "def has_duplicate(nums):\n    seen = set()\n    for i in range(max(0, len(nums) - 1)):\n        if nums[i] in seen: return True\n        seen.add(nums[i])\n    return False",
+      "whyCaughtPlain": "Misses duplicate appearing only at the very last index.",
+      "whyCaughtStory": "Stopped checking right before the last guest.",
+      "violatedRuleId": "dup-short-circuit"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def has_duplicate(nums: list[int]) -> bool:\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] == nums[j]:\n                return True\n    return False",
+      "subgoals": [
+        {
+          "label": "1. Anchor left index i",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Check each value against all subsequent elements.",
+          "storyWhy": "Pick each guest one by one."
+        },
+        {
+          "label": "2. Compare against later slots j > i",
+          "startLine": 3,
+          "endLine": 6,
+          "plainWhy": "Return `True` on first match or `False` if all pairs differ.",
+          "storyWhy": "Compare against everyone arriving later."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Compares every distinct pair with zero extra storage.",
+        "story": "Hand-checks every pair in quadratic time."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def has_duplicate(nums: list[int]) -> bool:\n    ordered = sorted(nums)\n    for i in range(1, len(ordered)):\n        if ordered[i] == ordered[i - 1]:\n            return True\n    return False",
+      "subgoals": [
+        {
+          "label": "1. Sort copy ascending",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Sorting places any duplicate values strictly adjacent to each other.",
+          "storyWhy": "Line up guests alphabetically so identical names stand side by side."
+        },
+        {
+          "label": "2. Check adjacent neighbors",
+          "startLine": 3,
+          "endLine": 6,
+          "plainWhy": "Single linear scan detects consecutive matches cleanly.",
+          "storyWhy": "Walk the sorted line once checking neighboring name tags."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "plain": "Sorts the list in O(n log n) time (or O(1) extra space if mutating in-place).",
+        "story": "Grouping identical numbers side by side trades O(n log n) sort for linear check."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def has_duplicate(nums: list[int]) -> bool:\n    seen = set()\n    for val in nums:\n        if val in seen:\n            return True\n        seen.add(val)\n    return False",
+      "subgoals": [
+        {
+          "label": "1. Initialize empty hash set",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Record seen numbers with O(1) average lookup.",
+          "storyWhy": "Open a blank guest clipboard."
+        },
+        {
+          "label": "2. Short-circuit on collision",
+          "startLine": 3,
+          "endLine": 5,
+          "plainWhy": "Return `True` immediately the moment an already-seen element appears.",
+          "storyWhy": "Ring the duplicate bell the instant a repeat guest arrives."
+        },
+        {
+          "label": "3. Record unique items & exit",
+          "startLine": 6,
+          "endLine": 7,
+          "plainWhy": "Insert unseen values and return `False` only if every item is unique.",
+          "storyWhy": "Stamp new guests and report clean if nobody repeated."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Single pass trades O(n) set memory for linear speed and early termination.",
+        "story": "Checks every guest once against a fast clipboard."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you detect duplicates occurring within index distance `<= k` (`abs(i - j) <= k`) using a sliding-window set?",
+    "If values are strictly integers in `[1, n]` inside an array of length `n + 1` and mutation is disallowed, how can Floyd's cycle detection solve it in O(1) space?"
+  ],
+  "relatedProblemIds": [
+    "two-sum-index-lookup",
+    "valid-anagram-counts",
+    "single-unique-xor"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

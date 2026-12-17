@@ -5,8 +5,10 @@
   "description": "Stage 1 Local Comprehension Workbench: trace-first deterministic visualizations, opaque-iframe Pyodide execution, Probe-and-Catch comprehension gates, and dual Story/Plain explanations.",
   "scripts": {
     "dev": "npm run build:sandbox && next dev -H 127.0.0.1 -p 3000",
+    "build:content": "node scripts/build-content.mjs",
+    "verify:content": "node scripts/verify-content.mjs",
     "build:sandbox": "node scripts/build-sandbox.mjs",
-    "build": "npm run build:sandbox && next build",
+    "build": "npm run build:content && npm run build:sandbox && next build",
     "start": "next start -H 127.0.0.1 -p 3000",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

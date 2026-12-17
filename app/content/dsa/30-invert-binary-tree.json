@@ -1,0 +1,387 @@
+{
+  "order": 30,
+  "id": "invert-binary-tree",
+  "title": "Mirror Invert Binary Tree",
+  "sourceRef": "CodeAtelier Mastery · Trees DFS",
+  "patternId": "trees",
+  "patternTag": "Trees DFS",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "invert_tree_bfs",
+  "oracleMode": "exact",
+  "oneLiner": "Recursively swap entire left and right subtrees across every depth tier.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Invert a complete-indexed binary tree level array so every node's left subtree becomes its right subtree recursively.",
+  "statement": {
+    "original": "Invert a complete-indexed binary tree level array so every node's left subtree becomes its right subtree recursively.",
+    "plain": "DFS sends `src` left child `2*src + 1` into mirrored right slot `2*dst + 2` and vice versa.",
+    "story": "Flip every branch at the mirror line: left children step right across the reflection plane, carrying their whole subtrees with them.",
+    "breaks": "Wait: reversing each power-of-two slice fails if subtrees shift when missing intermediate nulls—full recursive index mapping guarantees exact subtree symmetry."
+  },
+  "asked": {
+    "inputShape": "`level_order: list[int | None]` binary tree level array",
+    "outputShape": "`list[int | None]` horizontally mirrored tree level array",
+    "hiddenRules": [
+      {
+        "id": "inv-subtree-preserve",
+        "clause": "swap whole left & right subtrees recursively, not just shallow top-level children",
+        "highlightExampleTokens": [
+          "2 * src + 1, 2 * dst + 2",
+          "2 * src + 2, 2 * dst + 1"
+        ],
+        "plainExplain": "Crossing `left -> right` recursively at all levels mirrors deep grandchildren as well.",
+        "storyExplain": "Don't just swap branches near the trunk—mirror every twig down to the leaves."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    \"\"\"Mirror-invert a complete-indexed binary tree level array.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    \"\"\"Mirror-invert a complete-indexed binary tree level array.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    \"\"\"Mirror-invert a complete-indexed binary tree level array.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function invert_tree_bfs(level_order) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function invert_tree_bfs(level_order: (number | null)[]): (number | null)[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> invert_tree_bfs(vector<int>& level_order) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public Object[] invert_tree_bfs(Object[] level_order) {\n        // TODO: implement\n        return new Object[] {};\n    }\n}",
+    "go": "func invert_tree_bfs(level_order []int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    n = len(level_order)\n    if n == 0:\n        return []\n    out = [None] * n\n    def mirror(src: int, dst: int) -> None:\n        if src >= n or level_order[src] is None or dst >= n:\n            return\n        out[dst] = level_order[src]\n        mirror(2 * src + 1, 2 * dst + 2)\n        mirror(2 * src + 2, 2 * dst + 1)\n    mirror(0, 0)\n    return out",
+    "javascript": "function invert_tree_bfs(level_order) {\n  const n = level_order.length;\n  if (n === 0) return [];\n  const out = new Array(n).fill(null);\n  function mirror(src, dst) {\n    if (src >= n || level_order[src] === null || dst >= n) return;\n    out[dst] = level_order[src];\n    mirror(2 * src + 1, 2 * dst + 2);\n    mirror(2 * src + 2, 2 * dst + 1);\n  }\n  mirror(0, 0);\n  return out;\n}",
+    "typescript": "function invert_tree_bfs(level_order: (number | null)[]): (number | null)[] {\n  const n: number = level_order.length;\n  if (n === 0) return [];\n  const out: (number | null)[] = new Array(n).fill(null);\n  function mirror(src: number, dst: number): void {\n    if (src >= n || level_order[src] === null || dst >= n) return;\n    out[dst] = level_order[src];\n    mirror(2 * src + 1, 2 * dst + 2);\n    mirror(2 * src + 2, 2 * dst + 1);\n  }\n  mirror(0, 0);\n  return out;\n}",
+    "cpp": "class Solution {\npublic:\n    void mirrorTree(vector<int>& srcArr, int src, int dst, int n, vector<int>& out) {\n        if (src >= n || srcArr[src] == nullptr || dst >= n) return;\n        out[dst] = srcArr[src];\n        mirrorTree(srcArr, 2 * src + 1, 2 * dst + 2, n, out);\n        mirrorTree(srcArr, 2 * src + 2, 2 * dst + 1, n, out);\n    }\n    vector<int> invert_tree_bfs(vector<int>& level_order) {\n        int n = level_order.size();\n        if (n == 0) return {};\n        vector<int> out(n, nullptr);\n        mirrorTree(level_order, 0, 0, n, out);\n        return out;\n    }\n};",
+    "java": "class Solution {\n    public void mirrorTree(Object[] srcArr, int src, int dst, int n, Object[] out) {\n        if (src >= n || srcArr[src] == null || dst >= n) return;\n        out[dst] = srcArr[src];\n        mirrorTree(srcArr, 2 * src + 1, 2 * dst + 2, n, out);\n        mirrorTree(srcArr, 2 * src + 2, 2 * dst + 1, n, out);\n    }\n    public Object[] invert_tree_bfs(Object[] level_order) {\n        int n = level_order.length;\n        if (n == 0) return new Object[] {};\n        Object[] out = new Object[n];\n        Arrays.fill(out, null);\n        mirrorTree(level_order, 0, 0, n, out);\n        return out;\n    }\n}",
+    "go": "func mirrorTree(srcArr []int, src, dst, n int, out []int) {\n    if src >= n || srcArr[src] == nil || dst >= n {\n        return\n    }\n    out[dst] = srcArr[src]\n    mirrorTree(srcArr, 2*src+1, 2*dst+2, n, out)\n    mirrorTree(srcArr, 2*src+2, 2*dst+1, n, out)\n}\nfunc invert_tree_bfs(level_order []int) []int {\n    n := len(level_order)\n    if n == 0 {\n        return []int{}\n    }\n    out := make([]int, n)\n    for i := 0; i < n; i++ {\n        out[i] = nil\n    }\n    mirrorTree(level_order, 0, 0, n, out)\n    return out\n}"
+  },
+  "userCode": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    \"\"\"Mirror-invert a complete-indexed binary tree level array.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ib-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            2,
+            7,
+            1,
+            3,
+            6,
+            9
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          4,
+          7,
+          2,
+          9,
+          6,
+          3,
+          1
+        ]
+      },
+      "label": "Balanced 7-node mirror"
+    },
+    {
+      "id": "ib-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            null
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          null,
+          2
+        ]
+      },
+      "label": "Unbalanced single left child"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ib-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            1,
+            3
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          2,
+          3,
+          1
+        ]
+      },
+      "label": "Height 2 tree"
+    },
+    {
+      "id": "ib-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Empty tree"
+    },
+    {
+      "id": "ib-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            null,
+            3,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          null,
+          2,
+          null,
+          null,
+          null,
+          3
+        ]
+      },
+      "label": "Unbalanced left-skewed 3-tier tree"
+    },
+    {
+      "id": "ib-h4",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            null,
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          5,
+          null
+        ]
+      },
+      "label": "Zero root & right-only child"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ib-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            10
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          10
+        ]
+      },
+      "label": "Root-only leaf"
+    },
+    {
+      "id": "ib-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          3,
+          2,
+          7,
+          6,
+          5,
+          4
+        ]
+      },
+      "label": "3-tier mirror"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "inv-flat-reverse",
+      "name": "Robot A (Flat Array Reverse Bug)",
+      "misconceptionSummary": "Returns `list(reversed(level_order))`, flipping parent-child depth.",
+      "buggyPython": "def invert_tree_bfs(level_order):\n    return list(reversed(level_order))",
+      "whyCaughtPlain": "Places leaf nodes at root `[0]` on `[4, 2, 7, 1, 3, 6, 9]`!",
+      "whyCaughtStory": "Turned the whole tree upside-down instead of left-to-right mirror.",
+      "violatedRuleId": "inv-subtree-preserve"
+    },
+    {
+      "id": "inv-shallow-only",
+      "name": "Robot B (Swaps Depth-1 Children Only)",
+      "misconceptionSummary": "Swaps indices 1 and 2 only, leaving grandchildren unflipped.",
+      "buggyPython": "def invert_tree_bfs(level_order):\n    res = list(level_order)\n    if len(res) >= 3: res[1], res[2] = res[2], res[1]\n    return res",
+      "whyCaughtPlain": "Fails `[4, 2, 7, 1, 3, 6, 9]` because depth-2 subtrees stay anchored to old parents!",
+      "whyCaughtStory": "Swapped the two big branches without flipping their smaller twigs.",
+      "violatedRuleId": "inv-subtree-preserve"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    n = len(level_order)\n    if n == 0 or level_order[0] is None:\n        return []\n    def build_and_flip(idx: int) -> dict | None:\n        if idx >= n or level_order[idx] is None:\n            return None\n        return {\n            \"val\": level_order[idx],\n            \"left\": build_and_flip(2 * idx + 2),\n            \"right\": build_and_flip(2 * idx + 1),\n        }\n    root = build_and_flip(0)\n    out: list[int | None] = [None] * n\n    q: list[tuple[dict | None, int]] = [(root, 0)]\n    while q:\n        node, dst = q.pop(0)\n        if node is not None and dst < n:\n            out[dst] = node[\"val\"]\n            q.append((node[\"left\"], 2 * dst + 1))\n            q.append((node[\"right\"], 2 * dst + 2))\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Guard empty or null root",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Return [] right away when the input tree has no root node.",
+          "storyWhy": "If there is no tree trunk at index 0, return an empty array."
+        },
+        {
+          "label": "2. Materialize flipped pointer tree",
+          "startLine": 5,
+          "endLine": 12,
+          "plainWhy": "Allocate explicit node dicts while crossing source right->left and left->right.",
+          "storyWhy": "Build an explicit mirrored pointer tree in memory before flattening."
+        },
+        {
+          "label": "3. BFS-serialize back to level array",
+          "startLine": 14,
+          "endLine": 21,
+          "plainWhy": "Walk the mirrored pointer tree level-by-level into an n-length output array.",
+          "storyWhy": "Read the mirrored tree floor by floor back into array slots."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Materializes an intermediate object tree before serializing back, doubling memory allocation.",
+        "story": "Builds a whole temporary node-object tree instead of mapping indices directly."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    n = len(level_order)\n    if n == 0 or level_order[0] is None:\n        return []\n    out: list[int | None] = [None] * n\n    q: list[tuple[int, int]] = [(0, 0)]\n    while q:\n        src, dst = q.pop(0)\n        if src >= n or dst >= n or level_order[src] is None:\n            continue\n        out[dst] = level_order[src]\n        q.append((2 * src + 1, 2 * dst + 2))\n        q.append((2 * src + 2, 2 * dst + 1))\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Guard empty tree & seed root pair",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Allocate None-padded output and enqueue root mapping (src=0, dst=0).",
+          "storyWhy": "Prepare the mirror grid and place the root pair (0, 0) in line."
+        },
+        {
+          "label": "2. Dequeue index pair & check bounds",
+          "startLine": 7,
+          "endLine": 10,
+          "plainWhy": "Skip out-of-bounds slots or null leaves cleanly without expanding dead branches.",
+          "storyWhy": "Skip empty slots so missing twigs don't queue phantom children."
+        },
+        {
+          "label": "3. Copy node & cross-enqueue children",
+          "startLine": 11,
+          "endLine": 13,
+          "plainWhy": "Place src value at dst and pair src left with dst right (and vice versa).",
+          "storyWhy": "Copy the node across the mirror and send left children to the right queue."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Iterative BFS avoids recursion depth limits while mapping indices directly without node objects.",
+        "story": "Processes the tree floor-by-floor in a queue without recursion stack frames."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def invert_tree_bfs(level_order: list[int | None]) -> list[int | None]:\n    n = len(level_order)\n    if n == 0:\n        return []\n    out = [None] * n\n    def mirror(src: int, dst: int) -> None:\n        if src >= n or level_order[src] is None or dst >= n:\n            return\n        out[dst] = level_order[src]\n        mirror(2 * src + 1, 2 * dst + 2)\n        mirror(2 * src + 2, 2 * dst + 1)\n    mirror(0, 0)\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Guard empty input & allocate output",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Pre-fill output array with None so absent mirrored branches remain null.",
+          "storyWhy": "Lay out an empty mirror sheet filled with null placeholders."
+        },
+        {
+          "label": "2. Recursively cross-map left & right",
+          "startLine": 6,
+          "endLine": 11,
+          "plainWhy": "Write src into dst, then route src's left subtree to dst's right and vice versa.",
+          "storyWhy": "Flip every branch at the mirror line so whole subtrees swap sides recursively."
+        },
+        {
+          "label": "3. Launch DFS from root & return",
+          "startLine": 12,
+          "endLine": 13,
+          "plainWhy": "Start mirroring from root (0, 0) and return the completed level-order array.",
+          "storyWhy": "Trigger the reflection from the trunk and return the mirrored tree."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Visits each valid node once in DFS recursion with O(H) call stack plus output array.",
+        "story": "Steps down each branch once, reflecting entire subtrees across the centerline."
+      }
+    }
+  ],
+  "followUps": [
+    "How would you handle a tree input where trailing `None` values were trimmed (e.g., `[1, 2, null, 3]` of length 4 instead of 7)?",
+    "When mirroring a pointer-based `TreeNode`, how do you prevent stack overflow on a skewed tree of depth 50,000?"
+  ],
+  "relatedProblemIds": [
+    "binary-tree-level-order",
+    "tree-max-depth-dfs"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

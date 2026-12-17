@@ -1,0 +1,275 @@
+{
+  "id": "best-time-stock-window",
+  "title": "Max Single-Trade Stock Profit",
+  "sourceRef": "CodeAtelier Mastery · Sliding Window",
+  "patternId": "sliding-window",
+  "patternTag": "Sliding Window",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "max_stock_profit",
+  "oracleMode": "exact",
+  "oneLiner": "Track minimum buy price forward to preserve chronological buy < sell order.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "contentHash": "e42565c8488b",
+  "rawStatement": "Choose one buy day and a later sell day to maximize profit. Return `0` if no profitable trade exists.",
+  "statement": {
+    "original": "Choose one buy day and a later sell day to maximize profit. Return `0` if no profitable trade exists.",
+    "plain": "Slide `min_buy` forward across new lows while testing `(price - min_buy)` on every day.",
+    "story": "Carry the cheapest purchase receipt you've seen so far; each day ask 'if I sold today, does it beat my record?'",
+    "breaks": "Never sell before buying—you cannot subtract global min after a peak."
+  },
+  "asked": {
+    "inputShape": "`prices: list[int]` chronological daily quotes",
+    "outputShape": "`int` non-negative maximum profit",
+    "hiddenRules": [
+      {
+        "id": "stk-order",
+        "clause": "buy day must strictly precede sell day (no global max - min across reversed order)",
+        "highlightExampleTokens": [
+          "min_buy = p",
+          "p - min_buy"
+        ],
+        "plainExplain": "Always update `min_buy` left-to-right before comparing later sell prices.",
+        "storyExplain": "Time only ticks forward; yesterday's high cannot follow today's low."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def max_stock_profit(prices: list[int]) -> int:\n    \"\"\"Return max profit from one buy day followed strictly by a sell day, or 0.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def max_stock_profit(prices: list[int]) -> int:\n    \"\"\"Return max profit from one buy day followed strictly by a sell day, or 0.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def max_stock_profit(prices: list[int]) -> int:\n    \"\"\"Return max profit from one buy day followed strictly by a sell day, or 0.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function max_stock_profit(prices) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function max_stock_profit(prices: number[]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_stock_profit(vector<int>& prices) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int max_stock_profit(int[] prices) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func max_stock_profit(prices []int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def max_stock_profit(prices: list[int]) -> int:\n    if not prices:\n        return 0\n    min_buy = prices[0]\n    best = 0\n    for p in prices:\n        if p < min_buy:\n            min_buy = p\n        elif p - min_buy > best:\n            best = p - min_buy\n    return best\n",
+    "javascript": "function max_stock_profit(prices) {\n  if (!prices.length) return 0;\n  let minBuy = prices[0], best = 0;\n  for (const p of prices) {\n    if (p < minBuy) minBuy = p;\n    else if (p - minBuy > best) best = p - minBuy;\n  }\n  return best;\n}",
+    "typescript": "function max_stock_profit(prices: number[]): number {\n  if (!prices.length) return 0;\n  let minBuy: number = prices[0], best: number = 0;\n  for (const p of prices) {\n    if (p < minBuy) minBuy = p;\n    else if (p - minBuy > best) best = p - minBuy;\n  }\n  return best;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_stock_profit(vector<int>& prices) {\n        if (prices.empty()) return 0;\n        int minBuy = prices[0], best = 0;\n        for (int p : prices) {\n            if (p < minBuy) minBuy = p;\n            else if (p - minBuy > best) best = p - minBuy;\n        }\n        return best;\n    }\n};",
+    "java": "class Solution {\n    public int max_stock_profit(int[] prices) {\n        if (prices.length == 0) return 0;\n        int minBuy = prices[0], best = 0;\n        for (int p : prices) {\n            if (p < minBuy) minBuy = p;\n            else if (p - minBuy > best) best = p - minBuy;\n        }\n        return best;\n    }\n}",
+    "go": "func max_stock_profit(prices []int) int {\n    if len(prices) == 0 {\n        return 0\n    }\n    minBuy := prices[0]\n    best := 0\n    for _, p := range prices {\n        if p < minBuy {\n            minBuy = p\n        } else if p-minBuy > best {\n            best = p - minBuy\n        }\n    }\n    return best\n}"
+  },
+  "userCode": "def max_stock_profit(prices: list[int]) -> int:\n    \"\"\"Return max profit from one buy day followed strictly by a sell day, or 0.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "bs-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            7,
+            1,
+            5,
+            3,
+            6,
+            4
+          ]
+        }
+      ],
+      "expected": 5,
+      "label": "Buy at 1 sell at 6"
+    },
+    {
+      "id": "bs-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            7,
+            6,
+            4,
+            3,
+            1
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Decreasing prices"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "bs-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            4,
+            1
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Late min after peak"
+    },
+    {
+      "id": "bs-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": 0,
+      "label": "Empty prices list"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "bs-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Single quote"
+    },
+    {
+      "id": "bs-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            4,
+            2,
+            6
+          ]
+        }
+      ],
+      "expected": 5,
+      "label": "Single transaction peak"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "stk-global-diff",
+      "name": "Robot A (Time-Travel Bug)",
+      "misconceptionSummary": "Returns `max(prices) - min(prices)` ignoring chronological buy < sell.",
+      "buggyPython": "def max_stock_profit(prices):\n    return max(prices) - min(prices) if prices else 0",
+      "whyCaughtPlain": "Fails falling market `[7, 6, 4, 3, 1]` by returning `6` instead of `0`.",
+      "whyCaughtStory": "Bought on Friday at $1 and sold on Monday at $7 using a time machine.",
+      "violatedRuleId": "stk-order"
+    },
+    {
+      "id": "stk-adjacent-delta",
+      "name": "Robot B (Sum All Jumps)",
+      "misconceptionSummary": "Accumulates multiple trades instead of single optimal buy/sell window.",
+      "buggyPython": "def max_stock_profit(prices):\n    return sum(max(0, prices[i] - prices[i-1]) for i in range(1, len(prices)))",
+      "whyCaughtPlain": "Overcounts multi-trade rebounds on `[1, 4, 2, 6]` returning `7` instead of `5`.",
+      "whyCaughtStory": "Flipped stocks twice when spec strictly allowed one trade.",
+      "violatedRuleId": "stk-order"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def max_stock_profit(prices: list[int]) -> int:\n    best = 0\n    for buy in range(len(prices)):\n        for sell in range(buy + 1, len(prices)):\n            best = max(best, prices[sell] - prices[buy])\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Fix chronological buy day",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Try every valid buy timestamp before any later sell date.",
+          "storyWhy": "Pick each possible purchase morning."
+        },
+        {
+          "label": "2. Test every later sell day",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Evaluate `prices[sell] - prices[buy]` strictly for `sell > buy`.",
+          "storyWhy": "Check every future closing price and record the best profit."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Tests all chronological `(buy, sell)` pairs in quadratic time.",
+        "story": "Evaluates every possible buy/sell pair across the calendar."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def max_stock_profit(prices: list[int]) -> int:\n    if not prices:\n        return 0\n    n = len(prices)\n    suffix_max = [0] * n\n    suffix_max[-1] = prices[-1]\n    for i in range(n - 2, -1, -1):\n        suffix_max[i] = max(suffix_max[i + 1], prices[i])\n    best = 0\n    for i in range(n):\n        best = max(best, suffix_max[i] - prices[i])\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Guard empty quotes & build suffix highs",
+          "startLine": 2,
+          "endLine": 8,
+          "plainWhy": "Precompute highest future price reachable from each day `i` onward.",
+          "storyWhy": "Look backward from the end to mark the peak future sell price for every day."
+        },
+        {
+          "label": "2. Compute best trade per buy day",
+          "startLine": 9,
+          "endLine": 12,
+          "plainWhy": "Subtract `prices[i]` from `suffix_max[i]` to respect buy-before-sell ordering.",
+          "storyWhy": "Pick whichever buy day yields the widest spread to its future peak."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Runs in linear time using an O(n) future-maximum array.",
+        "story": "Two linear scans eliminate nested loops at the cost of a suffix array."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def max_stock_profit(prices: list[int]) -> int:\n    if not prices:\n        return 0\n    min_buy = prices[0]\n    best = 0\n    for p in prices:\n        if p < min_buy:\n            min_buy = p\n        elif p - min_buy > best:\n            best = p - min_buy\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Guard empty & seed min buy price",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Initialize `min_buy` with day-0 price and `best = 0`.",
+          "storyWhy": "Pocket day 0's receipt as the cheapest price seen so far."
+        },
+        {
+          "label": "2. Lower buy floor on cheaper quote",
+          "startLine": 6,
+          "endLine": 8,
+          "plainWhy": "Recording new lows forward ensures every candidate sale follows its buy day.",
+          "storyWhy": "Swap in a cheaper receipt whenever prices dip lower."
+        },
+        {
+          "label": "3. Update best spread on rally",
+          "startLine": 9,
+          "endLine": 11,
+          "plainWhy": "Measure `p - min_buy` against `best` and return maximum profit.",
+          "storyWhy": "Ask each day whether selling now beats your best recorded profit."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "plain": "Tracks running minimum buy price in one pass with O(1) extra memory.",
+        "story": "Keeps only the lowest receipt and best profit while walking forward once."
+      }
+    }
+  ],
+  "followUps": [
+    "How does the algorithm simplify if unlimited non-overlapping buy/sell trades are permitted?",
+    "How can you solve the variant allowing at most `k` transactions or requiring a 1-day cooldown after selling?"
+  ],
+  "relatedProblemIds": [
+    "longest-unique-window",
+    "house-robber-dp"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -1,0 +1,420 @@
+{
+  "order": 41,
+  "id": "sum-range-loop-basics",
+  "title": "Prefix Sum Query Range",
+  "sourceRef": "CodeAtelier Mastery · Foundations (Input / Loop)",
+  "patternId": "foundations",
+  "patternTag": "Foundations (Input / Loop)",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "range_sum_queries",
+  "oracleMode": "exact",
+  "oneLiner": "Build leading-zero cumulative sums to answer arbitrary range sums in O(1).",
+  "timeTarget": "O(N + Q)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Given array `nums` and inclusive range queries `[l, r]`, answer each query in `O(1)` using prefix sums.",
+  "statement": {
+    "original": "Given array `nums` and inclusive range queries `[l, r]`, answer each query in `O(1)` using prefix sums.",
+    "plain": "Build leading-zero `prefix` sums (`len = n + 1`), then answer `[l, r]` cleanly with `prefix[r + 1] - prefix[l]`.",
+    "story": "Record cumulative running totals from zero (`prefix[0] = 0`); slicing any sub-segment `[l, r]` just subtracts earlier cumulative total cleanly!",
+    "breaks": "Forgetting the leading `0` creates constant off-by-one boundary special cases at `l = 0`."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`, `queries: list[list[int]]` inclusive `[l, r]`",
+    "outputShape": "`list[int]` sum per query",
+    "hiddenRules": [
+      {
+        "id": "ps-leading-zero",
+        "clause": "prefix starts with `[0]` so inclusive range `[l, r]` subtracts `prefix[r + 1] - prefix[l]` uniformly",
+        "highlightExampleTokens": [
+          "prefix = [0]",
+          "prefix[r + 1] - prefix[l]"
+        ],
+        "plainExplain": "Leading 0 makes `l = 0` work identically to interior indices.",
+        "storyExplain": "Start at mile marker 0 so distance from post `l` to `r` needs zero `if l == 0` branches."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    \"\"\"Answer inclusive [l, r] sum queries over nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    \"\"\"Answer inclusive [l, r] sum queries over nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    \"\"\"Answer inclusive [l, r] sum queries over nums.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function range_sum_queries(nums, queries) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function range_sum_queries(nums: number[], queries: number[][]): number[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> range_sum_queries(vector<int>& nums, vector<vector<int>>& queries) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> range_sum_queries(int[] nums, int[][] queries) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func range_sum_queries(nums []int, queries [][]int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    prefix = [0]\n    running = 0\n    for x in nums:\n        running += x\n        prefix.append(running)\n    ans: list[int] = []\n    for q in queries:\n        ans.append(prefix[q[1] + 1] - prefix[q[0]])\n    return ans",
+    "javascript": "function range_sum_queries(nums, queries) {\n  const prefix = [0];\n  let run = 0;\n  for (const x of nums) { run += x; prefix.push(run); }\n  return queries.map((q) => prefix[q[1] + 1] - prefix[q[0]]);\n}",
+    "typescript": "function range_sum_queries(nums: number[], queries: number[][]): number[] {\n  const prefix: number[] = [0];\n  let run: number = 0;\n  for (const x of nums) { run += x; prefix.push(run); }\n  return queries.map((q) => prefix[q[1] + 1] - prefix[q[0]]);\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> range_sum_queries(vector<int>& nums, vector<vector<int>>& queries) {\n        vector<int> prefix = {0};\n        int run = 0;\n        for (int x : nums) { run += x; prefix.push_back(run); }\n        vector<int> ans;\n        for (const auto& q : queries) ans.push_back(prefix[q[1] + 1] - prefix[q[0]]);\n        return ans;\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> range_sum_queries(int[] nums, int[][] queries) {\n        List<Integer> prefix = new ArrayList<>();\n        prefix.add(0);\n        int run = 0;\n        for (int x : nums) { run += x; prefix.add(run); }\n        List<Integer> ans = new ArrayList<>();\n        for (int[] q : queries) ans.add(prefix.get(q[1] + 1) - prefix.get(q[0]));\n        return ans;\n    }\n}",
+    "go": "func range_sum_queries(nums []int, queries [][]int) []int {\n    prefix := []int{0}\n    run := 0\n    for _, x := range nums {\n        run += x\n        prefix = append(prefix, run)\n    }\n    ans := []int{}\n    for _, q := range queries {\n        ans = append(ans, prefix[q[1]+1]-prefix[q[0]])\n    }\n    return ans\n}"
+  },
+  "userCode": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    \"\"\"Answer inclusive [l, r] sum queries over nums.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ps-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -2,
+            0,
+            3,
+            -5,
+            2,
+            -1
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                2
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                5
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          -1,
+          -3
+        ]
+      },
+      "label": "Three inclusive queries"
+    },
+    {
+      "id": "ps-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                3
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                3
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          10,
+          7,
+          1
+        ]
+      },
+      "label": "Full range, tail, and index 0"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ps-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          5
+        ]
+      },
+      "label": "Single-cell [0, 0]"
+    },
+    {
+      "id": "ps-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -3,
+            -2,
+            -1
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                2
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          -6,
+          -2
+        ]
+      },
+      "label": "Negative numbers & single element slice"
+    },
+    {
+      "id": "ps-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Empty nums & empty queries"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ps-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            10,
+            20,
+            30
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          50
+        ]
+      },
+      "label": "Right slice"
+    },
+    {
+      "id": "ps-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            -1,
+            2,
+            1
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                3
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          6,
+          -1
+        ]
+      },
+      "label": "Full array + single interior index"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "ps-off-by-one",
+      "name": "Robot A (Excludes Left Endpoint)",
+      "misconceptionSummary": "Subtracts `prefix[r] - prefix[l]` losing both endpoints.",
+      "buggyPython": "def range_sum_queries(nums, queries):\n    p = [0]\n    for x in nums: p.append(p[-1] + x)\n    return [p[r] - p[l] for l, r in queries]",
+      "whyCaughtPlain": "Drops `nums[r]` on `[[0, 2]]` returning `p[2]` instead of `p[3]`!",
+      "whyCaughtStory": "Walked right up to fence `r` without counting the fence itself.",
+      "violatedRuleId": "ps-leading-zero"
+    },
+    {
+      "id": "ps-drop-left-num",
+      "name": "Robot B (No Leading Zero Bug)",
+      "misconceptionSummary": "Subtracts `p[r] - p[l - 1]` improperly when `l == 0` wraps around to `p[-1]`!",
+      "buggyPython": "def range_sum_queries(nums, queries):\n    p = []\n    run = 0\n    for x in nums: run += x; p.append(run)\n    return [p[r] - p[l - 1] for l, r in queries]",
+      "whyCaughtPlain": "Python negative indexing treats `p[-1]` as total array sum on `l = 0`!",
+      "whyCaughtStory": "Negative `-1` wrapped all the way to the end of the array on `l = 0`.",
+      "violatedRuleId": "ps-leading-zero"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    out = []\n    for q in queries:\n        s = 0\n        for i in range(q[0], q[1] + 1):\n            s += nums[i]\n        out.append(s)\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Iterate over each [l, r] query",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Initialize an output list and reset running sum s = 0 per query.",
+          "storyWhy": "Start a fresh calculator total for every incoming query."
+        },
+        {
+          "label": "2. Loop inclusive range [q[0]..q[1]]",
+          "startLine": 5,
+          "endLine": 8,
+          "plainWhy": "Accumulate nums[i] directly across the slice and append to out.",
+          "storyWhy": "Re-add every number from index l through r from scratch."
+        }
+      ],
+      "complexity": {
+        "time": "O(Q * N)",
+        "space": "O(Q)",
+        "plain": "Re-computes every query range from scratch, taking O(N) per query.",
+        "story": "Walks the array repeatedly for every single question."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def range_sum_queries(nums: list[int], queries: list[list[int]]) -> list[int]:\n    prefix = [0]\n    running = 0\n    for x in nums:\n        running += x\n        prefix.append(running)\n    ans: list[int] = []\n    for q in queries:\n        ans.append(prefix[q[1] + 1] - prefix[q[0]])\n    return ans",
+      "subgoals": [
+        {
+          "label": "1. Seed leading-zero prefix array",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Leading 0 ensures prefix[0] = 0 so l = 0 needs no conditional branch.",
+          "storyWhy": "Plant milepost 0 at zero so queries starting at index 0 work uniformly."
+        },
+        {
+          "label": "2. Accumulate running cumulative sums",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Store sum of nums[:i] in prefix[i] in one linear pass.",
+          "storyWhy": "Record the cumulative running total after every element."
+        },
+        {
+          "label": "3. Answer each query in O(1) subtraction",
+          "startLine": 7,
+          "endLine": 10,
+          "plainWhy": "Subtract prefix[l] from prefix[r + 1] to recover the exact inclusive sum.",
+          "storyWhy": "Subtract earlier cumulative total from r+1 to read any range instantly."
+        }
+      ],
+      "complexity": {
+        "time": "O(N + Q)",
+        "space": "O(N)",
+        "plain": "One O(N) preprocessing pass answers all Q queries in O(1) each.",
+        "story": "One upfront pass turns every future range question into instant subtraction."
+      }
+    }
+  ],
+  "followUps": [
+    "If `nums` also supports frequent point updates `update(i, val)`, why do prefix sums degrade to `O(N)` per update and how does a Fenwick Tree achieve `O(log N)`?",
+    "How do you generalize leading-zero prefix sums to answer 2D submatrix sum queries `(r1, c1, r2, c2)` in `O(1)` time?"
+  ],
+  "relatedProblemIds": [
+    "best-time-stock-window",
+    "house-robber-dp"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

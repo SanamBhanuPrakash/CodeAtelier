@@ -1,0 +1,300 @@
+{
+  "id": "trapping-rain-water-hard",
+  "title": "Trapping Rain Water",
+  "sourceRef": "CodeAtelier Mastery · Two Pointers",
+  "patternId": "two-pointers",
+  "patternTag": "Two Pointers",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "trap_rain_water",
+  "oracleMode": "exact",
+  "oneLiner": "Compute per-column water depth in O(1) space using opposing max rims.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "contentHash": "a1ee6d8ed7ea",
+  "rawStatement": "Given `n` non-negative integers representing an elevation map where width of each bar is 1, compute how much water it traps after raining.",
+  "statement": {
+    "original": "Given `n` non-negative integers representing an elevation map where width of each bar is 1, compute how much water it traps after raining.",
+    "plain": "Each column `i` traps `min(left_max, right_max) - height[i]`. Advancing the pointer with smaller running max resolves exact depth in O(1) space.",
+    "story": "Stand two water-level gauges on outer edges; whenever the left rim is lower than the right rim, the trapped depth just inside `l` depends purely on `left_max`.",
+    "breaks": "Notice why sliding `l` never needs exact knowledge of middle peaks: `right_max >= left_max` already proves right support exists!"
+  },
+  "asked": {
+    "inputShape": "`height: list[int]` elevation bars",
+    "outputShape": "`int` total trapped water units",
+    "hiddenRules": [
+      {
+        "id": "trap-lower-rim",
+        "clause": "only commit column water on the side with strictly smaller max boundary",
+        "highlightExampleTokens": [
+          "left_max < right_max",
+          "left_max - height[l]"
+        ],
+        "plainExplain": "The minimum of left/right max determines trapped ceiling whenever one rim is guaranteed smaller.",
+        "storyExplain": "Don't guess the far wall if yours isn't lower."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def trap_rain_water(height: list[int]) -> int:\n    \"\"\"Compute total trapped rainwater units across elevation bars of width 1.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def trap_rain_water(height: list[int]) -> int:\n    \"\"\"Compute total trapped rainwater units across elevation bars of width 1.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def trap_rain_water(height: list[int]) -> int:\n    \"\"\"Compute total trapped rainwater units across elevation bars of width 1.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function trap_rain_water(height) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function trap_rain_water(height: number[]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int trap_rain_water(vector<int>& height) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int trap_rain_water(int[] height) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func trap_rain_water(height []int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def trap_rain_water(height: list[int]) -> int:\n    if not height:\n        return 0\n    l, r = 0, len(height) - 1\n    left_max, right_max = height[l], height[r]\n    water = 0\n    while l < r:\n        if left_max < right_max:\n            l += 1\n            left_max = max(left_max, height[l])\n            water += left_max - height[l]\n        else:\n            r -= 1\n            right_max = max(right_max, height[r])\n            water += right_max - height[r]\n    return water\n",
+    "javascript": "function trap_rain_water(height) {\n  if (height.length === 0) return 0;\n  let l = 0, r = height.length - 1;\n  let lMax = height[l], rMax = height[r], water = 0;\n  while (l < r) {\n    if (lMax < rMax) {\n      l++;\n      lMax = Math.max(lMax, height[l]);\n      water += lMax - height[l];\n    } else {\n      r--;\n      rMax = Math.max(rMax, height[r]);\n      water += rMax - height[r];\n    }\n  }\n  return water;\n}",
+    "typescript": "function trap_rain_water(height: number[]): number {\n  if (height.length === 0) return 0;\n  let l: number = 0, r: number = height.length - 1;\n  let lMax: number = height[l], rMax: number = height[r], water: number = 0;\n  while (l < r) {\n    if (lMax < rMax) {\n      l++;\n      lMax = Math.max(lMax, height[l]);\n      water += lMax - height[l];\n    } else {\n      r--;\n      rMax = Math.max(rMax, height[r]);\n      water += rMax - height[r];\n    }\n  }\n  return water;\n}",
+    "cpp": "class Solution {\npublic:\n    int trap_rain_water(vector<int>& height) {\n        if (height.empty()) return 0;\n        int l = 0, r = height.size() - 1;\n        int lMax = height[l], rMax = height[r], water = 0;\n        while (l < r) {\n            if (lMax < rMax) {\n                l++;\n                lMax = max(lMax, height[l]);\n                water += lMax - height[l];\n            } else {\n                r--;\n                rMax = max(rMax, height[r]);\n                water += rMax - height[r];\n            }\n        }\n        return water;\n    }\n};",
+    "java": "class Solution {\n    public int trap_rain_water(int[] height) {\n        if (height.length == 0) return 0;\n        int l = 0, r = height.length - 1;\n        int lMax = height[l], rMax = height[r], water = 0;\n        while (l < r) {\n            if (lMax < rMax) {\n                l++;\n                lMax = Math.max(lMax, height[l]);\n                water += lMax - height[l];\n            } else {\n                r--;\n                rMax = Math.max(rMax, height[r]);\n                water += rMax - height[r];\n            }\n        }\n        return water;\n    }\n}",
+    "go": "func trap_rain_water(height []int) int {\n    if len(height) == 0 {\n        return 0\n    }\n    l := 0\n    r := len(height) - 1\n    lMax := height[l]\n    rMax := height[r]\n    water := 0\n    for l < r {\n        if lMax < rMax {\n            l++\n            if height[l] > lMax {\n                lMax = height[l]\n            }\n            water += lMax - height[l]\n        } else {\n            r--\n            if height[r] > rMax {\n                rMax = height[r]\n            }\n            water += rMax - height[r]\n        }\n    }\n    return water\n}"
+  },
+  "userCode": "def trap_rain_water(height: list[int]) -> int:\n    \"\"\"Compute total trapped rainwater units across elevation bars of width 1.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "tr-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            1,
+            0,
+            2,
+            1,
+            0,
+            1,
+            3,
+            2,
+            1,
+            2,
+            1
+          ]
+        }
+      ],
+      "expected": 6,
+      "label": "Classic elevation valley"
+    },
+    {
+      "id": "tr-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            2,
+            0,
+            3,
+            2,
+            5
+          ]
+        }
+      ],
+      "expected": 9,
+      "label": "Deep center basin"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "tr-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": 0,
+      "label": "Empty map"
+    },
+    {
+      "id": "tr-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Monotonic uphill"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "tr-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            0,
+            5
+          ]
+        }
+      ],
+      "expected": 5,
+      "label": "Single pit"
+    },
+    {
+      "id": "tr-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            0,
+            2,
+            0,
+            4
+          ]
+        }
+      ],
+      "expected": 7,
+      "label": "Double stepped valley"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "trap-global-ends",
+      "name": "Robot A (Ends-Only Min)",
+      "misconceptionSummary": "Uses `min(height[0], height[-1])` instead of monotonic running maxes.",
+      "buggyPython": "def trap_rain_water(height):\n    if len(height) < 3:\n        return 0\n    cap = min(height[0], height[-1])\n    return sum(max(0, cap - h) for h in height[1:-1])",
+      "whyCaughtPlain": "Fails completely when outer edges are `0` around deep inner peaks like `[0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]`.",
+      "whyCaughtStory": "Drains the valley down to sea level `0` ignoring mountains inside.",
+      "violatedRuleId": "trap-lower-rim"
+    },
+    {
+      "id": "trap-prefix-only",
+      "name": "Robot B (Ignores Right Boundary)",
+      "misconceptionSummary": "Subtracts running left max without bounding by right max.",
+      "buggyPython": "def trap_rain_water(height):\n    lm, total = 0, 0\n    for h in height:\n        lm = max(lm, h)\n        total += lm - h\n    return total",
+      "whyCaughtPlain": "Overflows off the open right downhill slope.",
+      "whyCaughtStory": "Built a dam on the left side and forgot to wall off the right edge.",
+      "violatedRuleId": "trap-lower-rim"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def trap_rain_water(height: list[int]) -> int:\n    total = 0\n    n = len(height)\n    for i in range(n):\n        lm = max(height[:i + 1])\n        rm = max(height[i:])\n        total += min(lm, rm) - height[i]\n    return total",
+      "subgoals": [
+        {
+          "label": "1. Walk every bar position i",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Compute trapped water column by column.",
+          "storyWhy": "Inspect each elevation column independently."
+        },
+        {
+          "label": "2. Scan prefix & suffix max rims",
+          "startLine": 5,
+          "endLine": 6,
+          "plainWhy": "Find highest wall on the left (`<= i`) and right (`>= i`).",
+          "storyWhy": "Look all the way left and right to find the tallest surrounding dams."
+        },
+        {
+          "label": "3. Add trapped column depth",
+          "startLine": 7,
+          "endLine": 8,
+          "plainWhy": "Water level equals `min(lm, rm)` minus the bar height itself.",
+          "storyWhy": "Measure depth below the lower dam rim and accumulate total."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "plain": "Re-scans prefix and suffix slices at every column (`O(n^2)` time).",
+        "story": "Re-measures both outer horizons from scratch at every single column."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def trap_rain_water(height: list[int]) -> int:\n    if not height:\n        return 0\n    n = len(height)\n    left_max = [0] * n\n    right_max = [0] * n\n    left_max[0] = height[0]\n    for i in range(1, n):\n        left_max[i] = max(left_max[i - 1], height[i])\n    right_max[-1] = height[-1]\n    for i in range(n - 2, -1, -1):\n        right_max[i] = max(right_max[i + 1], height[i])\n    water = 0\n    for i in range(n):\n        water += min(left_max[i], right_max[i]) - height[i]\n    return water",
+      "subgoals": [
+        {
+          "label": "1. Precompute left-max prefix rims",
+          "startLine": 2,
+          "endLine": 9,
+          "plainWhy": "Sweep left-to-right caching the tallest bar at or left of each index.",
+          "storyWhy": "Record the highest left dam wall seen up to every column."
+        },
+        {
+          "label": "2. Precompute right-max suffix rims",
+          "startLine": 10,
+          "endLine": 12,
+          "plainWhy": "Sweep right-to-left caching the tallest bar at or right of each index.",
+          "storyWhy": "Record the highest right dam wall seen from the far edge back."
+        },
+        {
+          "label": "3. Sum per-column trapped water",
+          "startLine": 13,
+          "endLine": 16,
+          "plainWhy": "Combine `min(left_max[i], right_max[i]) - height[i]` in one linear pass.",
+          "storyWhy": "Subtract bar height from the lower dam ceiling at each column."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Trades two O(n) prefix/suffix arrays to eliminate quadratic re-scans.",
+        "story": "Three quick linear sweeps replace repeated left/right horizon checks."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def trap_rain_water(height: list[int]) -> int:\n    if not height:\n        return 0\n    l, r = 0, len(height) - 1\n    left_max, right_max = height[l], height[r]\n    water = 0\n    while l < r:\n        if left_max < right_max:\n            l += 1\n            left_max = max(left_max, height[l])\n            water += left_max - height[l]\n        else:\n            r -= 1\n            right_max = max(right_max, height[r])\n            water += right_max - height[r]\n    return water",
+      "subgoals": [
+        {
+          "label": "1. Guard empty & seed rim gauges",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Initialize outer calipers and scalar running rim maxima.",
+          "storyWhy": "Stand two water-level gauges on the left and right cliffs."
+        },
+        {
+          "label": "2. Commit column when left rim is lower",
+          "startLine": 8,
+          "endLine": 11,
+          "plainWhy": "`left_max < right_max` guarantees `left_max` is the exact water ceiling at `l + 1`.",
+          "storyWhy": "When the left dam is lower, water at the next left step depends solely on `left_max`."
+        },
+        {
+          "label": "3. Commit column when right rim is <= left",
+          "startLine": 12,
+          "endLine": 16,
+          "plainWhy": "Mirror update from the right rim in O(1) space until pointers meet.",
+          "storyWhy": "Otherwise step inward from the right cliff and tally its trapped water."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "plain": "Resolves trapped water in a single two-pointer sweep without auxiliary arrays.",
+        "story": "Tracks only two running rim maxima in O(1) memory."
+      }
+    }
+  ],
+  "followUps": [
+    "How can a monotonic decreasing stack solve Trapping Rain Water horizontally (layer-by-layer) in one pass?",
+    "How does the problem generalize to a 2D elevation matrix (Trapping Rain Water II) using a min-heap boundary?"
+  ],
+  "relatedProblemIds": [
+    "container-most-water",
+    "largest-histogram-rect-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

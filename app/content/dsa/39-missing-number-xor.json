@@ -1,0 +1,268 @@
+{
+  "order": 39,
+  "id": "missing-number-xor",
+  "title": "Find Missing Sequence Number",
+  "sourceRef": "CodeAtelier Mastery · Bit Manipulation XOR",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "Bit Manipulation XOR",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "missing_number",
+  "oracleMode": "exact",
+  "oneLiner": "Cancel paired indices 0..N against values cleanly in O(1) space via XOR.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "rawStatement": "Given `n` distinct numbers taken from `[0, n]`, find the single missing number in `O(n)` time and `O(1)` extra memory.",
+  "statement": {
+    "original": "Given `n` distinct numbers taken from `[0, n]`, find the single missing number in `O(n)` time and `O(1)` extra memory.",
+    "plain": "XOR every array index `0..n-1`, plus `n`, against every element value: paired values cancel (`x ^ x = 0`), leaving only the missing value!",
+    "story": "Pair every seat label `0..n` against every ticket value using XOR parity; matched pairs zap to zero, leaving the empty seat alone.",
+    "breaks": "XOR avoids integer overflow bugs possible in Gauss sum formulas on 32-bit platforms."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]` distinct integers from `0..n` with one missing",
+    "outputShape": "`int` missing integer",
+    "hiddenRules": [
+      {
+        "id": "mn-zero-present",
+        "clause": "include `n` (equal to `len(nums)`) alongside indices `0..n-1`",
+        "highlightExampleTokens": [
+          "acc = len(nums)",
+          "acc ^= i ^ val"
+        ],
+        "plainExplain": "Indices only reach `n - 1`, so seeding `acc = len(nums)` adds `n` into the pair cancellation pool.",
+        "storyExplain": "Include the final locker `n` in your parity pass."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def missing_number(nums: list[int]) -> int:\n    \"\"\"Return the missing integer in [0..n] from n distinct items.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def missing_number(nums: list[int]) -> int:\n    \"\"\"Return the missing integer in [0..n] from n distinct items.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def missing_number(nums: list[int]) -> int:\n    \"\"\"Return the missing integer in [0..n] from n distinct items.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function missing_number(nums) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function missing_number(nums: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int missing_number(vector<int>& nums) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int missing_number(int[] nums) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func missing_number(nums []int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def missing_number(nums: list[int]) -> int:\n    acc = len(nums)\n    for i, val in enumerate(nums):\n        acc ^= i ^ val\n    return acc",
+    "javascript": "function missing_number(nums) {\n  let acc = nums.length;\n  for (let i = 0; i < nums.length; i++) acc ^= i ^ nums[i];\n  return acc;\n}",
+    "typescript": "function missing_number(nums: number[]): number {\n  let acc: number = nums.length;\n  for (let i = 0; i < nums.length; i++) acc ^= i ^ nums[i];\n  return acc;\n}",
+    "cpp": "class Solution {\npublic:\n    int missing_number(vector<int>& nums) {\n        int acc = nums.size();\n        for (int i = 0; i < nums.size(); i++) acc ^= i ^ nums[i];\n        return acc;\n    }\n};",
+    "java": "class Solution {\n    public int missing_number(int[] nums) {\n        int acc = nums.length;\n        for (int i = 0; i < nums.length; i++) acc ^= i ^ nums[i];\n        return acc;\n    }\n}",
+    "go": "func missing_number(nums []int) int {\n    acc := len(nums)\n    for i, v := range nums {\n        acc ^= i ^ v\n    }\n    return acc\n}"
+  },
+  "userCode": "def missing_number(nums: list[int]) -> int:\n    \"\"\"Return the missing integer in [0..n] from n distinct items.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "mn-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            0,
+            1
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Missing middle 2"
+    },
+    {
+      "id": "mn-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            1
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Missing boundary n=2"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "mn-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            9,
+            6,
+            4,
+            2,
+            3,
+            5,
+            7,
+            0,
+            1
+          ]
+        }
+      ],
+      "expected": 8,
+      "label": "Unordered 9 items"
+    },
+    {
+      "id": "mn-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Single item missing zero"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "mn-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Missing zero"
+    },
+    {
+      "id": "mn-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "Missing upper end 1"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "mn-miss-n",
+      "name": "Robot A (Forgets Upper Bound n)",
+      "misconceptionSummary": "Starts `acc = 0` forgetting that index `i` stops at `n - 1`.",
+      "buggyPython": "def missing_number(nums):\n    acc = 0\n    for i, v in enumerate(nums):\n        acc ^= i ^ v\n    return acc",
+      "whyCaughtPlain": "Fails whenever `0` or `n` interacts cleanly, e.g. `[0, 1]` returns `0` instead of `2`!",
+      "whyCaughtStory": "Forgot seat label `#n` completely when checking tickets.",
+      "violatedRuleId": "mn-zero-present"
+    },
+    {
+      "id": "mn-off-max",
+      "name": "Robot B (Assumes `max(nums)` Equals `n`)",
+      "misconceptionSummary": "Uses `max(nums)` instead of `len(nums)`, failing when `n` itself is the missing number!",
+      "buggyPython": "def missing_number(nums):\n    s = set(nums)\n    for i in range(max(nums) + 1):\n        if i not in s: return i\n    return 0",
+      "whyCaughtPlain": "Returns `0` instead of `2` on `[0, 1]` because `n = 2` was never checked!",
+      "whyCaughtStory": "Looked only up to the largest ticket seen so far.",
+      "violatedRuleId": "mn-zero-present"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def missing_number(nums: list[int]) -> int:\n    n = len(nums)\n    for cand in range(n + 1):\n        found = False\n        for val in nums:\n            if val == cand:\n                found = True\n                break\n        if not found:\n            return cand\n    return n",
+      "subgoals": [
+        {
+          "label": "1. Check every candidate 0..n",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Iterate every expected integer from 0 through len(nums) inclusive.",
+          "storyWhy": "Call roll for every seat ticket from #0 up to #n."
+        },
+        {
+          "label": "2. Linearly scan nums for candidate",
+          "startLine": 5,
+          "endLine": 10,
+          "plainWhy": "Return cand as soon as a linear scan fails to find it inside nums.",
+          "storyWhy": "Walk the entire array for each seat number until you find the empty seat."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Performs a linear search across nums for each candidate in 0..n.",
+        "story": "Checks the whole room again for every single ticket number."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def missing_number(nums: list[int]) -> int:\n    seen = set(nums)\n    for cand in range(len(nums) + 1):\n        if cand not in seen:\n            return cand\n    return len(nums)",
+      "subgoals": [
+        {
+          "label": "1. Index present numbers in a hash set",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Build O(1) lookup table of all numbers present in nums.",
+          "storyWhy": "Check off all collected tickets onto a fast checklist set."
+        },
+        {
+          "label": "2. Probe 0..n in O(1) per candidate",
+          "startLine": 3,
+          "endLine": 6,
+          "plainWhy": "Check membership for every value in 0..len(nums) and return the absent one.",
+          "storyWhy": "Scan seats 0..n once and return whichever number isn't checked off."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Trades O(n) hash-set memory to eliminate the quadratic inner scan.",
+        "story": "Speeds up lookup to O(n) time at the cost of a hash-set checklist."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def missing_number(nums: list[int]) -> int:\n    acc = len(nums)\n    for i, val in enumerate(nums):\n        acc ^= i ^ val\n    return acc",
+      "subgoals": [
+        {
+          "label": "1. Seed accumulator with upper bound n",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Include n in the XOR pool because array indices i only reach n - 1.",
+          "storyWhy": "Put seat #n into the parity register first before pairing 0..n-1."
+        },
+        {
+          "label": "2. Cancel paired indices & values via XOR",
+          "startLine": 3,
+          "endLine": 5,
+          "plainWhy": "Self-inverse x ^ x = 0 cancels every present value against its matching index.",
+          "storyWhy": "Zap every matching seat and ticket pair to zero, leaving only the missing seat."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "plain": "Single pass O(n) XOR cancellation using only one scalar register.",
+        "story": "Cancels every present number in O(1) space without overflow risk."
+      }
+    }
+  ],
+  "followUps": [
+    "Compare the XOR solution against the Gauss sum formula `n * (n + 1) // 2 - sum(nums)` in typed 32-bit languages like C++ or Java.",
+    "How can you find TWO missing numbers from `[0..n+1]` in `O(N)` time and `O(1)` extra space using a distinguishing XOR bit?"
+  ],
+  "relatedProblemIds": [
+    "single-unique-xor",
+    "contains-duplicate-check"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

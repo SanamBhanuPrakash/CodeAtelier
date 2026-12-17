@@ -1,0 +1,262 @@
+{
+  "order": 25,
+  "id": "largest-histogram-rect-hard",
+  "title": "Largest Histogram Rectangle",
+  "sourceRef": "CodeAtelier Mastery · Stack",
+  "patternId": "stack",
+  "patternTag": "Stack",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "largest_histogram",
+  "oracleMode": "exact",
+  "oneLiner": "Settle popped taller bars on shorter dips while inheriting earliest start leftward.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Given non-negative bar heights of width 1, return the area of the largest rectangle fitting inside the histogram.",
+  "statement": {
+    "original": "Given non-negative bar heights of width 1, return the area of the largest rectangle fitting inside the histogram.",
+    "plain": "Maintain a monotonic increasing stack of `[start_idx, height]`. When a shorter bar closes a taller bar, settle its area `(i - start_idx) * height` and inherit `start_idx` leftward.",
+    "story": "Extend every bar rightward like an elastic shelf until blocked by a shorter neighbor; when cropped, inherit the cropped shelf's earlier start coordinate!",
+    "breaks": "Storing `start` (inherited from popped taller neighbors) avoids losing left extension on valleys."
+  },
+  "asked": {
+    "inputShape": "`heights: list[int]` histogram bar heights (width 1 each)",
+    "outputShape": "`int` largest rectangular area under contiguous bars",
+    "hiddenRules": [
+      {
+        "id": "hist-inherit-left",
+        "clause": "when popping taller bars, inherit their earliest `start` index leftward for the current shorter bar",
+        "highlightExampleTokens": [
+          "start = idx",
+          "stack.append([start, h])"
+        ],
+        "plainExplain": "The shorter incoming bar extends backward over every taller bar it pops.",
+        "storyExplain": "A short plank slides cleanly under popped tall roofs all the way back to their left start."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def largest_histogram(heights: list[int]) -> int:\n    \"\"\"Return the largest rectangular area inside the histogram.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def largest_histogram(heights: list[int]) -> int:\n    \"\"\"Return the largest rectangular area inside the histogram.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def largest_histogram(heights: list[int]) -> int:\n    \"\"\"Return the largest rectangular area inside the histogram.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function largest_histogram(heights) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function largest_histogram(heights: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int largest_histogram(vector<int>& heights) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int largest_histogram(int[] heights) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func largest_histogram(heights []int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def largest_histogram(heights: list[int]) -> int:\n    stack: list[list[int]] = []\n    max_area = 0\n    for i, h in enumerate(heights):\n        start = i\n        while stack and stack[-1][1] > h:\n            pair = stack.pop()\n            idx, height = pair[0], pair[1]\n            max_area = max(max_area, height * (i - idx))\n            start = idx\n        stack.append([start, h])\n    n = len(heights)\n    for pair in stack:\n        max_area = max(max_area, pair[1] * (n - pair[0]))\n    return max_area",
+    "javascript": "function largest_histogram(heights) {\n  const stack = [];\n  let maxArea = 0;\n  for (let i = 0; i < heights.length; i++) {\n    let start = i;\n    while (stack.length && stack[stack.length - 1][1] > heights[i]) {\n      const [idx, h] = stack.pop();\n      maxArea = Math.max(maxArea, h * (i - idx));\n      start = idx;\n    }\n    stack.push([start, heights[i]]);\n  }\n  for (const [idx, h] of stack) {\n    maxArea = Math.max(maxArea, h * (heights.length - idx));\n  }\n  return maxArea;\n}",
+    "typescript": "function largest_histogram(heights: number[]): number {\n  const stack: number[][] = [];\n  let maxArea: number = 0;\n  for (let i = 0; i < heights.length; i++) {\n    let start: number = i;\n    while (stack.length && stack[stack.length - 1][1] > heights[i]) {\n      const pair = stack.pop()!;\n      maxArea = Math.max(maxArea, pair[1] * (i - pair[0]));\n      start = pair[0];\n    }\n    stack.push([start, heights[i]]);\n  }\n  for (const pair of stack) {\n    maxArea = Math.max(maxArea, pair[1] * (heights.length - pair[0]));\n  }\n  return maxArea;\n}",
+    "cpp": "class Solution {\npublic:\n    int largest_histogram(vector<int>& heights) {\n        vector<int> sIdx;\n        vector<int> sH;\n        int best = 0;\n        for (int i = 0; i < heights.size(); i++) {\n            int start = i;\n            while (!sH.empty() && sH.back() > heights[i]) {\n                int idx = sIdx.back(); sIdx.pop_back();\n                int h = sH.back(); sH.pop_back();\n                best = max(best, h * (i - idx));\n                start = idx;\n            }\n            sIdx.push_back(start);\n            sH.push_back(heights[i]);\n        }\n        int n = heights.size();\n        for (int k = 0; k < sIdx.size(); k++) {\n            best = max(best, sH[k] * (n - sIdx[k]));\n        }\n        return best;\n    }\n};",
+    "java": "class Solution {\n    public int largest_histogram(int[] heights) {\n        List<Integer> sIdx = new ArrayList<>();\n        List<Integer> sH = new ArrayList<>();\n        int best = 0;\n        for (int i = 0; i < heights.length; i++) {\n            int start = i;\n            while (!sH.isEmpty() && sH.back() > heights[i]) {\n                int idx = sIdx.pop_back();\n                int h = sH.pop_back();\n                best = Math.max(best, h * (i - idx));\n                start = idx;\n            }\n            sIdx.add(start);\n            sH.add(heights[i]);\n        }\n        int n = heights.length;\n        for (int k = 0; k < sIdx.size(); k++) {\n            best = Math.max(best, sH.get(k) * (n - sIdx.get(k)));\n        }\n        return best;\n    }\n}",
+    "go": "func largest_histogram(heights []int) int {\n    sIdx := []int{}\n    sH := []int{}\n    best := 0\n    for i, h := range heights {\n        start := i\n        for len(sH) > 0 && sH[len(sH)-1] > h {\n            idx := sIdx[len(sIdx)-1]\n            ht := sH[len(sH)-1]\n            sIdx = sIdx[:len(sIdx)-1]\n            sH = sH[:len(sH)-1]\n            area := ht * (i - idx)\n            if area > best {\n                best = area\n            }\n            start = idx\n        }\n        sIdx = append(sIdx, start)\n        sH = append(sH, h)\n    }\n    n := len(heights)\n    for k := 0; k < len(sIdx); k++ {\n        area := sH[k] * (n - sIdx[k])\n        if area > best {\n            best = area\n        }\n    }\n    return best\n}"
+  },
+  "userCode": "def largest_histogram(heights: list[int]) -> int:\n    \"\"\"Return the largest rectangular area inside the histogram.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "lh-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            1,
+            5,
+            6,
+            2,
+            3
+          ]
+        }
+      ],
+      "expected": 10,
+      "label": "5x2 rectangle"
+    },
+    {
+      "id": "lh-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            4
+          ]
+        }
+      ],
+      "expected": 4,
+      "label": "Height 4 single bar"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "lh-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            6,
+            2,
+            5,
+            4,
+            5,
+            1,
+            6
+          ]
+        }
+      ],
+      "expected": 12,
+      "label": "Left-inherited 4x3 valley"
+    },
+    {
+      "id": "lh-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Zero bar"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "lh-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": 3,
+      "label": "Full-width base floor 1x3"
+    },
+    {
+      "id": "lh-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": 6,
+      "label": "Pure rising staircase"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "hist-no-extend",
+      "name": "Robot A (Forgets Left Extension)",
+      "misconceptionSummary": "Pushes `[i, h]` instead of `[start, h]` after popping taller neighbors.",
+      "buggyPython": "def largest_histogram(heights):\n    st = []\n    best = 0\n    for i, h in enumerate(heights):\n        while st and st[-1][1] > h:\n            idx, ht = st.pop()\n            best = max(best, ht * (i - idx))\n        st.append([i, h])\n    for idx, ht in st:\n        best = max(best, ht * (len(heights) - idx))\n    return best",
+      "whyCaughtPlain": "On `[2, 1, 5, 6, 2, 3]`, fails to stretch bar `2` left over `5, 6` or `1` left over `2`.",
+      "whyCaughtStory": "Stopped short bars from stretching backward over cleared taller roofs.",
+      "violatedRuleId": "hist-inherit-left"
+    },
+    {
+      "id": "hist-skip-flush",
+      "name": "Robot B (Forgets Tail Stack Flush)",
+      "misconceptionSummary": "Returns `max_area` without draining ascending survivors remaining on the stack.",
+      "buggyPython": "def largest_histogram(heights):\n    st, best = [], 0\n    for i, h in enumerate(heights):\n        start = i\n        while st and st[-1][1] > h:\n            idx, ht = st.pop()\n            best = max(best, ht * (i - idx)); start = idx\n        st.append([start, h])\n    return best",
+      "whyCaughtPlain": "Returns `0` on purely rising `[1, 2, 3, 4]` because nothing ever pops mid-loop!",
+      "whyCaughtStory": "Left the surviving staircase unmeasured at closing time.",
+      "violatedRuleId": "hist-inherit-left"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def largest_histogram(heights: list[int]) -> int:\n    best = 0\n    n = len(heights)\n    for i, h in enumerate(heights):\n        l = i\n        while l > 0 and heights[l - 1] >= h:\n            l -= 1\n        r = i\n        while r + 1 < n and heights[r + 1] >= h:\n            r += 1\n        best = max(best, h * (r - l + 1))\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Fix each bar i as rectangle height",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Every optimal rectangle's height equals at least one full bar inside its span.",
+          "storyWhy": "Test anchoring a roof at the height of bar i."
+        },
+        {
+          "label": "2. Expand left & right until shorter bar blocks",
+          "startLine": 5,
+          "endLine": 10,
+          "plainWhy": "Stretch l leftward and r rightward across all contiguous bars >= h.",
+          "storyWhy": "Slide the left and right walls outward until a shorter neighbor blocks you."
+        },
+        {
+          "label": "3. Track best area h * width",
+          "startLine": 11,
+          "endLine": 11,
+          "plainWhy": "Compute full width (r - l + 1) times bar height h.",
+          "storyWhy": "Measure the widest shelf at height h and keep the largest."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Walks outward left and right from every bar independently without caching nearest shorter boundaries.",
+        "story": "Re-walks adjacent taller bars over and over from scratch for every bar."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def largest_histogram(heights: list[int]) -> int:\n    stack: list[list[int]] = []\n    max_area = 0\n    for i, h in enumerate(heights):\n        start = i\n        while stack and stack[-1][1] > h:\n            pair = stack.pop()\n            idx, height = pair[0], pair[1]\n            max_area = max(max_area, height * (i - idx))\n            start = idx\n        stack.append([start, h])\n    n = len(heights)\n    for pair in stack:\n        max_area = max(max_area, pair[1] * (n - pair[0]))\n    return max_area",
+      "subgoals": [
+        {
+          "label": "1. Initialize monotonic increasing stack",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Store [earliest_start_idx, height] pairs in non-decreasing height order.",
+          "storyWhy": "Keep a stack of active shelves sorted from shortest at the bottom to tallest on top."
+        },
+        {
+          "label": "2. Pop taller bars & inherit start index",
+          "startLine": 5,
+          "endLine": 11,
+          "plainWhy": "Settle every taller bar blocked at i and carry its earliest start leftward for bar h.",
+          "storyWhy": "When a dip arrives, settle taller shelves above it and slide the short shelf back over their footprint."
+        },
+        {
+          "label": "3. Flush surviving ascending bars to end",
+          "startLine": 12,
+          "endLine": 15,
+          "plainWhy": "Bars remaining on the stack extend all the way to the right boundary n.",
+          "storyWhy": "Measure remaining shelves that stayed open all the way to the right wall."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Every bar enters and leaves the stack at most once while computing exact left/right boundaries in O(1).",
+        "story": "One sweep handles every shelf's left extension and right cutoff."
+      }
+    }
+  ],
+  "followUps": [
+    "How does Largest Rectangle in Histogram directly solve Maximal Rectangle inside a 2D binary matrix of `0`s and `1`s?",
+    "How can you avoid the post-loop stack flush by appending a sentinel `0` height (or storing only indices on the stack)?"
+  ],
+  "relatedProblemIds": [
+    "daily-temperatures-stack",
+    "trapping-rain-water-hard",
+    "container-most-water"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

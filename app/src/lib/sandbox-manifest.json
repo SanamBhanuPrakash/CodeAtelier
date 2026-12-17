@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-16T10:50:29.854Z",
+  "generatedAt": "2026-12-17T07:56:53.276Z",
   "runnerSri": "sha384-tjfSSYbOxsmJKF5tzF6zMeWn1eerp8GjlcQPtLO6wr3+fQ3pJuy+hg3ZCmAssNOk",
   "runnerCsp": "default-src 'none'; script-src 'sha384-tjfSSYbOxsmJKF5tzF6zMeWn1eerp8GjlcQPtLO6wr3+fQ3pJuy+hg3ZCmAssNOk' 'wasm-unsafe-eval'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
-  "jsRunnerSri": "sha384-vQ/2dPoPQneDq3OAtymPiF3L24yInLP9GAduePyC/Wm9cH1JBy/L3cqOnA1Q8rpG",
-  "jsRunnerCsp": "default-src 'none'; script-src 'sha384-vQ/2dPoPQneDq3OAtymPiF3L24yInLP9GAduePyC/Wm9cH1JBy/L3cqOnA1Q8rpG'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
+  "jsRunnerSri": "sha384-wLXJvhJGl9mWqiTT+bwVkXsV1fmF7ZomXDOXIoK9yd/newiL3NT755kwU/EkdI0a",
+  "jsRunnerCsp": "default-src 'none'; script-src 'sha384-wLXJvhJGl9mWqiTT+bwVkXsV1fmF7ZomXDOXIoK9yd/newiL3NT755kwU/EkdI0a'; worker-src 'none'; child-src 'none'; connect-src 'none'; img-src 'none'; media-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self';",
   "assets": {
     "/pyodide/pyodide.asm.wasm": "e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329",
     "/pyodide/python_stdlib.zip": "2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28",

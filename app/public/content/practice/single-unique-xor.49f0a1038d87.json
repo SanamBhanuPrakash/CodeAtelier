@@ -1,0 +1,270 @@
+{
+  "id": "single-unique-xor",
+  "title": "Odd Parity Beacon (XOR)",
+  "sourceRef": "14-Pattern Canon (Bit Manipulation)",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "Bit Manipulation",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "single_number",
+  "oracleMode": "exact",
+  "oneLiner": "Cancel duplicate integers cleanly with O(1) bitwise XOR parity.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "contentHash": "49f0a1038d87",
+  "rawStatement": "Every element appears twice except one unique element. Find that lone value in O(N) time and O(1) space.",
+  "statement": {
+    "original": "Every element appears twice except one unique element. Find that lone value in O(N) time and O(1) space.",
+    "plain": "XOR every value into `acc ^= x`; every matching duplicate pairs cancels its bits (`x ^ x == 0`), leaving only the unique number.",
+    "story": "Twin values toggle switches back OFF; the single odd visitor leaves its binary beacon lit inside `acc`.",
+    "breaks": "Breaks if you use bitwise OR `|=` (bits never cancel) or apply `abs(x)` breaking negative sign recovery (`-7`)."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`",
+    "outputShape": "`int` unique unpaired element",
+    "hiddenRules": [
+      {
+        "id": "xor-identity",
+        "clause": "`x ^ x == 0` in single O(1) accumulator",
+        "highlightExampleTokens": [
+          "^="
+        ],
+        "plainExplain": "XOR cancellation works identically for duplicates appearing anywhere in the list.",
+        "storyExplain": "Matched pairs extinguish their own bits automatically."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def single_number(nums: list[int]) -> int:\n    \"\"\"Return the lone integer appearing once while every other value appears twice.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def single_number(nums: list[int]) -> int:\n    \"\"\"Return the lone integer appearing once while every other value appears twice.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def single_number(nums: list[int]) -> int:\n    \"\"\"Return the lone integer appearing once while every other value appears twice.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function single_number(nums) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function single_number(nums: number[]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int single_number(vector<int>& nums) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int single_number(int[] nums) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func single_number(nums []int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def single_number(nums):\n    res = 0\n    for x in nums:\n        res ^= x\n    return res\n",
+    "javascript": "function single_number(nums) {\n  let acc = 0;\n  for (const x of nums) acc ^= x;\n  return acc;\n}",
+    "typescript": "function single_number(nums: number[]): number {\n  let acc: number = 0;\n  for (const x of nums) acc ^= x;\n  return acc;\n}",
+    "cpp": "class Solution {\npublic:\n    int single_number(vector<int>& nums) {\n        int acc = 0;\n        for (int x : nums) acc ^= x;\n        return acc;\n    }\n};",
+    "java": "class Solution {\n    public int single_number(int[] nums) {\n        int acc = 0;\n        for (int x : nums) acc ^= x;\n        return acc;\n    }\n}",
+    "go": "func single_number(nums []int) int {\n    acc := 0\n    for _, x := range nums {\n        acc ^= x\n    }\n    return acc\n}"
+  },
+  "userCode": "def single_number(nums: list[int]) -> int:\n    \"\"\"Return the lone integer appearing once while every other value appears twice.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "xo-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            1,
+            2,
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": 4,
+      "label": "Standard"
+    },
+    {
+      "id": "xo-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            2,
+            1
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "Pair before unique"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "xo-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -7,
+            3,
+            3
+          ]
+        }
+      ],
+      "expected": -7,
+      "label": "Negative survivor"
+    },
+    {
+      "id": "xo-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            -3,
+            5,
+            -3,
+            5
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Zero unique among negatives"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "xo-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            99
+          ]
+        }
+      ],
+      "expected": 99,
+      "label": "Single item"
+    },
+    {
+      "id": "xo-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            10,
+            20,
+            10,
+            30,
+            20
+          ]
+        }
+      ],
+      "expected": 30,
+      "label": "Interleaved"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "or-instead-of-xor",
+      "name": "Chaff A: Uses bitwise OR `|=` instead of `^=`",
+      "misconceptionSummary": "OR latches bits on without canceling pairs.",
+      "buggyPython": "def single_number(nums):\n    acc = 0\n    for x in nums:\n        acc |= x\n    return acc\n",
+      "whyCaughtPlain": "Outputs `7` on `[4, 1, 2, 1, 2]` instead of `4`.",
+      "whyCaughtStory": "Leaves paired bit switches latched ON forever.",
+      "violatedRuleId": "xor-identity"
+    },
+    {
+      "id": "abs-sign-loss",
+      "name": "Chaff B: Wraps `abs(x)` breaking negatives",
+      "misconceptionSummary": "Destroys sign bit on negative values.",
+      "buggyPython": "def single_number(nums):\n    acc = 0\n    for x in nums:\n        acc ^= abs(x)\n    return acc\n",
+      "whyCaughtPlain": "Returns `7` instead of `-7` on `[-7, 3, 3]`.",
+      "whyCaughtStory": "Erases sign bits cleanly when negative items visit."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def single_number(nums):\n    for i, x in enumerate(nums):\n        found_pair = False\n        for j, y in enumerate(nums):\n            if i != j and x == y:\n                found_pair = True\n                break\n        if not found_pair:\n            return x\n    return 0",
+      "subgoals": [
+        {
+          "label": "1. Test each candidate value",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Check every index `i` across the full array for a matching partner.",
+          "storyWhy": "Pick each guest and search the hall for their twin."
+        },
+        {
+          "label": "2. Scan distinct indices for twin",
+          "startLine": 4,
+          "endLine": 10,
+          "plainWhy": "Skip `i == j`; return the first value with zero partners.",
+          "storyWhy": "Declare the winner as soon as one visitor has no twin."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^2)",
+        "space": "O(1)",
+        "plain": "Quadratic nested comparison finds the lone number without extra memory.",
+        "story": "Pairs every visitor against the whole room."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def single_number(nums):\n    counts = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    for x, freq in counts.items():\n        if freq == 1:\n            return x\n    return 0",
+      "subgoals": [
+        {
+          "label": "1. Count frequencies in hash map",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Record how many times each integer appears.",
+          "storyWhy": "Keep a tally sign-in sheet for each value."
+        },
+        {
+          "label": "2. Locate entry with frequency 1",
+          "startLine": 5,
+          "endLine": 8,
+          "plainWhy": "Scan the tally map to find the unique element.",
+          "storyWhy": "Find the lone visitor whose tally stayed at `1`."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "Achieves linear time by trading O(N) hash table memory.",
+        "story": "Tracks every guest on a sign-in pad for O(N) speed."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def single_number(nums):\n    res = 0\n    for x in nums:\n        res ^= x\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Seed XOR parity register",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Initialize accumulator to `0` since `0 ^ x == x`.",
+          "storyWhy": "Turn every switch OFF in the parity register."
+        },
+        {
+          "label": "2. Fold values via bitwise XOR",
+          "startLine": 3,
+          "endLine": 5,
+          "plainWhy": "Commutative and associative `x ^ x == 0` cancels every pair, leaving only the lone value.",
+          "storyWhy": "Every matching pair flips switches back OFF, leaving only the unique beacon lit."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(1)",
+        "plain": "Cancels duplicate bits in one pass using zero extra collections.",
+        "story": "Twin values cancel each other cleanly in one accumulator."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you find the lone element if every other number appears *three* times instead of twice?",
+    "If *two* distinct numbers appear once while all others appear twice, how can XOR + lowest-set-bit split them in O(1) space?"
+  ],
+  "relatedProblemIds": [
+    "missing-number-xor",
+    "contains-duplicate-check"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

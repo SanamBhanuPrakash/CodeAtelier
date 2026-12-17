@@ -1,0 +1,201 @@
+{
+  "id": "valid-palindrome-clean",
+  "title": "AlphaNumeric Palindrome Mirror",
+  "sourceRef": "CodeAtelier Mastery · Two Pointers",
+  "patternId": "two-pointers",
+  "patternTag": "Two Pointers",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "is_palindrome_clean",
+  "oracleMode": "exact",
+  "oneLiner": "Filter alphanumeric characters case-insensitively and step ends inward.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "754914440fbd",
+  "rawStatement": "After converting uppercase letters to lowercase and removing all non-alphanumeric characters, check whether `s` reads identically forward and backward.",
+  "statement": {
+    "original": "After converting uppercase letters to lowercase and removing all non-alphanumeric characters, check whether `s` reads identically forward and backward.",
+    "plain": "Filter letters & digits (`isalnum().lower()`), then converge converging Two Pointers `l` and `r` from ends inward.",
+    "story": "Strip spaces and commas away, convert capitals to lowercase, then march inward from both ends comparing mirror characters.",
+    "breaks": "Skipping alphanumeric filtering rejects punctuation-rich palindromes like `'A man, a plan, a canal: Panama'`."
+  },
+  "asked": {
+    "inputShape": "`s: str` arbitrary ASCII string",
+    "outputShape": "`bool`",
+    "hiddenRules": [
+      {
+        "id": "pal-alnum",
+        "clause": "ignore case and strip non-alphanumeric punctuation/spaces",
+        "highlightExampleTokens": [
+          ".isalnum()",
+          ".lower()"
+        ],
+        "plainExplain": "Digits `0-9` MUST stay kept alongside letters `a-z`.",
+        "storyExplain": "Skip commas and spaces, but keep numbers like `0P` (`False`!)."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def is_palindrome_clean(s: str) -> bool:\n    \"\"\"Return True if alphanumeric characters of s form a case-insensitive palindrome.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def is_palindrome_clean(s: str) -> bool:\n    \"\"\"Return True if alphanumeric characters of s form a case-insensitive palindrome.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def is_palindrome_clean(s: str) -> bool:\n    \"\"\"Return True if alphanumeric characters of s form a case-insensitive palindrome.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function is_palindrome_clean(s) {\n  // TODO: implement\n  return false;\n}",
+    "typescript": "function is_palindrome_clean(s: string): boolean {\n  // TODO: implement\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool is_palindrome_clean(string s) {\n        // TODO: implement\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean is_palindrome_clean(String s) {\n        // TODO: implement\n        return false;\n    }\n}",
+    "go": "func is_palindrome_clean(s string) bool {\n    // TODO: implement\n    return false\n}"
+  },
+  "languageSolutions": {
+    "python": "def is_palindrome_clean(s: str) -> bool:\n    cleaned = \"\".join(ch.lower() for ch in s if ch.isalnum())\n    l, r = 0, len(cleaned) - 1\n    while l < r:\n        if cleaned[l] != cleaned[r]:\n            return False\n        l += 1\n        r -= 1\n    return True",
+    "javascript": "function is_palindrome_clean(s) {\n  let clean = \"\";\n  for (const ch of s.toLowerCase()) {\n    if ((ch >= \"a\" && ch <= \"z\") || (ch >= \"0\" && ch <= \"9\")) clean += ch;\n  }\n  let l = 0, r = clean.length - 1;\n  while (l < r) {\n    if (clean[l] !== clean[r]) return false;\n    l++; r--;\n  }\n  return true;\n}",
+    "typescript": "function is_palindrome_clean(s: string): boolean {\n  let clean: string = \"\";\n  for (const ch of s.toLowerCase()) {\n    if ((ch >= \"a\" && ch <= \"z\") || (ch >= \"0\" && ch <= \"9\")) clean += ch;\n  }\n  let l: number = 0, r: number = clean.length - 1;\n  while (l < r) {\n    if (clean[l] !== clean[r]) return false;\n    l++; r--;\n  }\n  return true;\n}",
+    "cpp": "class Solution {\npublic:\n    bool is_palindrome_clean(string s) {\n        string clean = \"\";\n        for (char ch : s) {\n            auto low = Character.toLowerCase(ch);\n            if (Character.isLetterOrDigit(low)) clean += low;\n        }\n        int l = 0, r = clean.size() - 1;\n        while (l < r) {\n            if (clean[l] != clean[r]) return false;\n            l++; r--;\n        }\n        return true;\n    }\n};",
+    "java": "class Solution {\n    public boolean is_palindrome_clean(String s) {\n        String clean = \"\";\n        for (int i = 0; i < s.length(); i++) {\n            String ch = s.substring(i, i + 1);\n            if (Character.isLetterOrDigit(ch)) clean += Character.toLowerCase(ch);\n        }\n        int l = 0, r = clean.length() - 1;\n        while (l < r) {\n            if (!clean.substring(l, l + 1).equals(clean.substring(r, r + 1))) return false;\n            l++; r--;\n        }\n        return true;\n    }\n}",
+    "go": "func is_palindrome_clean(s string) bool {\n    clean := \"\"\n    for _, ch := range s {\n        low := Character.toLowerCase(ch)\n        if Character.isLetterOrDigit(low) {\n            clean += low\n        }\n    }\n    l := 0\n    r := len(clean) - 1\n    for l < r {\n        if clean[l] != clean[r] {\n            return false\n        }\n        l++\n        r--\n    }\n    return true\n}"
+  },
+  "userCode": "def is_palindrome_clean(s: str) -> bool:\n    \"\"\"Return True if alphanumeric characters of s form a case-insensitive palindrome.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "pl-1",
+      "input": [
+        "A man, a plan, a canal: Panama"
+      ],
+      "expected": true,
+      "label": "Punctuated classic"
+    },
+    {
+      "id": "pl-2",
+      "input": [
+        "race a car"
+      ],
+      "expected": false,
+      "label": "Mismatch"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "pl-h1",
+      "input": [
+        "0P"
+      ],
+      "expected": false,
+      "label": "Digits kept!"
+    },
+    {
+      "id": "pl-h2",
+      "input": [
+        "a1b2b1a"
+      ],
+      "expected": true,
+      "label": "Mixed letters and digits palindrome"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "pl-u1",
+      "input": [
+        " "
+      ],
+      "expected": true,
+      "label": "Whitespace collapses to empty true"
+    },
+    {
+      "id": "pl-u2",
+      "input": [
+        "ab_a"
+      ],
+      "expected": true,
+      "label": "Underscore punctuation ignored"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "pal-raw-check",
+      "name": "Robot A (Keeps Punctuation)",
+      "misconceptionSummary": "Compares raw `s == s[::-1]` without stripping commas/spaces/case.",
+      "buggyPython": "def is_palindrome_clean(s):\n    return s.lower() == s[::-1].lower()",
+      "whyCaughtPlain": "Fails `'A man, a plan, a canal: Panama'` due to spaces and colons.",
+      "whyCaughtStory": "Got tripped up by a single comma.",
+      "violatedRuleId": "pal-alnum"
+    },
+    {
+      "id": "pal-alpha-only",
+      "name": "Robot B (Drops Digits `0-9`)",
+      "misconceptionSummary": "Filters only `ch.isalpha()`, breaking `'0P'`!",
+      "buggyPython": "def is_palindrome_clean(s):\n    c = \"\".join(ch.lower() for ch in s if ch.isalpha())\n    return c == c[::-1]",
+      "whyCaughtPlain": "Drops `'0'` leaving `'p' == 'p'` -> returns `True` instead of `False` on `'0P'`!",
+      "whyCaughtStory": "Deleted the digit `0` and claimed `'0P'` mirrors `'P'`.",
+      "violatedRuleId": "pal-alnum"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def is_palindrome_clean(s: str) -> bool:\n    cleaned = \"\"\n    for ch in s:\n        if ch.isalnum():\n            cleaned += ch.lower()\n    rev = \"\"\n    for i in range(len(cleaned) - 1, -1, -1):\n        rev += cleaned[i]\n    return cleaned == rev",
+      "subgoals": [
+        {
+          "label": "1. Filter & lowercase alphanumeric chars",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Ignore punctuation/spaces while retaining both letters and digits 0-9.",
+          "storyWhy": "Copy only lowercase letters and digits into a clean ribbon."
+        },
+        {
+          "label": "2. Build reversed string & compare equality",
+          "startLine": 6,
+          "endLine": 9,
+          "plainWhy": "Construct a full reversed string copy rather than short-circuiting with pointers.",
+          "storyWhy": "Write the entire ribbon backward onto a second strip and check if both match."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Allocates both cleaned and reversed strings without early mismatch termination.",
+        "story": "Builds a whole reversed duplicate instead of stopping at the first mismatch."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def is_palindrome_clean(s: str) -> bool:\n    cleaned = \"\".join(ch.lower() for ch in s if ch.isalnum())\n    l, r = 0, len(cleaned) - 1\n    while l < r:\n        if cleaned[l] != cleaned[r]:\n            return False\n        l += 1\n        r -= 1\n    return True",
+      "subgoals": [
+        {
+          "label": "1. Normalize alphanumeric characters",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Keep letters and digits via ch.isalnum() normalized to lowercase.",
+          "storyWhy": "Strip spaces and punctuation while keeping letters and numbers."
+        },
+        {
+          "label": "2. Converge two pointers inward",
+          "startLine": 3,
+          "endLine": 9,
+          "plainWhy": "Step l and r toward center, returning False immediately on first mirror mismatch.",
+          "storyWhy": "March inward from both ends and stop right away if a mirror pair disagrees."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Single pass normalize + short-circuiting two-pointer check.",
+        "story": "Normalizes once and halts on the very first asymmetric letter."
+      }
+    }
+  ],
+  "followUps": [
+    "How can you validate the palindrome in `O(1)` extra memory by advancing `l` and `r` directly on `s` and skipping non-alphanumeric characters?",
+    "How does Valid Palindrome II adapt two pointers when you are allowed to delete at most one mismatched character?"
+  ],
+  "relatedProblemIds": [
+    "two-sum-sorted-pointers",
+    "container-most-water",
+    "longest-unique-window"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

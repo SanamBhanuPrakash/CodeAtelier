@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { BookOpen, Eye, FlaskConical, Lock, Maximize2, Minimize2, PlusCircle, ShieldAlert, Sparkles } from "lucide-react";
 import { GLOSSARY_ENTRIES } from "@/lib/dictionary";
 import { formatTaggedPyValue } from "@/lib/py-format";
@@ -566,6 +567,46 @@ export function StatementAndProbePane({
                     </pre>
                   </div>
                 ))}
+
+                {(problem.followUps && problem.followUps.length > 0) ||
+                (problem.relatedProblemIds && problem.relatedProblemIds.length > 0) ? (
+                  <div
+                    data-testid="followups-panel"
+                    className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-2"
+                  >
+                    {problem.followUps && problem.followUps.length > 0 ? (
+                      <div className="space-y-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                          Interview Follow-Ups
+                        </div>
+                        <ul className="list-disc pl-4 space-y-1 text-xs text-[var(--ink)]">
+                          {problem.followUps.map((fq) => (
+                            <li key={fq}>{fq}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
+
+                    {problem.relatedProblemIds && problem.relatedProblemIds.length > 0 ? (
+                      <div className="space-y-1 pt-1">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                          Next Connected Problems
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {problem.relatedProblemIds.map((relId) => (
+                            <Link
+                              key={relId}
+                              href={`/solve/${relId}`}
+                              className="rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--viz-ptr-a)] hover:border-[var(--ember)]"
+                            >
+                              {relId}
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             )}
           </div>

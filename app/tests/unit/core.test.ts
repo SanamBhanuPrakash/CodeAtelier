@@ -72,15 +72,32 @@ describe("Curated Seed Quality Invariants", () => {
     const coveredPatterns = new Set(CURATED_CATALOG_META.map((m) => m.patternId));
     expect(coveredPatterns.size).toBe(14);
 
+    const metaById = new Map(CURATED_CATALOG_META.map((m) => [m.id, m]));
     for (const prob of CURATED_SEED_PROBLEMS) {
       const check = WorkbenchProblemSchema.safeParse(prob);
       expect(check.success, `Zod check failed for ${prob.id}`).toBe(true);
+      const meta = metaById.get(prob.id)!;
+      expect(meta.hiddenTestCount, `hiddenTestCount drift on ${prob.id}`).toBe(prob.hiddenTests.length);
+      expect(meta.chaffCount, `chaffCount drift on ${prob.id}`).toBe(prob.chaffs.length);
+      expect(prob.contentHash, `missing contentHash on ${prob.id}`).toBeTruthy();
+
       if (prob.statement) {
         expect(prob.statement.breaks.length).toBeGreaterThanOrEqual(25);
       }
       if (prob.mode === "function") {
         expect(prob.chaffs.length).toBeGreaterThanOrEqual(2);
+        expect(prob.examples.length).toBeGreaterThanOrEqual(2);
+        expect(prob.hiddenTests.length).toBeGreaterThanOrEqual(2);
         expect(prob.unseenDay3Tests.length).toBeGreaterThanOrEqual(2);
+        expect(prob.followUps?.length ?? 0, `followUps missing on ${prob.id}`).toBeGreaterThanOrEqual(2);
+        expect(prob.relatedProblemIds?.length ?? 0, `relatedProblemIds missing on ${prob.id}`).toBeGreaterThanOrEqual(2);
+        expect(prob.solutions.some((s) => s.level === "brute"), `brute tier missing on ${prob.id}`).toBe(true);
+        expect(prob.solutions.some((s) => s.level === "best"), `best tier missing on ${prob.id}`).toBe(true);
+        const bestSol = prob.solutions.find((s) => s.level === "best")!;
+        expect(prob.starterCode).not.toBe(bestSol.cleanCode);
+        for (const sol of prob.solutions) {
+          expect(sol.subgoals.length, `subgoals missing on ${prob.id}/${sol.level}`).toBeGreaterThanOrEqual(2);
+        }
       }
     }
   });

@@ -1,0 +1,327 @@
+{
+  "id": "median-two-sorted-hard",
+  "title": "Median of Two Sorted Arrays",
+  "sourceRef": "CodeAtelier Mastery · Binary Search",
+  "patternId": "binary-search",
+  "patternTag": "Binary Search",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "find_median_sorted",
+  "oracleMode": "float_close",
+  "oneLiner": "Partition smaller array in O(log min(m, n)) so left boundaries sit below right.",
+  "timeTarget": "O(log min(m, n))",
+  "spaceTarget": "O(1)",
+  "contentHash": "4e3de081b53f",
+  "rawStatement": "Given two sorted arrays `a` and `b`, return the median in `O(log(min(m, n)))` logarithmic time without merging.",
+  "statement": {
+    "original": "Given two sorted arrays `a` and `b`, return the median in `O(log(min(m, n)))` logarithmic time without merging.",
+    "plain": "Binary-search partition index `i` in the smaller array (`j = half - i`) until `a_left <= b_right` and `b_left <= a_right`.",
+    "story": "Slice the smaller deck at `i` so left halves hold `half` cards total; adjust the cut `O(log m)` times until every left card is smaller than every right card!",
+    "breaks": "Ensure `len(a) <= len(b)` first so derived index `j = half - i` stays safely inside `0..len(b)`."
+  },
+  "asked": {
+    "inputShape": "`a: list[int]`, `b: list[int]` sorted arrays",
+    "outputShape": "`float` exact median",
+    "hiddenRules": [
+      {
+        "id": "med-cross-check",
+        "clause": "partition smaller array `a` so `a_left <= b_right` and `b_left <= a_right`",
+        "highlightExampleTokens": [
+          "len(a) > len(b)",
+          "a_left <= b_right"
+        ],
+        "plainExplain": "Cross-comparing boundaries checks partition order without materializing a combined array.",
+        "storyExplain": "Both left piles must sit cleanly below both right piles before computing the center average."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    \"\"\"Return the exact median of two sorted integer arrays.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    \"\"\"Return the exact median of two sorted integer arrays.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    \"\"\"Return the exact median of two sorted integer arrays.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function find_median_sorted(a, b) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function find_median_sorted(a: number[], b: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    double find_median_sorted(vector<int>& a, vector<int>& b) {\n        // TODO: implement\n        return 0.0;\n    }\n};",
+    "java": "class Solution {\n    public double find_median_sorted(int[] a, int[] b) {\n        // TODO: implement\n        return 0.0;\n    }\n}",
+    "go": "func find_median_sorted(a, b []int) float64 {\n    // TODO: implement\n    return 0.0\n}"
+  },
+  "languageSolutions": {
+    "python": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    if len(a) > len(b):\n        a, b = b, a\n    m, n = len(a), len(b)\n    half = (m + n + 1) // 2\n    lo, hi = 0, m\n    while lo <= hi:\n        i = (lo + hi) // 2\n        j = half - i\n        a_left = a[i - 1] if i > 0 else -1000000000\n        a_right = a[i] if i < m else 1000000000\n        b_left = b[j - 1] if j > 0 else -1000000000\n        b_right = b[j] if j < n else 1000000000\n        if a_left <= b_right and b_left <= a_right:\n            if (m + n) % 2 == 1:\n                return float(max(a_left, b_left))\n            return (max(a_left, b_left) + min(a_right, b_right)) / 2.0\n        elif a_left > b_right:\n            hi = i - 1\n        else:\n            lo = i + 1\n    return 0.0",
+    "javascript": "function find_median_sorted(a, b) {\n  if (a.length > b.length) [a, b] = [b, a];\n  const m = a.length, n = b.length;\n  const half = (m + n + 1) >> 1;\n  let lo = 0, hi = m;\n  while (lo <= hi) {\n    const i = (lo + hi) >> 1;\n    const j = half - i;\n    const al = i > 0 ? a[i - 1] : -1e9;\n    const ar = i < m ? a[i] : 1e9;\n    const bl = j > 0 ? b[j - 1] : -1e9;\n    const br = j < n ? b[j] : 1e9;\n    if (al <= br && bl <= ar) {\n      if ((m + n) % 2 === 1) return Math.max(al, bl);\n      return (Math.max(al, bl) + Math.min(ar, br)) / 2;\n    } else if (al > br) hi = i - 1;\n    else lo = i + 1;\n  }\n  return 0;\n}",
+    "typescript": "function find_median_sorted(a: number[], b: number[]): number {\n  if (a.length > b.length) [a, b] = [b, a];\n  const m: number = a.length, n: number = b.length;\n  const half: number = (m + n + 1) >> 1;\n  let lo: number = 0, hi: number = m;\n  while (lo <= hi) {\n    const i: number = (lo + hi) >> 1;\n    const j: number = half - i;\n    const al: number = i > 0 ? a[i - 1] : -1e9;\n    const ar: number = i < m ? a[i] : 1e9;\n    const bl: number = j > 0 ? b[j - 1] : -1e9;\n    const br: number = j < n ? b[j] : 1e9;\n    if (al <= br && bl <= ar) {\n      if ((m + n) % 2 === 1) return Math.max(al, bl);\n      return (Math.max(al, bl) + Math.min(ar, br)) / 2;\n    } else if (al > br) hi = i - 1;\n    else lo = i + 1;\n  }\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    double find_median_sorted(vector<int>& a, vector<int>& b) {\n        if (a.size() > b.size()) return find_median_sorted(b, a);\n        int m = a.size(), n = b.size();\n        int half = (m + n + 1) >> 1;\n        int lo = 0, hi = m;\n        while (lo <= hi) {\n            int i = (lo + hi) >> 1;\n            int j = half - i;\n            int al = i > 0 ? a[i - 1] : -1000000000;\n            int ar = i < m ? a[i] : 1000000000;\n            int bl = j > 0 ? b[j - 1] : -1000000000;\n            int br = j < n ? b[j] : 1000000000;\n            if (al <= br && bl <= ar) {\n                if ((m + n) % 2 == 1) return max(al, bl);\n                return (max(al, bl) + min(ar, br)) / 2.0;\n            } else if (al > br) hi = i - 1;\n            else lo = i + 1;\n        }\n        return 0.0;\n    }\n};",
+    "java": "class Solution {\n    public double find_median_sorted(int[] a, int[] b) {\n        if (a.length > b.length) return find_median_sorted(b, a);\n        int m = a.length, n = b.length;\n        int half = (m + n + 1) >> 1;\n        int lo = 0, hi = m;\n        while (lo <= hi) {\n            int i = (lo + hi) >> 1;\n            int j = half - i;\n            int al = i > 0 ? a[i - 1] : -1000000000;\n            int ar = i < m ? a[i] : 1000000000;\n            int bl = j > 0 ? b[j - 1] : -1000000000;\n            int br = j < n ? b[j] : 1000000000;\n            if (al <= br && bl <= ar) {\n                if ((m + n) % 2 == 1) return Math.max(al, bl);\n                return (Math.max(al, bl) + Math.min(ar, br)) / 2.0;\n            } else if (al > br) hi = i - 1;\n            else lo = i + 1;\n        }\n        return 0.0;\n    }\n}",
+    "go": "func find_median_sorted(a, b []int) float64 {\n    if len(a) > len(b) {\n        return find_median_sorted(b, a)\n    }\n    m := len(a)\n    n := len(b)\n    half := (m + n + 1) >> 1\n    lo := 0\n    hi := m\n    for lo <= hi {\n        i := (lo + hi) >> 1\n        j := half - i\n        al := -1000000000\n        if i > 0 { al = a[i-1] }\n        ar := 1000000000\n        if i < m { ar = a[i] }\n        bl := -1000000000\n        if j > 0 { bl = b[j-1] }\n        br := 1000000000\n        if j < n { br = b[j] }\n        if al <= br && bl <= ar {\n            lmax := al\n            if bl > lmax { lmax = bl }\n            if (m+n)%2 == 1 {\n                return lmax\n            }\n            rmin := ar\n            if br < rmin { rmin = br }\n            return (lmax + rmin) / 2.0\n        } else if al > br {\n            hi = i - 1\n        } else {\n            lo = i + 1\n        }\n    }\n    return 0.0\n}"
+  },
+  "userCode": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    \"\"\"Return the exact median of two sorted integer arrays.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "md-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            3
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            2
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Odd combined total"
+    },
+    {
+      "id": "md-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": 2.5,
+      "label": "Even fractional median"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "md-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            1
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "One empty array"
+    },
+    {
+      "id": "md-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            0
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            0
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "All zeroes"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "md-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            6,
+            7,
+            8,
+            9,
+            10,
+            11
+          ]
+        }
+      ],
+      "expected": 6,
+      "label": "Disjoint ranges"
+    },
+    {
+      "id": "md-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            100
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Skewed outlier safety"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "med-int-div",
+      "name": "Robot A (Integer Truncation Bug)",
+      "misconceptionSummary": "Uses `// 2` integer floor instead of `/ 2.0` on even-length totals.",
+      "buggyPython": "def find_median_sorted(a, b):\n    merged = sorted(a + b)\n    n = len(merged)\n    if n % 2 == 1:\n        return merged[n // 2]\n    return (merged[n // 2 - 1] + merged[n // 2]) // 2",
+      "whyCaughtPlain": "Returns `2` instead of `2.5` on `[1, 2], [3, 4]`!",
+      "whyCaughtStory": "Chops off `.5` halves between adjacent center values.",
+      "violatedRuleId": "med-cross-check"
+    },
+    {
+      "id": "med-mean-average",
+      "name": "Robot B (Arithmetic Mean Bug)",
+      "misconceptionSummary": "Computes arithmetic mean instead of order-statistic median.",
+      "buggyPython": "def find_median_sorted(a, b):\n    m = a + b\n    return sum(m) / len(m) if m else 0.0",
+      "whyCaughtPlain": "Skewed outliers ruin mean (`[1, 2], [100]` mean `34.3` vs true median `2.0`).",
+      "whyCaughtStory": "Averaged card values instead of picking the middle card.",
+      "violatedRuleId": "med-cross-check"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    merged = sorted(a + b)\n    n = len(merged)\n    mid = n // 2\n    if n % 2 == 1:\n        return float(merged[mid])\n    return (merged[mid - 1] + merged[mid]) / 2.0",
+      "subgoals": [
+        {
+          "label": "1. Concatenate & re-sort both lists",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Combine both inputs into a new array and sort from scratch, ignoring existing sort order.",
+          "storyWhy": "Dump both sorted decks onto the table and re-sort the combined pile."
+        },
+        {
+          "label": "2. Read single middle or even average",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "Return merged[mid] for odd total length, or floating-point average of the center pair.",
+          "storyWhy": "Pick the center card or average the two middle cards."
+        }
+      ],
+      "complexity": {
+        "time": "O((m+n) log(m+n))",
+        "space": "O(m+n)",
+        "plain": "Materializes and sorts the full union instead of exploiting pre-sorted order.",
+        "story": "Re-sorts already sorted cards and allocates a full copy."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    m, n = len(a), len(b)\n    total = m + n\n    i, j = 0, 0\n    prev, cur = 0, 0\n    for _ in range(total // 2 + 1):\n        prev = cur\n        if i < m and (j >= n or a[i] <= b[j]):\n            cur = a[i]\n            i += 1\n        else:\n            cur = b[j]\n            j += 1\n    if total % 2 == 1:\n        return float(cur)\n    return (prev + cur) / 2.0",
+      "subgoals": [
+        {
+          "label": "1. Track dual cursors & last two values",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Keep only prev and cur so we never allocate a merged list of size m + n.",
+          "storyWhy": "Hold two pointers at the deck fronts and remember only the last two drawn cards."
+        },
+        {
+          "label": "2. Advance smaller front up to median step",
+          "startLine": 6,
+          "endLine": 13,
+          "plainWhy": "Pull total // 2 + 1 smallest elements in sorted order using two-pointer comparison.",
+          "storyWhy": "Pull the smaller front card repeatedly until reaching the middle position."
+        },
+        {
+          "label": "3. Return odd or averaged even median",
+          "startLine": 14,
+          "endLine": 16,
+          "plainWhy": "Use float division / 2.0 on even totals so fractional .5 medians are preserved.",
+          "storyWhy": "Return cur for odd lengths, or average prev and cur for even decks."
+        }
+      ],
+      "complexity": {
+        "time": "O(m + n)",
+        "space": "O(1)",
+        "plain": "Linear two-pointer merge scan reaches the middle in O(1) extra memory without sorting.",
+        "story": "Avoids sorting and copying, though it still steps linearly to the midpoint."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def find_median_sorted(a: list[int], b: list[int]) -> float:\n    if len(a) > len(b):\n        a, b = b, a\n    m, n = len(a), len(b)\n    half = (m + n + 1) // 2\n    lo, hi = 0, m\n    while lo <= hi:\n        i = (lo + hi) // 2\n        j = half - i\n        a_left = a[i - 1] if i > 0 else -1000000000\n        a_right = a[i] if i < m else 1000000000\n        b_left = b[j - 1] if j > 0 else -1000000000\n        b_right = b[j] if j < n else 1000000000\n        if a_left <= b_right and b_left <= a_right:\n            if (m + n) % 2 == 1:\n                return float(max(a_left, b_left))\n            return (max(a_left, b_left) + min(a_right, b_right)) / 2.0\n        elif a_left > b_right:\n            hi = i - 1\n        else:\n            lo = i + 1\n    return 0.0",
+      "subgoals": [
+        {
+          "label": "1. Ensure shorter array & set half target",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Binary search the shorter array a so derived cut j = half - i stays safely in [0, n].",
+          "storyWhy": "Always cut the smaller deck so the complementary cut in the bigger deck stays in bounds."
+        },
+        {
+          "label": "2. Probe cut i, j & sentinel edge neighbors",
+          "startLine": 8,
+          "endLine": 13,
+          "plainWhy": "Use +/-1e9 sentinels when a partition reaches array index 0 or end.",
+          "storyWhy": "Read the four boundary cards bordering the left and right halves."
+        },
+        {
+          "label": "3. Return median on valid cross-order",
+          "startLine": 14,
+          "endLine": 17,
+          "plainWhy": "When a_left <= b_right and b_left <= a_right, left partition strictly precedes right.",
+          "storyWhy": "Once every left card is <= every right card, compute the median right from the borders."
+        },
+        {
+          "label": "4. Adjust binary partition bounds",
+          "startLine": 18,
+          "endLine": 21,
+          "plainWhy": "Move i left if a_left > b_right, else move i right.",
+          "storyWhy": "Shift the cut left if a_left is too large, or right to pull more elements from a."
+        }
+      ],
+      "complexity": {
+        "time": "O(log(min(m, n)))",
+        "space": "O(1)",
+        "plain": "Halves the smaller array's cut range every step until cross-partition boundaries align.",
+        "story": "Finds the exact split in logarithmic cuts without walking elements one by one."
+      }
+    }
+  ],
+  "followUps": [
+    "How does this binary-search partition generalize to finding the k-th smallest element across two sorted arrays in `O(log min(m, n))`?",
+    "What happens if your sentinel values `-1e9`/`1e9` are smaller than real 64-bit inputs (e.g., `-10^12`), and how do language `-inf`/`+inf` sentinels prevent bugs?"
+  ],
+  "relatedProblemIds": [
+    "koko-eating-bananas",
+    "merge-sorted-chains",
+    "binary-search-boundary"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

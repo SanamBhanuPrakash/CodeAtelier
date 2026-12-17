@@ -1,0 +1,351 @@
+{
+  "order": 43,
+  "id": "combination-sum-backtrack",
+  "title": "Combination Sum Unlimited Reuse",
+  "sourceRef": "CodeAtelier Mastery · Backtracking",
+  "patternId": "backtracking",
+  "patternTag": "Backtracking",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "comb_sum",
+  "oracleMode": "unordered_nested",
+  "oneLiner": "Recurse from current index `i` (non-decreasing order) for repeatable candidate combos.",
+  "timeTarget": "O(N^(T/M))",
+  "spaceTarget": "O(T/M)",
+  "rawStatement": "Return all unique combinations of `candidates` summing to `target`. The same number may be chosen unlimited times.",
+  "statement": {
+    "original": "Return all unique combinations of `candidates` summing to `target`. The same number may be chosen unlimited times.",
+    "plain": "Pass start index `i` (NOT `0` and NOT `i + 1`) down DFS so coins can repeat freely without permuting earlier items into duplicates.",
+    "story": "Allow reusing the current denomination (`dfs(i)`), never look backward (`0..i-1`) to avoid repeating the same combo in scrambled order!",
+    "breaks": "Recursing at `0` produces `[2,3]` AND `[3,2]` permutations; recursing at `i+1` forbids reuse (`[2,2,3]`)."
+  },
+  "asked": {
+    "inputShape": "`candidates: list[int]` positive distinct ints, `target: int`",
+    "outputShape": "`list[list[int]]` unique combinations summing to target",
+    "hiddenRules": [
+      {
+        "id": "cs-reuse-nondec",
+        "clause": "recurse with `i` (not `0` nor `i+1`) and clone `list(path)` on goal hit",
+        "highlightExampleTokens": [
+          "dfs(i, total + candidates[i])",
+          "list(path)"
+        ],
+        "plainExplain": "`dfs(i)` allows unbounded repeats while strictly preventing unordered duplicate permutations.",
+        "storyExplain": "Stay at index `i` for another scoop, never walk backward in the line."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    \"\"\"Return all unique combinations of candidates summing to target.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    \"\"\"Return all unique combinations of candidates summing to target.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    \"\"\"Return all unique combinations of candidates summing to target.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function comb_sum(candidates, target) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function comb_sum(candidates: number[], target: number): number[][] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> comb_sum(vector<int>& candidates, int target) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> comb_sum(int[] candidates, int target) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func comb_sum(candidates []int, target int) [][]int {\n    // TODO: implement\n    return [][]int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    res: list[list[int]] = []\n    path: list[int] = []\n    def dfs(start: int, total: int) -> None:\n        if total == target:\n            res.append(list(path))\n            return\n        if total > target:\n            return\n        for i in range(start, len(candidates)):\n            path.append(candidates[i])\n            dfs(i, total + candidates[i])\n            path.pop()\n    dfs(0, 0)\n    return res",
+    "javascript": "function comb_sum(candidates, target) {\n  const res = [], path = [];\n  function dfs(start, total) {\n    if (total === target) { res.push([...path]); return; }\n    if (total > target) return;\n    for (let i = start; i < candidates.length; i++) {\n      path.push(candidates[i]);\n      dfs(i, total + candidates[i]);\n      path.pop();\n    }\n  }\n  dfs(0, 0);\n  return res;\n}",
+    "typescript": "function comb_sum(candidates: number[], target: number): number[][] {\n  const res: number[][] = [], path: number[] = [];\n  function dfs(start: number, total: number): void {\n    if (total === target) { res.push([...path]); return; }\n    if (total > target) return;\n    for (let i = start; i < candidates.length; i++) {\n      path.push(candidates[i]);\n      dfs(i, total + candidates[i]);\n      path.pop();\n    }\n  }\n  dfs(0, 0);\n  return res;\n}",
+    "cpp": "class Solution {\npublic:\n    void dfsComb(vector<int>& cand, int target, int start, int total, vector<int>& path, vector<vector<int>>& res) {\n        if (total == target) { res.push_back(path.slice()); return; }\n        if (total > target) return;\n        for (int i = start; i < cand.size(); i++) {\n            path.push_back(cand[i]);\n            dfsComb(cand, target, i, total + cand[i], path, res);\n            path.pop_back();\n        }\n    }\n    vector<vector<int>> comb_sum(vector<int>& candidates, int target) {\n        vector<vector<int>> res;\n        vector<int> path;\n        dfsComb(candidates, target, 0, 0, path, res);\n        return res;\n    }\n};",
+    "java": "class Solution {\n    public void dfsComb(int[] cand, int target, int start, int total, List<Integer> path, List<List<Integer>> res) {\n        if (total == target) { res.add(new ArrayList<>(path)); return; }\n        if (total > target) return;\n        for (int i = start; i < cand.length; i++) {\n            path.add(cand[i]);\n            dfsComb(cand, target, i, total + cand[i], path, res);\n            path.pop();\n        }\n    }\n    public List<List<Integer>> comb_sum(int[] candidates, int target) {\n        List<List<Integer>> res = new ArrayList<>();\n        List<Integer> path = new ArrayList<>();\n        dfsComb(candidates, target, 0, 0, path, res);\n        return res;\n    }\n}",
+    "go": "func dfsComb(cand []int, target, start, total int, path []int, res [][]int) [][]int {\n    if total == target {\n        return append(res, append([]int{}, path...))\n    }\n    if total > target {\n        return res\n    }\n    for i := start; i < len(cand); i++ {\n        res = dfsComb(cand, target, i, total+cand[i], append(path, cand[i]), res)\n    }\n    return res\n}\nfunc comb_sum(candidates []int, target int) [][]int {\n    return dfsComb(candidates, target, 0, 0, []int{}, [][]int{})\n}"
+  },
+  "userCode": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    \"\"\"Return all unique combinations of candidates summing to target.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "cb-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3,
+            6,
+            7
+          ]
+        },
+        7
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              7
+            ]
+          }
+        ]
+      },
+      "label": "Repeatable coin sum"
+    },
+    {
+      "id": "cb-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4,
+            7
+          ]
+        },
+        7
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              4
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              7
+            ]
+          }
+        ]
+      },
+      "label": "Single and two-element hits"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "cb-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2
+          ]
+        },
+        1
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Target too small"
+    },
+    {
+      "id": "cb-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            4,
+            6
+          ]
+        },
+        5
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Odd target unreachable from even candidates"
+    },
+    {
+      "id": "cb-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1
+          ]
+        },
+        2
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "label": "Unlimited reuse of single candidate"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "cb-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3,
+            5
+          ]
+        },
+        8
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              2,
+              2,
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              3,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              5
+            ]
+          }
+        ]
+      },
+      "label": "Multiple repeats"
+    },
+    {
+      "id": "cb-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            5
+          ]
+        },
+        3
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              3
+            ]
+          }
+        ]
+      },
+      "label": "Exact single coin match"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "cs-no-reuse",
+      "name": "Robot A (Forbids Unlimited Reuse)",
+      "misconceptionSummary": "Passes `i + 1` instead of `i` down recursion.",
+      "buggyPython": "def comb_sum(candidates, target):\n    res, path = [], []\n    def dfs(s, tot):\n        if tot == target: res.append(list(path)); return\n        if tot > target: return\n        for i in range(s, len(candidates)):\n            path.append(candidates[i]); dfs(i + 1, tot + candidates[i]); path.pop()\n    dfs(0, 0)\n    return res",
+      "whyCaughtPlain": "Misses `[2, 2, 3]` on `[2, 3, 6, 7], target = 7`.",
+      "whyCaughtStory": "Threw away the `[2]` denomination after picking just one `2`.",
+      "violatedRuleId": "cs-reuse-nondec"
+    },
+    {
+      "id": "cs-permutation-dup",
+      "name": "Robot B (Recurses From 0 Generating Duplicate Permutations)",
+      "misconceptionSummary": "Loops `for i in range(len(candidates))` on every depth generating `[2, 3]` AND `[3, 2]`.",
+      "buggyPython": "def comb_sum(candidates, target):\n    res, path = [], []\n    def dfs(tot):\n        if tot == target: res.append(list(path)); return\n        if tot > target: return\n        for c in candidates:\n            path.append(c); dfs(tot + c); path.pop()\n    dfs(0)\n    return res",
+      "whyCaughtPlain": "Outputs `[2, 2, 3], [2, 3, 2], [3, 2, 2]` redundant orderings instead of unique combinations.",
+      "whyCaughtStory": "Scrambled the exact same coins into duplicate orderings.",
+      "violatedRuleId": "cs-reuse-nondec"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    seen: set[tuple[int, ...]] = set()\n    res: list[list[int]] = []\n    path: list[int] = []\n    def dfs(total: int) -> None:\n        if total == target:\n            key = tuple(sorted(path))\n            if key not in seen:\n                seen.add(key)\n                res.append(list(key))\n            return\n        if total > target:\n            return\n        for c in candidates:\n            path.append(c)\n            dfs(total + c)\n            path.pop()\n    dfs(0)\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Deduplicate sorted tuples on target hit",
+          "startLine": 2,
+          "endLine": 11,
+          "plainWhy": "Because recursion checks all orderings, normalize and filter duplicates via seen set.",
+          "storyWhy": "Sort any valid combo and check a seen-set so `[2,3]` and `[3,2]` aren't emitted twice."
+        },
+        {
+          "label": "2. Explore every candidate at every depth",
+          "startLine": 12,
+          "endLine": 19,
+          "plainWhy": "Branch over all candidates (including earlier indices), causing duplicate permutations.",
+          "storyWhy": "Allow stepping backward to earlier coins, generating scrambled duplicates we must filter."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^(T/M) * (T/M) log(T/M))",
+        "space": "O(unique * T/M)",
+        "plain": "Permutes identical multisets in every order before filtering duplicates with a set.",
+        "story": "Generates redundant scrambled orders and relies on a hash set to clean them up."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def comb_sum(candidates: list[int], target: int) -> list[list[int]]:\n    res: list[list[int]] = []\n    path: list[int] = []\n    def dfs(start: int, total: int) -> None:\n        if total == target:\n            res.append(list(path))\n            return\n        if total > target:\n            return\n        for i in range(start, len(candidates)):\n            path.append(candidates[i])\n            dfs(i, total + candidates[i])\n            path.pop()\n    dfs(0, 0)\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Snapshot cloned path on target hit",
+          "startLine": 2,
+          "endLine": 9,
+          "plainWhy": "Copy path via list(path) when total == target; prune immediately once total > target.",
+          "storyWhy": "Save a snapshot copy when coins hit target; stop immediately if you overshoot."
+        },
+        {
+          "label": "2. Recurse from start = i allowing reuse",
+          "startLine": 10,
+          "endLine": 15,
+          "plainWhy": "Passing i prevents looking backward (no duplicate permutations) while permitting unlimited reuse.",
+          "storyWhy": "Stay on index i for repeats, never walk backward to earlier coins, and pop cleanly."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^(T/M))",
+        "space": "O(T/M)",
+        "plain": "Non-decreasing index ordering generates each unique combination exactly once with zero dedup set.",
+        "story": "Produces every valid combination once in canonical index order."
+      }
+    }
+  ],
+  "followUps": [
+    "In Combination Sum II (where `candidates` may contain duplicates and each item can be used at most once), how do sorting + `if i > start and candidates[i] == candidates[i-1]: continue` avoid duplicate combinations?",
+    "If we only needed the count of combinations rather than the combinations themselves, how does 1D DP solve it in `O(N * target)`?"
+  ],
+  "relatedProblemIds": [
+    "subset-combinations-dfs",
+    "coin-change-min-dp",
+    "n-queens-count-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

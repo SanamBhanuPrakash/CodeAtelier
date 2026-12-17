@@ -153,15 +153,33 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await errorLock.getByRole("button", { name: /Apply Fix/i }).first().click();
     await expect(errorLock).toBeHidden({ timeout: 15_000 });
 
-    // Switch through JavaScript, TypeScript, C++20, Java 21, and Go 1.23 and verify zero-eval execution & passing tests
+    // Verify unsolved starterStub fails tests cleanly before unlocking Solution Gate
+    await page.getByRole("button", { name: "Workspace options" }).click();
+    await page.getByRole("button", { name: "Reset starter code" }).click();
+    await page.getByTestId("run-tests-btn").click();
+    await expect(page.getByTestId("test-results")).toContainText(/0 \/ \d+ passed/i, { timeout: 15_000 });
+
+    // Unlock Deliberate Solution Gate -> verify Interview Follow-Ups -> verify optimal Python passes
+    await page.getByRole("tab", { name: "Solution" }).click();
+    await page.getByRole("button", { name: /Reveal Reference Solution/i }).click();
+    await page.getByRole("button", { name: /Yes, unlock Reference Solution/i }).click();
+    await expect(page.getByTestId("followups-panel")).toBeVisible();
+    await page.getByRole("button", { name: "Load into Editor" }).last().click();
+    await page.getByTestId("run-tests-btn").click();
+    await expect(page.getByTestId("debrief-panel")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("tab", { name: "tests" }).click();
+    await expect(page.getByTestId("test-results")).toContainText("6 / 6 passed");
+
+    // Switch through JavaScript, TypeScript, C++20, Java 21, and Go 1.23 -> verify stub fails then Load Reference Solution passes 6 / 6
     const langSelect = page.getByTestId("language-selector");
     for (const lang of ["javascript", "typescript", "cpp", "java", "go"] as const) {
       await langSelect.selectOption(lang);
       await expect(page.getByText(/Step \d+\/\d+/).first()).toBeVisible({ timeout: 15_000 });
+      await page.getByRole("button", { name: "Load into Editor" }).last().click();
       await page.getByTestId("run-tests-btn").click();
       await expect(page.getByTestId("debrief-panel")).toBeVisible({ timeout: 15_000 });
       await page.getByRole("tab", { name: "tests" }).click();
-      await expect(page.getByTestId("test-results")).toContainText("passed");
+      await expect(page.getByTestId("test-results")).toContainText("6 / 6 passed");
     }
 
     // Switch back to Python and reset starter code
@@ -229,8 +247,10 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     });
     await expect(page.getByText(/WebGL Context Interrupted/i)).toBeHidden({ timeout: 10_000 });
 
-    // Switch cleanly back to 2D Flow and run standard tests inside Pyodide
+    // Switch cleanly back to 2D Flow, load Python optimal solution, and run standard tests inside Pyodide
     await page.getByRole("button", { name: "2D Flow" }).click();
+    await page.getByRole("tab", { name: "Solution" }).click();
+    await page.getByRole("button", { name: "Load into Editor" }).last().click();
     await page.getByTestId("run-tests-btn").click();
     // Passing all tests auto-promotes Debrief mastery tab; switching to `tests` reveals `test-results`
     await expect(page.getByTestId("debrief-panel")).toBeVisible({ timeout: 20_000 });
@@ -320,6 +340,10 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await page.goto("/solve/trapping-rain-water-hard?engine=verlet_physics", { waitUntil: "domcontentloaded" });
     await expect(page.locator("[data-engine='verlet_physics']")).toBeVisible({ timeout: 20_000 });
     await page.getByTestId("language-selector").selectOption("javascript");
+    await page.getByRole("tab", { name: "Solution" }).click();
+    await page.getByRole("button", { name: /Reveal Reference Solution/i }).click();
+    await page.getByRole("button", { name: /Yes, unlock Reference Solution/i }).click();
+    await page.getByRole("button", { name: "Load into Editor" }).last().click();
     await page.getByTestId("run-tests-btn").click();
     await expect(page.getByTestId("debrief-panel")).toBeVisible({ timeout: 15_000 });
 
@@ -331,6 +355,7 @@ test.describe("CodeAtelier Multi-Route SaaS & 10-Engine Verification", () => {
     await mobileTabs.getByRole("tab", { name: "Stage" }).click();
     await expect(page.locator("[data-engine='verlet_physics']")).toBeVisible();
     await mobileTabs.getByRole("tab", { name: "Problem" }).click();
+    await page.getByRole("tab", { name: "Decode" }).click();
     await expect(page.getByRole("heading", { name: "Trapping Rain Water" }).first()).toBeVisible();
 
     expect(pageErrors).toEqual([]);

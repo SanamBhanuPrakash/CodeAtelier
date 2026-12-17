@@ -1,0 +1,361 @@
+{
+  "order": 42,
+  "id": "trie-autocomplete-prefix",
+  "title": "Prefix Autocomplete Match List",
+  "sourceRef": "CodeAtelier Mastery · Tries",
+  "patternId": "tries",
+  "patternTag": "Tries",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "top_autocomplete",
+  "oracleMode": "exact",
+  "oneLiner": "Walk Trie prefix path and harvest top 3 lexicographical sorted completions.",
+  "timeTarget": "O(N * L)",
+  "spaceTarget": "O(N * L)",
+  "rawStatement": "Return up to 3 lexicographically smallest words in `words` beginning with `prefix`.",
+  "statement": {
+    "original": "Return up to 3 lexicographically smallest words in `words` beginning with `prefix`.",
+    "plain": "Walk prefix down the Trie node tree and harvest DFS completions in sorted child-key order up to limit 3.",
+    "story": "Steer through branch letters down to the prefix checkpoint, then pick the first 3 complete words along alphabetically sorted sub-twigs.",
+    "breaks": "Must sort lexicographically BEFORE capping to 3 matches."
+  },
+  "asked": {
+    "inputShape": "`words: list[str]`, `prefix: str`",
+    "outputShape": "`list[str]` top 3 lexicographically smallest matching words",
+    "hiddenRules": [
+      {
+        "id": "ta-lex-order",
+        "clause": "return alphabetically smallest matches, capping safely at 3 items",
+        "highlightExampleTokens": [
+          "sorted(",
+          "len(out) >= 3"
+        ],
+        "plainExplain": "Unsorted insertion returns arbitrary dictionary order instead of lexicographical first 3.",
+        "storyExplain": "Check alphabetical twigs first—don't just grab the first 3 unsorted matches."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    \"\"\"Return up to 3 unique lexicographically smallest words matching prefix.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    \"\"\"Return up to 3 unique lexicographically smallest words matching prefix.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    \"\"\"Return up to 3 unique lexicographically smallest words matching prefix.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function top_autocomplete(words, prefix) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function top_autocomplete(words: string[], prefix: string): string[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<string> top_autocomplete(vector<string>& words, string prefix) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<String> top_autocomplete(List<String> words, String prefix) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func top_autocomplete(words []string, prefix string) []string {\n    // TODO: implement\n    return []string{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    root: dict = {}\n    for w in sorted(words):\n        node = root\n        for ch in w:\n            if ch not in node:\n                node[ch] = {}\n            node = node[ch]\n        node[\"#\"] = w\n    cur = root\n    for ch in prefix:\n        if ch not in cur:\n            return []\n        cur = cur[ch]\n    out: list[str] = []\n    def dfs(n: dict) -> None:\n        if len(out) >= 3:\n            return\n        if \"#\" in n:\n            out.append(n[\"#\"])\n        for k in sorted(n.keys()):\n            if k != \"#\":\n                dfs(n[k])\n    dfs(cur)\n    return out",
+    "javascript": "function top_autocomplete(words, prefix) {\n  const ordered = [...words].sort();\n  const out = [];\n  for (let i = 0; i < ordered.length; i++) {\n    const w = ordered[i];\n    if (i > 0 && w === ordered[i - 1]) continue;\n    if (w.startsWith(prefix)) {\n      out.push(w);\n      if (out.length === 3) break;\n    }\n  }\n  return out;\n}",
+    "typescript": "function top_autocomplete(words: string[], prefix: string): string[] {\n  const ordered: string[] = [...words].sort();\n  const out: string[] = [];\n  for (let i = 0; i < ordered.length; i++) {\n    const w: string = ordered[i];\n    if (i > 0 && w === ordered[i - 1]) continue;\n    if (w.startsWith(prefix)) {\n      out.push(w);\n      if (out.length === 3) break;\n    }\n  }\n  return out;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<string> top_autocomplete(vector<string>& words, string prefix) {\n        vector<string> ordered = words.slice();\n        sort(ordered.begin(), ordered.end());\n        vector<string> out;\n        for (int i = 0; i < ordered.size(); i++) {\n            if (i > 0 && ordered[i] == ordered[i - 1]) continue;\n            const auto& w = ordered[i];\n            if (w.size() >= prefix.size() && w.substr(0, prefix.size()) == prefix) {\n                out.push_back(w);\n                if (out.size() == 3) break;\n            }\n        }\n        return out;\n    }\n};",
+    "java": "class Solution {\n    public List<String> top_autocomplete(List<String> words, String prefix) {\n        List<String> ordered = new ArrayList<>(words);\n        ordered.sort();\n        List<String> out = new ArrayList<>();\n        for (int i = 0; i < ordered.size(); i++) {\n            String w = ordered.get(i);\n            if (i > 0 && w.equals(ordered.get(i - 1))) continue;\n            if (w.startsWith(prefix)) {\n                out.add(w);\n                if (out.size() == 3) break;\n            }\n        }\n        return out;\n    }\n}",
+    "go": "func top_autocomplete(words []string, prefix string) []string {\n    ordered := append([]string{}, words...)\n    sort(ordered)\n    out := []string{}\n    for i := 0; i < len(ordered); i++ {\n        if i > 0 && ordered[i] == ordered[i-1] {\n            continue\n        }\n        w := ordered[i]\n        if len(w) >= len(prefix) && w[0:len(prefix)] == prefix {\n            out = append(out, w)\n            if len(out) == 3 {\n                break\n            }\n        }\n    }\n    return out\n}"
+  },
+  "userCode": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    \"\"\"Return up to 3 unique lexicographically smallest words matching prefix.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ta-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "mobile",
+            "mouse",
+            "moneypot",
+            "monitor",
+            "mousepad"
+          ]
+        },
+        "mou"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          "mouse",
+          "mousepad"
+        ]
+      },
+      "label": "Filter + sort"
+    },
+    {
+      "id": "ta-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "famous",
+            "mouse",
+            "tomato",
+            "mousepad"
+          ]
+        },
+        "mou"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          "mouse",
+          "mousepad"
+        ]
+      },
+      "label": "Prefix-only match (ignores middle substring)"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ta-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "zebra",
+            "apple",
+            "ant",
+            "anchor"
+          ]
+        },
+        "a"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          "anchor",
+          "ant",
+          "apple"
+        ]
+      },
+      "label": "Sorted cap 3"
+    },
+    {
+      "id": "ta-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "app",
+            "app",
+            "apple",
+            "apricot"
+          ]
+        },
+        "ap"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          "app",
+          "apple",
+          "apricot"
+        ]
+      },
+      "label": "Deduplicates repeated dictionary entries"
+    },
+    {
+      "id": "ta-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "bat",
+            "ant",
+            "cat",
+            "dog"
+          ]
+        },
+        ""
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          "ant",
+          "bat",
+          "cat"
+        ]
+      },
+      "label": "Empty prefix returns top 3 sorted"
+    },
+    {
+      "id": "ta-h4",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        "a"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Empty word list miss"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ta-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "code",
+            "coder"
+          ]
+        },
+        "xyz"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "No match empty list"
+    },
+    {
+      "id": "ta-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "apricot",
+            "app",
+            "apple",
+            "bat"
+          ]
+        },
+        "ap"
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          "app",
+          "apple",
+          "apricot"
+        ]
+      },
+      "label": "Lexicographical cap 3"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "ta-unsorted-bug",
+      "name": "Robot A (Unsorted First-3 Bug)",
+      "misconceptionSummary": "Returns first 3 matching words in input array order without sorting.",
+      "buggyPython": "def top_autocomplete(words, prefix):\n    return [w for w in words if w.startswith(prefix)][:3]",
+      "whyCaughtPlain": "On `['zebra', 'apple', 'ant', 'anchor'], 'a'`, returns `['apple', 'ant', 'anchor']` instead of sorted `['anchor', 'ant', 'apple']`!",
+      "whyCaughtStory": "Picked words as they fell off the truck instead of alphabetically.",
+      "violatedRuleId": "ta-lex-order"
+    },
+    {
+      "id": "ta-substring-match",
+      "name": "Robot B (Contains Instead of Prefix)",
+      "misconceptionSummary": "Matches `prefix in w` anywhere inside the word rather than strictly `startswith`.",
+      "buggyPython": "def top_autocomplete(words, prefix):\n    return sorted([w for w in words if prefix in w])[:3]",
+      "whyCaughtPlain": "Matches `'tomato'` or `'famous'` for prefix `'mou'`!",
+      "whyCaughtStory": "Matched substring in the middle instead of prefix at index `0`.",
+      "violatedRuleId": "ta-lex-order"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    unique = set(words)\n    matches: list[str] = []\n    plen = len(prefix)\n    for w in unique:\n        if len(w) >= plen and w[:plen] == prefix:\n            matches.append(w)\n    matches.sort()\n    return matches[:3]",
+      "subgoals": [
+        {
+          "label": "1. Deduplicate & filter exact prefixes",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Check w[:len(prefix)] == prefix across unique words without building a Trie.",
+          "storyWhy": "Remove duplicate words and keep only entries starting with the target prefix."
+        },
+        {
+          "label": "2. Sort matching words & slice top 3",
+          "startLine": 8,
+          "endLine": 9,
+          "plainWhy": "Sort matched words lexicographically and cap output length to 3.",
+          "storyWhy": "Alphabetize the matches and hand back at most the first three."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * L + N log N)",
+        "space": "O(N * L)",
+        "plain": "Scans every word linearly against prefix without sharing common prefix paths.",
+        "story": "Checks every dictionary word from letter 0 instead of walking a shared Trie."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "import bisect\n\ndef top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    ordered = sorted(set(words))\n    idx = bisect.bisect_left(ordered, prefix)\n    out: list[str] = []\n    for i in range(idx, min(idx + 3, len(ordered))):\n        if ordered[i].startswith(prefix):\n            out.append(ordered[i])\n        else:\n            break\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Deduplicate, sort & binary-search start",
+          "startLine": 4,
+          "endLine": 5,
+          "plainWhy": "All words sharing prefix sit contiguously right after bisect_left(ordered, prefix).",
+          "storyWhy": "Alphabetize the dictionary once and jump straight to the first prefix slot."
+        },
+        {
+          "label": "2. Inspect at most 3 adjacent matches",
+          "startLine": 6,
+          "endLine": 12,
+          "plainWhy": "Collect up to 3 consecutive sorted entries matching prefix and stop on mismatch.",
+          "storyWhy": "Pick up to three neighbors right after the binary-search landing spot."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N + L log N)",
+        "space": "O(N * L)",
+        "plain": "Binary search jumps straight to the matching range in O(L log N) after sorting.",
+        "story": "Finds the prefix neighborhood logarithmically once words are sorted."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def top_autocomplete(words: list[str], prefix: str) -> list[str]:\n    root: dict = {}\n    for w in sorted(words):\n        node = root\n        for ch in w:\n            if ch not in node:\n                node[ch] = {}\n            node = node[ch]\n        node[\"#\"] = w\n    cur = root\n    for ch in prefix:\n        if ch not in cur:\n            return []\n        cur = cur[ch]\n    out: list[str] = []\n    def dfs(n: dict) -> None:\n        if len(out) >= 3:\n            return\n        if \"#\" in n:\n            out.append(n[\"#\"])\n        for k in sorted(n.keys()):\n            if k != \"#\":\n                dfs(n[k])\n    dfs(cur)\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Insert sorted unique words into Trie",
+          "startLine": 2,
+          "endLine": 9,
+          "plainWhy": "Share character prefix nodes and store terminal word marker '#' (deduplicating repeats).",
+          "storyWhy": "Grow a shared branching letter tree where duplicate words share the same leaf stamp."
+        },
+        {
+          "label": "2. Walk prefix path to subtree checkpoint",
+          "startLine": 10,
+          "endLine": 14,
+          "plainWhy": "Return [] immediately if any character in prefix is missing from the Trie.",
+          "storyWhy": "Follow the prefix letters down the tree; return [] if the branch stops early."
+        },
+        {
+          "label": "3. Harvest 3 completions in sorted DFS",
+          "startLine": 15,
+          "endLine": 25,
+          "plainWhy": "Visit child keys in alphabetical order and halt DFS once 3 words are collected.",
+          "storyWhy": "Explore sub-twigs alphabetically and stop immediately after picking 3 words."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * L)",
+        "space": "O(N * L)",
+        "plain": "Trie shares prefix storage across words and walks only the matching subtree up to 3 hits.",
+        "story": "Jumps directly to the prefix branch and gathers only 3 completions without scanning non-matches."
+      }
+    }
+  ],
+  "followUps": [
+    "How can each Trie node cache its top-3 words during insertion so autocomplete queries run in `O(|prefix|)` with zero DFS traversal?",
+    "How would you rank suggestions by search frequency descending first, breaking ties lexicographically?"
+  ],
+  "relatedProblemIds": [
+    "trie-prefix-match",
+    "word-break-prefixes"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

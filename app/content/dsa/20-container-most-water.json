@@ -1,0 +1,262 @@
+{
+  "order": 20,
+  "id": "container-most-water",
+  "title": "Max Water Reservoir",
+  "sourceRef": "CodeAtelier Mastery · Two Pointers",
+  "patternId": "two-pointers",
+  "patternTag": "Two Pointers",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "max_water_area",
+  "oracleMode": "exact",
+  "oneLiner": "Converge outer calipers inward by always advancing the shorter barrier.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "rawStatement": "Given non-negative `heights`, pick two lines that with the x-axis hold the most water `(r - l) * min(h[l], h[r])`.",
+  "statement": {
+    "original": "Given non-negative `heights`, pick two lines that with the x-axis hold the most water `(r - l) * min(h[l], h[r])`.",
+    "plain": "Start calipers widest (`l=0, r=n-1`) and step inward only from the shorter limiting wall.",
+    "story": "Since the shorter wall sets the water ceiling, moving the taller wall can only shrink width without raising height.",
+    "breaks": "Does not track uneven basin floors between walls (that's Trapping Rain Water)."
+  },
+  "asked": {
+    "inputShape": "`heights: list[int]` vertical wall heights",
+    "outputShape": "`int` max trapped rectangular area",
+    "hiddenRules": [
+      {
+        "id": "cmw-move-shorter",
+        "clause": "always advance the pointer pointing to the shorter wall",
+        "highlightExampleTokens": [
+          "heights[l] < heights[r]",
+          "l += 1",
+          "r -= 1"
+        ],
+        "plainExplain": "Moving the taller wall inward can never exceed the shorter wall's bottleneck.",
+        "storyExplain": "Replace the leaky short plank first—replacing the tall plank leaves the puddle just as low."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def max_water_area(heights: list[int]) -> int:\n    \"\"\"Return maximum area (r - l) * min(heights[l], heights[r]) between two walls.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def max_water_area(heights: list[int]) -> int:\n    \"\"\"Return maximum area (r - l) * min(heights[l], heights[r]) between two walls.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def max_water_area(heights: list[int]) -> int:\n    \"\"\"Return maximum area (r - l) * min(heights[l], heights[r]) between two walls.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function max_water_area(heights) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function max_water_area(heights: number[]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_water_area(vector<int>& heights) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int max_water_area(int[] heights) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func max_water_area(heights []int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def max_water_area(heights: list[int]) -> int:\n    l, r = 0, len(heights) - 1\n    best = 0\n    while l < r:\n        best = max(best, (r - l) * min(heights[l], heights[r]))\n        if heights[l] < heights[r]:\n            l += 1\n        else:\n            r -= 1\n    return best\n",
+    "javascript": "function max_water_area(heights) {\n  let l = 0, r = heights.length - 1, best = 0;\n  while (l < r) {\n    best = Math.max(best, (r - l) * Math.min(heights[l], heights[r]));\n    if (heights[l] < heights[r]) l++;\n    else r--;\n  }\n  return best;\n}",
+    "typescript": "function max_water_area(heights: number[]): number {\n  let l: number = 0, r: number = heights.length - 1, best: number = 0;\n  while (l < r) {\n    best = Math.max(best, (r - l) * Math.min(heights[l], heights[r]));\n    if (heights[l] < heights[r]) l++;\n    else r--;\n  }\n  return best;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_water_area(vector<int>& heights) {\n        int l = 0, r = heights.size() - 1, best = 0;\n        while (l < r) {\n            best = max(best, (r - l) * min(heights[l], heights[r]));\n            if (heights[l] < heights[r]) l++;\n            else r--;\n        }\n        return best;\n    }\n};",
+    "java": "class Solution {\n    public int max_water_area(int[] heights) {\n        int l = 0, r = heights.length - 1, best = 0;\n        while (l < r) {\n            best = Math.max(best, (r - l) * Math.min(heights[l], heights[r]));\n            if (heights[l] < heights[r]) l++;\n            else r--;\n        }\n        return best;\n    }\n}",
+    "go": "func max_water_area(heights []int) int {\n    l := 0\n    r := len(heights) - 1\n    best := 0\n    for l < r {\n        ht := heights[l]\n        if heights[r] < ht {\n            ht = heights[r]\n        }\n        area := (r - l) * ht\n        if area > best {\n            best = area\n        }\n        if heights[l] < heights[r] {\n            l++\n        } else {\n            r--\n        }\n    }\n    return best\n}"
+  },
+  "userCode": "def max_water_area(heights: list[int]) -> int:\n    \"\"\"Return maximum area (r - l) * min(heights[l], heights[r]) between two walls.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "cw-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            8,
+            6,
+            2,
+            5,
+            4,
+            8,
+            3,
+            7
+          ]
+        }
+      ],
+      "expected": 49,
+      "label": "Classic 8-to-7 tank"
+    },
+    {
+      "id": "cw-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            5,
+            5,
+            5
+          ]
+        }
+      ],
+      "expected": 15,
+      "label": "Uniform wall heights"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "cw-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            1
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "Two unit walls"
+    },
+    {
+      "id": "cw-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            3,
+            2,
+            1,
+            4
+          ]
+        }
+      ],
+      "expected": 16,
+      "label": "Outer pair wins"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "cw-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3,
+            10,
+            5,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "expected": 36,
+      "label": "Asymmetric rising right"
+    },
+    {
+      "id": "cw-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            1
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Outer 1-to-1 span"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "cmw-move-taller",
+      "name": "Robot A (Moves Taller Wall)",
+      "misconceptionSummary": "Moves whichever pointer has the LARGER height.",
+      "buggyPython": "def max_water_area(heights):\n    l, r, best = 0, len(heights) - 1, 0\n    while l < r:\n        best = max(best, (r - l) * min(heights[l], heights[r]))\n        if heights[l] > heights[r]:\n            l += 1\n        else:\n            r -= 1\n    return best",
+      "whyCaughtPlain": "Abandons optimal interior tall pairs on `[1, 8, 6, 2, 5, 4, 8, 3, 7]`.",
+      "whyCaughtStory": "Walks away from strong tall walls while keeping weak short planks.",
+      "violatedRuleId": "cmw-move-shorter"
+    },
+    {
+      "id": "cmw-adjacent-only",
+      "name": "Robot B (Adjacent Pairs Only)",
+      "misconceptionSummary": "Only checks adjacent columns `(i, i+1)` instead of wide converging bounds.",
+      "buggyPython": "def max_water_area(heights):\n    return max((min(heights[i], heights[i+1]) for i in range(len(heights)-1)), default=0)",
+      "whyCaughtPlain": "Forces width `1` everywhere, returning `7` instead of `49`.",
+      "whyCaughtStory": "Only builds 1-foot-wide puddles instead of spanning across towers.",
+      "violatedRuleId": "cmw-move-shorter"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def max_water_area(heights: list[int]) -> int:\n    best = 0\n    for i in range(len(heights)):\n        for j in range(i + 1, len(heights)):\n            best = max(best, (j - i) * min(heights[i], heights[j]))\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Anchor left wall i",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Test every left boundary candidate sequentially.",
+          "storyWhy": "Stand a marker at every left wall."
+        },
+        {
+          "label": "2. Check all right walls j > i",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Compute `(j - i) * min(heights[i], heights[j])` across all pairs.",
+          "storyWhy": "Measure every pair of walls even when narrow gaps cannot improve."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Tests all N*(N-1)/2 wall pairs in quadratic time.",
+        "story": "Exhaustively tests every pair of walls."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def max_water_area(heights: list[int]) -> int:\n    l, r = 0, len(heights) - 1\n    best = 0\n    while l < r:\n        best = max(best, (r - l) * min(heights[l], heights[r]))\n        if heights[l] < heights[r]:\n            l += 1\n        else:\n            r -= 1\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Place calipers at widest edges",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Start with maximum horizontal width `(n - 1)`.",
+          "storyWhy": "Place both wall calipers on the outer edges first."
+        },
+        {
+          "label": "2. Measure current reservoir area",
+          "startLine": 4,
+          "endLine": 5,
+          "plainWhy": "Water ceiling is capped by the shorter of `heights[l]` and `heights[r]`.",
+          "storyWhy": "Measure the tank bounded by the shorter plank."
+        },
+        {
+          "label": "3. Advance shorter wall inward",
+          "startLine": 6,
+          "endLine": 10,
+          "plainWhy": "Moving the taller wall can only reduce width without lifting the short-wall cap.",
+          "storyWhy": "Discard the shorter limiting plank in hopes of finding a taller replacement."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(1)",
+        "plain": "Converging pointers inspect each wall once in O(n) time and O(1) space.",
+        "story": "One inward pass eliminates sub-optimal pairs safely."
+      }
+    }
+  ],
+  "followUps": [
+    "When `heights[l] == heights[r]`, why is advancing either pointer safe without missing the true optimum?",
+    "How does Container With Most Water differ fundamentally from Trapping Rain Water when interior walls sit between `l` and `r`?"
+  ],
+  "relatedProblemIds": [
+    "trapping-rain-water-hard",
+    "two-sum-sorted-pointers"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

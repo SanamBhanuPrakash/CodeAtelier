@@ -1,0 +1,228 @@
+{
+  "id": "min-window-substring-hard",
+  "title": "Minimum Window Substring",
+  "sourceRef": "CodeAtelier Mastery · Sliding Window",
+  "patternId": "sliding-window",
+  "patternTag": "Sliding Window",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "min_window_sub",
+  "oracleMode": "exact",
+  "oneLiner": "Expand right to satisfy character multiplicities, then contract left tightly.",
+  "timeTarget": "O(|s| + |t|)",
+  "spaceTarget": "O(|s| + |t|)",
+  "contentHash": "b410da7e1bf5",
+  "rawStatement": "Return the shortest substring of `s` containing every letter in `t` (including duplicate counts). Return `\"\"` if impossible.",
+  "statement": {
+    "original": "Return the shortest substring of `s` containing every letter in `t` (including duplicate counts). Return `\"\"` if impossible.",
+    "plain": "Expand `r` until `have == required` distinct satisfied counts, then shrink `l` inside a `while` loop until validity breaks.",
+    "story": "Grow a rubber band rightward until all grocery items (with exact counts) fit inside, then cinch the left end tightest without losing a required item.",
+    "breaks": "Only increment `have` when `window[ch] == need[ch]` exact equality is crossed—not on extra surplus copies!"
+  },
+  "asked": {
+    "inputShape": "`s: str`, `t: str`",
+    "outputShape": "`str` smallest contiguous slice of `s` containing every character of `t` with multiplicity",
+    "hiddenRules": [
+      {
+        "id": "mws-multiplicity",
+        "clause": "respect duplicate counts in `t` (e.g. `t = 'AA'` requires two 'A's inside the window)",
+        "highlightExampleTokens": [
+          "window[ch] == need[ch]",
+          "window[drop] < need[drop]"
+        ],
+        "plainExplain": "Tracking `have == len(need)` increments only when exact multiplicity is first satisfied.",
+        "storyExplain": "One 'A' doesn't check off a shopping list asking for two 'A's."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def min_window_sub(s: str, t: str) -> str:\n    \"\"\"Return the shortest substring of s containing every char of t.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def min_window_sub(s: str, t: str) -> str:\n    \"\"\"Return the shortest substring of s containing every char of t.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def min_window_sub(s: str, t: str) -> str:\n    \"\"\"Return the shortest substring of s containing every char of t.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function min_window_sub(s, t) {\n  // TODO: implement\n  return \"\";\n}",
+    "typescript": "function min_window_sub(s: string, t: string): string {\n  // TODO: implement\n  return \"\";\n}",
+    "cpp": "class Solution {\npublic:\n    string min_window_sub(string s, string t) {\n        // TODO: implement\n        return \"\";\n    }\n};",
+    "java": "class Solution {\n    public String min_window_sub(String s, String t) {\n        // TODO: implement\n        return \"\";\n    }\n}",
+    "go": "func min_window_sub(s string, t string) string {\n    // TODO: implement\n    return \"\"\n}"
+  },
+  "languageSolutions": {
+    "python": "def min_window_sub(s: str, t: str) -> str:\n    if not t or not s or len(t) > len(s):\n        return \"\"\n    need: dict[str, int] = {}\n    for ch in t:\n        need[ch] = need.get(ch, 0) + 1\n    window: dict[str, int] = {}\n    have, required = 0, len(need)\n    best_len, best_l, best_r = len(s) + 1, 0, -1\n    l = 0\n    for r, ch in enumerate(s):\n        window[ch] = window.get(ch, 0) + 1\n        if ch in need and window[ch] == need[ch]:\n            have += 1\n        while have == required:\n            if (r - l + 1) < best_len:\n                best_len = r - l + 1\n                best_l, best_r = l, r\n            drop = s[l]\n            window[drop] -= 1\n            if drop in need and window[drop] < need[drop]:\n                have -= 1\n            l += 1\n    return \"\" if best_r < 0 else s[best_l:best_r + 1]",
+    "javascript": "function min_window_sub(s, t) {\n  if (!t || !s || t.length > s.length) return \"\";\n  const need = new Map();\n  for (const ch of t) need.set(ch, (need.get(ch) ?? 0) + 1);\n  const win = new Map();\n  let have = 0, req = need.size, bestLen = s.length + 1, bestL = 0, bestR = -1, l = 0;\n  for (let r = 0; r < s.length; r++) {\n    const ch = s[r];\n    win.set(ch, (win.get(ch) ?? 0) + 1);\n    if (need.has(ch) && win.get(ch) === need.get(ch)) have++;\n    while (have === req) {\n      if (r - l + 1 < bestLen) { bestLen = r - l + 1; bestL = l; bestR = r; }\n      const d = s[l];\n      win.set(d, win.get(d) - 1);\n      if (need.has(d) && win.get(d) < need.get(d)) have--;\n      l++;\n    }\n  }\n  return bestR < 0 ? \"\" : s.slice(bestL, bestR + 1);\n}",
+    "typescript": "function min_window_sub(s: string, t: string): string {\n  if (!t || !s || t.length > s.length) return \"\";\n  const need = new Map<string, number>();\n  for (const ch of t) need.set(ch, (need.get(ch) ?? 0) + 1);\n  const win = new Map<string, number>();\n  let have: number = 0, req: number = need.size, bestLen: number = s.length + 1, bestL: number = 0, bestR: number = -1, l: number = 0;\n  for (let r = 0; r < s.length; r++) {\n    const ch: string = s[r];\n    win.set(ch, (win.get(ch) ?? 0) + 1);\n    if (need.has(ch) && win.get(ch) === need.get(ch)) have++;\n    while (have === req) {\n      if (r - l + 1 < bestLen) { bestLen = r - l + 1; bestL = l; bestR = r; }\n      const d: string = s[l];\n      win.set(d, win.get(d)! - 1);\n      if (need.has(d) && win.get(d)! < need.get(d)!) have--;\n      l++;\n    }\n  }\n  return bestR < 0 ? \"\" : s.slice(bestL, bestR + 1);\n}",
+    "cpp": "class Solution {\npublic:\n    string min_window_sub(string s, string t) {\n        if (t.empty() || s.empty() || t.size() > s.size()) return \"\";\n        unordered_map<char, int> need;\n        for (char ch : t) need[ch] = need[ch] + 1;\n        unordered_map<char, int> win;\n        int have = 0, req = need.size, bestLen = s.size() + 1, bestL = 0, bestR = -1, l = 0;\n        for (int r = 0; r < s.size(); r++) {\n            auto ch = s[r];\n            win[ch] = win[ch] + 1;\n            if (need.count(ch) && win[ch] == need[ch]) have++;\n            while (have == req) {\n                if (r - l + 1 < bestLen) { bestLen = r - l + 1; bestL = l; bestR = r; }\n                auto d = s[l];\n                win[d] = win[d] - 1;\n                if (need.count(d) && win[d] < need[d]) have--;\n                l++;\n            }\n        }\n        return bestR < 0 ? \"\" : s.substr(bestL, bestLen);\n    }\n};",
+    "java": "class Solution {\n    public String min_window_sub(String s, String t) {\n        if (t.length() == 0 || s.length() == 0 || t.length() > s.length()) return \"\";\n        Map<String, Integer> need = new HashMap<>();\n        for (int i = 0; i < t.length(); i++) {\n            String ch = t.substring(i, i + 1);\n            need.put(ch, need.getOrDefault(ch, 0) + 1);\n        }\n        Map<String, Integer> win = new HashMap<>();\n        int have = 0, req = need.size, bestLen = s.length() + 1, bestL = 0, bestR = -1, l = 0;\n        for (int r = 0; r < s.length(); r++) {\n            String ch = s.substring(r, r + 1);\n            win.put(ch, win.getOrDefault(ch, 0) + 1);\n            if (need.containsKey(ch) && win.get(ch) == need.get(ch)) have++;\n            while (have == req) {\n                if (r - l + 1 < bestLen) { bestLen = r - l + 1; bestL = l; bestR = r; }\n                String d = s.substring(l, l + 1);\n                win.put(d, win.get(d) - 1);\n                if (need.containsKey(d) && win.get(d) < need.get(d)) have--;\n                l++;\n            }\n        }\n        return bestR < 0 ? \"\" : s.substring(bestL, bestR + 1);\n    }\n}",
+    "go": "func min_window_sub(s string, t string) string {\n    if len(t) == 0 || len(s) == 0 || len(t) > len(s) {\n        return \"\"\n    }\n    need := make(map[string]int)\n    for _, ch := range t {\n        need[ch] = need[ch] + 1\n    }\n    win := make(map[string]int)\n    have := 0\n    req := len(need)\n    bestLen := len(s) + 1\n    bestL := 0\n    bestR := -1\n    l := 0\n    for r := 0; r < len(s); r++ {\n        ch := s[r]\n        win[ch] = win[ch] + 1\n        if need.has(ch) && win[ch] == need[ch] {\n            have++\n        }\n        for have == req {\n            if r-l+1 < bestLen {\n                bestLen = r - l + 1\n                bestL = l\n                bestR = r\n            }\n            d := s[l]\n            win[d] = win[d] - 1\n            if need.has(d) && win[d] < need[d] {\n                have--\n            }\n            l++\n        }\n    }\n    if bestR < 0 {\n        return \"\"\n    }\n    return s[bestL : bestR+1]\n}"
+  },
+  "userCode": "def min_window_sub(s: str, t: str) -> str:\n    \"\"\"Return the shortest substring of s containing every char of t.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "mw-1",
+      "input": [
+        "ADOBECODEBANC",
+        "ABC"
+      ],
+      "expected": "BANC",
+      "label": "Shortest 4-char window"
+    },
+    {
+      "id": "mw-2",
+      "input": [
+        "a",
+        "aa"
+      ],
+      "expected": "",
+      "label": "Insufficient duplicate count"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "mw-h1",
+      "input": [
+        "aa",
+        "aa"
+      ],
+      "expected": "aa",
+      "label": "Exact full match with duplicate"
+    },
+    {
+      "id": "mw-h2",
+      "input": [
+        "bbaa",
+        "aba"
+      ],
+      "expected": "baa",
+      "label": "Repeated chars in target"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "mw-u1",
+      "input": [
+        "cabwefgewcwaefgcf",
+        "cae"
+      ],
+      "expected": "cwae",
+      "label": "Late tighter slice"
+    },
+    {
+      "id": "mw-u2",
+      "input": [
+        "xyzab",
+        "ba"
+      ],
+      "expected": "ab",
+      "label": "Shrinking trailing suffix"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "mws-set-dup-bug",
+      "name": "Robot A (Unique-Char Only Bug)",
+      "misconceptionSummary": "Treats `t` as a set ignoring duplicate character requirements (`t = 'AA'`).",
+      "buggyPython": "def min_window_sub(s, t):\n    req = set(t)\n    l, best = 0, \"\"\n    counts = {}\n    for r, ch in enumerate(s):\n        counts[ch] = counts.get(ch, 0) + 1\n        while req.issubset(counts.keys()):\n            sub = s[l:r+1]\n            if not best or len(sub) < len(best):\n                best = sub\n            counts[s[l]] -= 1\n            if counts[s[l]] == 0:\n                del counts[s[l]]\n            l += 1\n    return best",
+      "whyCaughtPlain": "Returns `'A'` on `s='AA', t='AA'` instead of `'AA'`!",
+      "whyCaughtStory": "Returned 1 `'A'` when the recipe explicitly demanded two.",
+      "violatedRuleId": "mws-multiplicity"
+    },
+    {
+      "id": "mws-no-contract",
+      "name": "Robot B (No Left Shrink Bug)",
+      "misconceptionSummary": "Returns first right-endpoint slice `s[0:r+1]` without shrinking `l`.",
+      "buggyPython": "def min_window_sub(s, t):\n    need = {}\n    for c in t: need[c] = need.get(c, 0) + 1\n    win, have = {}, 0\n    for r, c in enumerate(s):\n        win[c] = win.get(c, 0) + 1\n        if c in need and win[c] == need[c]: have += 1\n        if have == len(need): return s[:r+1]\n    return \"\"",
+      "whyCaughtPlain": "Fails `'ADOBECODEBANC', 'ABC'` by returning `'ADOBEC'` instead of shortest `'BANC'`.",
+      "whyCaughtStory": "Never slid the left end tight once the tail contained a shorter answer.",
+      "violatedRuleId": "mws-multiplicity"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def min_window_sub(s: str, t: str) -> str:\n    if not t or not s or len(t) > len(s):\n        return \"\"\n    need: dict[str, int] = {}\n    for ch in t:\n        need[ch] = need.get(ch, 0) + 1\n    req = len(need)\n    best = \"\"\n    for i in range(len(s)):\n        win: dict[str, int] = {}\n        have = 0\n        for j in range(i, len(s)):\n            ch = s[j]\n            win[ch] = win.get(ch, 0) + 1\n            if ch in need and win[ch] == need[ch]:\n                have += 1\n            if have == req:\n                cand = s[i:j + 1]\n                if not best or len(cand) < len(best):\n                    best = cand\n                break\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Guard & count target frequencies",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Handle empty/oversized target cases and record required character multiplicities.",
+          "storyWhy": "Check if the shopping list can possibly fit, then tally exact item counts needed."
+        },
+        {
+          "label": "2. Scan substrings from each start i",
+          "startLine": 9,
+          "endLine": 16,
+          "plainWhy": "Fix left start i and advance j rightward while updating window character counts.",
+          "storyWhy": "Start a fresh rubber band at every index i and stretch j rightward char by char."
+        },
+        {
+          "label": "3. Capture shortest valid slice & break",
+          "startLine": 17,
+          "endLine": 21,
+          "plainWhy": "Once all target multiplicities are satisfied at j, no longer slice starting at i can beat it.",
+          "storyWhy": "As soon as the grocery list is complete from i, record the window if shortest and stop."
+        }
+      ],
+      "complexity": {
+        "time": "O(|s|^2 + |t|)",
+        "space": "O(|s| + |t|)",
+        "plain": "Re-scans substrings from every starting index i instead of reusing window state with a shrinking left pointer.",
+        "story": "Starts a brand-new bag at every aisle position rather than sliding the left clip forward."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def min_window_sub(s: str, t: str) -> str:\n    if not t or not s or len(t) > len(s):\n        return \"\"\n    need: dict[str, int] = {}\n    for ch in t:\n        need[ch] = need.get(ch, 0) + 1\n    window: dict[str, int] = {}\n    have, required = 0, len(need)\n    best_len, best_l, best_r = len(s) + 1, 0, -1\n    l = 0\n    for r, ch in enumerate(s):\n        window[ch] = window.get(ch, 0) + 1\n        if ch in need and window[ch] == need[ch]:\n            have += 1\n        while have == required:\n            if (r - l + 1) < best_len:\n                best_len = r - l + 1\n                best_l, best_r = l, r\n            drop = s[l]\n            window[drop] -= 1\n            if drop in need and window[drop] < need[drop]:\n                have -= 1\n            l += 1\n    return \"\" if best_r < 0 else s[best_l:best_r + 1]",
+      "subgoals": [
+        {
+          "label": "1. Build target requirement counts",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Guard trivial edge cases and tally exact character counts required from t.",
+          "storyWhy": "Write down every required letter and its exact quantity on the checklist."
+        },
+        {
+          "label": "2. Initialize window state & best span",
+          "startLine": 7,
+          "endLine": 10,
+          "plainWhy": "Track matched distinct counts (have vs required) alongside tightest valid bounds.",
+          "storyWhy": "Set up an empty window counter and start the left clip at index 0."
+        },
+        {
+          "label": "3. Expand right pointer & check exact match",
+          "startLine": 11,
+          "endLine": 14,
+          "plainWhy": "Increment have only when window[ch] crosses exact equality with need[ch].",
+          "storyWhy": "Stretch the right end forward and tick off a checklist item only when its full count arrives."
+        },
+        {
+          "label": "4. Contract left pointer while valid",
+          "startLine": 15,
+          "endLine": 23,
+          "plainWhy": "Record shorter windows and pop s[l] until dropping below a required target count.",
+          "storyWhy": "Cinch the left clip tighter and tighter until the window stops covering the list."
+        }
+      ],
+      "complexity": {
+        "time": "O(|s| + |t|)",
+        "space": "O(|s| + |t|)",
+        "plain": "Each character enters once via r and exits at most once via l, keeping sliding updates amortized O(1).",
+        "story": "Both clips only walk forward once across the rail, never resetting back to earlier spots."
+      }
+    }
+  ],
+  "followUps": [
+    "If `s` is massive and `t` only uses a small subset of characters, how can a filtered index list of characters present in `t` skip irrelevant letters?",
+    "How would you adapt the contraction condition if `t` allowed up to `k` wildcard substitutions inside the window?"
+  ],
+  "relatedProblemIds": [
+    "longest-unique-window",
+    "valid-anagram-counts",
+    "best-time-stock-window"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

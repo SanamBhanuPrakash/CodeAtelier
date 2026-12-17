@@ -1,0 +1,224 @@
+{
+  "id": "valid-brackets-stack",
+  "title": "Balanced Brackets Inspector",
+  "sourceRef": "14-Pattern Canon (Stack & LIFO)",
+  "patternId": "stack",
+  "patternTag": "Stack & LIFO",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "is_valid_brackets",
+  "oracleMode": "exact",
+  "oneLiner": "Match nested delimiter lifetimes using an explicit LIFO stack.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "72f15e2e83e3",
+  "rawStatement": "Given string `s` of `()[]{}`, determine whether every opening bracket is closed by matching type in proper LIFO order.",
+  "statement": {
+    "original": "Given string `s` of `()[]{}`, determine whether every opening bracket is closed by matching type in proper LIFO order.",
+    "plain": "Push openers onto `stack`. Each closer checks `stack[-1]` matches its partner and pops; at the end verify `stack` is empty.",
+    "story": "Nested shipping crates require closing the innermost lid before sealing the enclosing box.",
+    "breaks": "Breaks if you only count openers vs closers without checking order (`'([)]'`), or return `True` when trailing unclosed openers stay on `stack`."
+  },
+  "asked": {
+    "inputShape": "`s: str` containing `()[]{}`",
+    "outputShape": "`bool`",
+    "hiddenRules": [
+      {
+        "id": "lifo-order",
+        "clause": "closers must match top of stack in LIFO order",
+        "highlightExampleTokens": [
+          "stack.pop()",
+          "pairs[ch]"
+        ],
+        "plainExplain": "The latest opened bracket must close before older enclosing ones.",
+        "storyExplain": "Innermost crate lids close before outer crate lids."
+      },
+      {
+        "id": "empty-stack-end",
+        "clause": "stack must end empty (`len(stack) == 0`)",
+        "highlightExampleTokens": [
+          "len(stack) == 0",
+          "not stack"
+        ],
+        "plainExplain": "Trailing `'((('` has zero mismatches mid-loop yet stays unclosed.",
+        "storyExplain": "Leftover open lids at shift end fail inspection."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def is_valid_brackets(s: str) -> bool:\n    \"\"\"Return True if every bracket in s opens and closes in proper LIFO order.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def is_valid_brackets(s: str) -> bool:\n    \"\"\"Return True if every bracket in s opens and closes in proper LIFO order.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def is_valid_brackets(s: str) -> bool:\n    \"\"\"Return True if every bracket in s opens and closes in proper LIFO order.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function is_valid_brackets(s) {\n  // TODO\n  return false;\n}",
+    "typescript": "function is_valid_brackets(s: string): boolean {\n  // TODO\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool is_valid_brackets(string s) {\n        // TODO\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean is_valid_brackets(String s) {\n        // TODO\n        return false;\n    }\n}",
+    "go": "func is_valid_brackets(s string) bool {\n    // TODO\n    return false\n}"
+  },
+  "languageSolutions": {
+    "python": "def is_valid_brackets(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in s:\n        if ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n        else:\n            stack.append(ch)\n    return not stack\n",
+    "javascript": "function is_valid_brackets(s) {\n  const pairs = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n  const stack = [];\n  for (const ch of s) {\n    if (ch in pairs) {\n      if (stack.length === 0 || stack.pop() !== pairs[ch]) return false;\n    } else {\n      stack.push(ch);\n    }\n  }\n  return stack.length === 0;\n}",
+    "typescript": "function is_valid_brackets(s: string): boolean {\n  const pairs: Record<string, string> = { \")\": \"(\", \"]\": \"[\", \"}\": \"{\" };\n  const stack: string[] = [];\n  for (const ch of s) {\n    if (ch in pairs) {\n      if (stack.length === 0 || stack.pop() !== pairs[ch]) return false;\n    } else {\n      stack.push(ch);\n    }\n  }\n  return stack.length === 0;\n}",
+    "cpp": "class Solution {\npublic:\n    bool is_valid_brackets(string s) {\n        vector<char> st;\n        for (char ch : s) {\n            if (ch == ')' || ch == ']' || ch == '}') {\n                if (st.empty()) return false;\n                auto top = st.back();\n                st.pop_back();\n                if (ch == ')' && top != '(') return false;\n                if (ch == ']' && top != '[') return false;\n                if (ch == '}' && top != '{') return false;\n            } else {\n                st.push_back(ch);\n            }\n        }\n        return st.empty();\n    }\n};",
+    "java": "class Solution {\n    public boolean is_valid_brackets(String s) {\n        List<String> st = new ArrayList<>();\n        for (int i = 0; i < s.length(); i++) {\n            String ch = s.substring(i, i + 1);\n            if (ch.equals(\")\") || ch.equals(\"]\") || ch.equals(\"}\")) {\n                if (st.isEmpty()) return false;\n                String top = st.pop_back();\n                if (ch.equals(\")\") && !top.equals(\"(\")) return false;\n                if (ch.equals(\"]\") && !top.equals(\"[\")) return false;\n                if (ch.equals(\"}\") && !top.equals(\"{\")) return false;\n            } else {\n                st.add(ch);\n            }\n        }\n        return st.isEmpty();\n    }\n}",
+    "go": "func is_valid_brackets(s string) bool {\n    stack := []string{}\n    for _, ch := range s {\n        if ch == \")\" || ch == \"]\" || ch == \"}\" {\n            if len(stack) == 0 {\n                return false\n            }\n            top := stack[len(stack)-1]\n            stack = stack[:len(stack)-1]\n            if (ch == \")\" && top != \"(\") || (ch == \"]\" && top != \"[\") || (ch == \"}\" && top != \"{\") {\n                return false\n            }\n        } else {\n            stack = append(stack, ch)\n        }\n    }\n    return len(stack) == 0\n}"
+  },
+  "userCode": "def is_valid_brackets(s: str) -> bool:\n    \"\"\"Return True if every bracket in s opens and closes in proper LIFO order.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "vb-e1",
+      "input": [
+        "({[]})"
+      ],
+      "expected": true,
+      "label": "Nested balanced"
+    },
+    {
+      "id": "vb-e2",
+      "input": [
+        "([)]"
+      ],
+      "expected": false,
+      "label": "Interleaved mismatch"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "vb-h1",
+      "input": [
+        "(("
+      ],
+      "expected": false,
+      "label": "Trailing unclosed"
+    },
+    {
+      "id": "vb-h2",
+      "input": [
+        "]"
+      ],
+      "expected": false,
+      "label": "Lone closing bracket"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "vb-u1",
+      "input": [
+        ")("
+      ],
+      "expected": false,
+      "label": "Leading closer"
+    },
+    {
+      "id": "vb-u2",
+      "input": [
+        ""
+      ],
+      "expected": true,
+      "label": "Empty balanced"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "forgot-trailing-open",
+      "name": "Chaff A: Returns `True` blindly after loop",
+      "misconceptionSummary": "Forgets unclosed trailing openers.",
+      "buggyPython": "def is_valid_brackets(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in s:\n        if ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n        else:\n            stack.append(ch)\n    return True\n",
+      "whyCaughtPlain": "Fails on `'(('` returning `True` cleanly instead of `False`.",
+      "whyCaughtStory": "Walks past unclosed open boxes.",
+      "violatedRuleId": "empty-stack-end"
+    },
+    {
+      "id": "counter-instead-of-stack",
+      "name": "Chaff B: Counts bracket tallies instead of LIFO stack",
+      "misconceptionSummary": "Assumes equal counts guarantee valid nesting.",
+      "buggyPython": "def is_valid_brackets(s):\n    return s.count(\"(\") == s.count(\")\") and s.count(\"[\") == s.count(\"]\") and s.count(\"{\") == s.count(\"}\")\n",
+      "whyCaughtPlain": "Fails on `'([)]'` and `')('`.",
+      "whyCaughtStory": "Counts matching parts without checking nesting order.",
+      "violatedRuleId": "lifo-order"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def is_valid_brackets(s: str) -> bool:\n    cur = s\n    while \"()\" in cur or \"[]\" in cur or \"{}\" in cur:\n        cur = cur.replace(\"()\", \"\")\n        cur = cur.replace(\"[]\", \"\")\n        cur = cur.replace(\"{}\", \"\")\n    return cur == \"\"",
+      "subgoals": [
+        {
+          "label": "1. Copy input & detect innermost pairs",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Every valid non-empty bracket string contains at least one adjacent matching pair.",
+          "storyWhy": "Look for any sealed empty crate sitting inside the stack."
+        },
+        {
+          "label": "2. Repeatedly strip matched pairs",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Peel adjacent pairs layer by layer until no matched pair remains.",
+          "storyWhy": "Remove innermost sealed boxes until nothing collapses further."
+        },
+        {
+          "label": "3. Verify complete reduction",
+          "startLine": 7,
+          "endLine": 7,
+          "plainWhy": "Valid inputs reduce cleanly to `\"\"`; unmatched tokens remain non-empty.",
+          "storyWhy": "Pass inspection only if zero unclosed lids remain."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "plain": "Each replacement pass rescans and rebuilds the string up to `n / 2` rounds.",
+        "story": "Peels nested layers one full scan at a time."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def is_valid_brackets(s):\n    pairs = {\")\": \"(\", \"]\": \"[\", \"}\": \"{\"}\n    stack = []\n    for ch in s:\n        if ch in pairs:\n            if not stack or stack.pop() != pairs[ch]:\n                return False\n        else:\n            stack.append(ch)\n    return not stack",
+      "subgoals": [
+        {
+          "label": "1. Map closing tokens & init stack",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Associate each closer with its required opener and prepare an empty LIFO stack.",
+          "storyWhy": "Keep a lid-matching chart and an empty crate stack."
+        },
+        {
+          "label": "2. Match closers or push openers",
+          "startLine": 4,
+          "endLine": 9,
+          "plainWhy": "Closing delimiters must match and pop the most recent opener; openers push onto stack.",
+          "storyWhy": "Stack open crates upward; every lid must seal the top crate immediately."
+        },
+        {
+          "label": "3. Confirm zero unclosed leftovers",
+          "startLine": 10,
+          "endLine": 10,
+          "plainWhy": "Return `True` only when every pushed opener has been popped.",
+          "storyWhy": "Shift passes only when no open crates remain."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "Single pass pushes and pops each bracket at most once in O(N) time and space.",
+        "story": "Handles every opening and closing crate lid in one linear pass."
+      }
+    }
+  ],
+  "followUps": [
+    "If the input uses only one bracket type `'('` and `')'`, how can you reduce space from O(N) to O(1)?",
+    "How would you compute the minimum number of bracket insertions needed to balance any invalid input string?"
+  ],
+  "relatedProblemIds": [
+    "daily-temperatures-stack",
+    "largest-histogram-rect-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

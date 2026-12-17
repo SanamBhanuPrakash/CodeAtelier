@@ -1,0 +1,275 @@
+{
+  "order": 13,
+  "id": "house-robber-dp",
+  "title": "Non-Adjacent Ledger Sum",
+  "sourceRef": "14-Pattern Canon (1-D Dynamic Programming)",
+  "patternId": "1d-dp",
+  "patternTag": "1-D Dynamic Programming",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "max_non_adjacent",
+  "oracleMode": "exact",
+  "oneLiner": "Choose skip vs take-plus-prev2 recurrence instead of greedy alternation.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "rawStatement": "Find the highest total sum possible from `nums` without choosing any two neighboring indices.",
+  "statement": {
+    "original": "Find the highest total sum possible from `nums` without choosing any two neighboring indices.",
+    "plain": "Track rolling states `prev2` and `prev1`: each slot maximizes `max(prev1, prev2 + val)` then rolls forward.",
+    "story": "Sometimes skipping TWO small adjacent vaults lets you collect both huge ends (`[2, 1, 1, 2] -> 4`).",
+    "breaks": "Breaks if you greedily add every even vs odd index (`[2, 1, 1, 2]` gives 3 instead of 4) or overwrite `prev1` before copying it to `prev2`."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`",
+    "outputShape": "`int` maximum non-adjacent sum",
+    "hiddenRules": [
+      {
+        "id": "no-greedy-alternation",
+        "clause": "recurrence compares skip (`prev1`) vs take (`prev2 + val`)",
+        "highlightExampleTokens": [
+          "max(prev1, prev2 + val)",
+          "prev2 + x"
+        ],
+        "plainExplain": "Skipping two items consecutively (`[2, 1, 1, 2]`) yields `2 + 2 = 4`, beating strict odd/even alternating.",
+        "storyExplain": "Allow double skips whenever the ends beat middle slots."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def max_non_adjacent(nums: list[int]) -> int:\n    \"\"\"Return maximum sum from nums without selecting two adjacent indices.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def max_non_adjacent(nums: list[int]) -> int:\n    \"\"\"Return maximum sum from nums without selecting two adjacent indices.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def max_non_adjacent(nums: list[int]) -> int:\n    \"\"\"Return maximum sum from nums without selecting two adjacent indices.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function max_non_adjacent(nums) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function max_non_adjacent(nums: number[]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_non_adjacent(vector<int>& nums) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int max_non_adjacent(int[] nums) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func max_non_adjacent(nums []int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def max_non_adjacent(nums):\n    prev2, prev1 = 0, 0\n    for x in nums:\n        prev2, prev1 = prev1, max(prev1, prev2 + x)\n    return prev1\n",
+    "javascript": "function max_non_adjacent(nums) {\n  let prev2 = 0, prev1 = 0;\n  for (const x of nums) {\n    const best = Math.max(prev1, prev2 + x);\n    prev2 = prev1;\n    prev1 = best;\n  }\n  return prev1;\n}",
+    "typescript": "function max_non_adjacent(nums: number[]): number {\n  let prev2: number = 0, prev1: number = 0;\n  for (const x of nums) {\n    const best: number = Math.max(prev1, prev2 + x);\n    prev2 = prev1;\n    prev1 = best;\n  }\n  return prev1;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_non_adjacent(vector<int>& nums) {\n        int prev2 = 0, prev1 = 0;\n        for (int x : nums) {\n            int best = max(prev1, prev2 + x);\n            prev2 = prev1;\n            prev1 = best;\n        }\n        return prev1;\n    }\n};",
+    "java": "class Solution {\n    public int max_non_adjacent(int[] nums) {\n        int prev2 = 0, prev1 = 0;\n        for (int x : nums) {\n            int best = Math.max(prev1, prev2 + x);\n            prev2 = prev1;\n            prev1 = best;\n        }\n        return prev1;\n    }\n}",
+    "go": "func max_non_adjacent(nums []int) int {\n    prev2 := 0\n    prev1 := 0\n    for _, x := range nums {\n        cand := prev2 + x\n        if prev1 > cand {\n            cand = prev1\n        }\n        prev2 = prev1\n        prev1 = cand\n    }\n    return prev1\n}"
+  },
+  "userCode": "def max_non_adjacent(nums: list[int]) -> int:\n    \"\"\"Return maximum sum from nums without selecting two adjacent indices.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "dp1-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            7,
+            9,
+            3,
+            1
+          ]
+        }
+      ],
+      "expected": 12,
+      "label": "Standard"
+    },
+    {
+      "id": "dp1-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            1,
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": 4,
+      "label": "Double skip classic"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "dp1-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            10,
+            1,
+            1,
+            10
+          ]
+        }
+      ],
+      "expected": 20,
+      "label": "Outer skip"
+    },
+    {
+      "id": "dp1-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            9,
+            1,
+            1,
+            9,
+            1
+          ]
+        }
+      ],
+      "expected": 18,
+      "label": "Double middle skip"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "dp1-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": 0,
+      "label": "Empty"
+    },
+    {
+      "id": "dp1-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5
+          ]
+        }
+      ],
+      "expected": 5,
+      "label": "Single vault"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "even-odd-greedy",
+      "name": "Chaff A: Sums strict even vs odd indices",
+      "misconceptionSummary": "Assumes optimal solution alternates every index.",
+      "buggyPython": "def max_non_adjacent(nums):\n    return max(sum(nums[0::2]), sum(nums[1::2]))\n",
+      "whyCaughtPlain": "On `[2, 1, 1, 2]`, reports `3` instead of `4`.",
+      "whyCaughtStory": "Locks blindly into checkerboard alternation.",
+      "violatedRuleId": "no-greedy-alternation"
+    },
+    {
+      "id": "shift-order-overwrite",
+      "name": "Chaff B: Overwrites `prev1` before updating `prev2`",
+      "misconceptionSummary": "Sequential assignment bug corrupts rolling DP window.",
+      "buggyPython": "def max_non_adjacent(nums):\n    prev2, prev1 = 0, 0\n    for val in nums:\n        prev1 = max(prev1, prev2 + val)\n        prev2 = prev1\n    return prev1\n",
+      "whyCaughtPlain": "Lets consecutive slots compound into `prev2`.",
+      "whyCaughtStory": "Updates both registers in wrong sequence."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def max_non_adjacent(nums):\n    def dfs(i):\n        if i >= len(nums):\n            return 0\n        return max(dfs(i + 1), nums[i] + dfs(i + 2))\n    return dfs(0)",
+      "subgoals": [
+        {
+          "label": "1. Base case beyond array end",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Return `0` once index `i` steps past all elements.",
+          "storyWhy": "No vaults left ahead adds zero value."
+        },
+        {
+          "label": "2. Branch on skip vs take",
+          "startLine": 5,
+          "endLine": 6,
+          "plainWhy": "Compare skipping `i` (`dfs(i + 1)`) against taking `nums[i] + dfs(i + 2)`.",
+          "storyWhy": "Test both skipping this vault or taking it and jumping past its neighbor."
+        }
+      ],
+      "complexity": {
+        "time": "O(2^N)",
+        "space": "O(N)",
+        "plain": "Recomputes overlapping suffixes exponentially across include/skip branches.",
+        "story": "Re-solves the same downstream street repeatedly."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def max_non_adjacent(nums):\n    if not nums:\n        return 0\n    dp = [0] * (len(nums) + 1)\n    dp[1] = nums[0]\n    for i in range(1, len(nums)):\n        dp[i + 1] = max(dp[i], dp[i - 1] + nums[i])\n    return dp[-1]",
+      "subgoals": [
+        {
+          "label": "1. Guard empty input & seed DP table",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Initialize `dp[0] = 0` and `dp[1] = nums[0]` as prefix subproblem base states.",
+          "storyWhy": "Record the best payout for zero vaults and one vault."
+        },
+        {
+          "label": "2. Transition skip vs take-plus-dp[i-1]",
+          "startLine": 6,
+          "endLine": 7,
+          "plainWhy": "Each prefix chooses `max(dp[i], dp[i - 1] + nums[i])`.",
+          "storyWhy": "Decide at each vault whether skipping beats adding two vaults back."
+        },
+        {
+          "label": "3. Return final prefix optimum",
+          "startLine": 8,
+          "endLine": 8,
+          "plainWhy": "`dp[-1]` holds the best non-adjacent sum across all elements.",
+          "storyWhy": "Read the last ledger entry for the overall maximum."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "Tabulates each prefix once in O(N) time while storing the full `dp` array.",
+        "story": "Keeps a full ledger sheet so no subproblem is ever recomputed."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def max_non_adjacent(nums):\n    prev2, prev1 = 0, 0\n    for x in nums:\n        prev2, prev1 = prev1, max(prev1, prev2 + x)\n    return prev1",
+      "subgoals": [
+        {
+          "label": "1. Initialize two rolling states",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "`prev2` tracks `dp[i - 2]` and `prev1` tracks `dp[i - 1]`.",
+          "storyWhy": "Keep only the last two ledger totals in hand."
+        },
+        {
+          "label": "2. Advance recurrence atomically",
+          "startLine": 3,
+          "endLine": 5,
+          "plainWhy": "Simultaneous tuple unpacking preserves old `prev1` when updating `prev2`.",
+          "storyWhy": "Slide both rolling counters forward in one atomic swap and return `prev1`."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(1)",
+        "plain": "Compresses the O(N) DP table down to two scalar registers.",
+        "story": "Only remembers the previous two steps while sweeping left to right."
+      }
+    }
+  ],
+  "followUps": [
+    "What changes if the array forms a circular ring where the first and last indices are also adjacent?",
+    "How can you reconstruct which exact vault indices were chosen alongside the maximum sum?"
+  ],
+  "relatedProblemIds": [
+    "coin-change-min-dp",
+    "word-break-prefixes"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -1,0 +1,248 @@
+{
+  "id": "edit-distance-dp-hard",
+  "title": "Edit Distance (Levenshtein 2D DP)",
+  "sourceRef": "CodeAtelier Mastery · 2D DP",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "2D DP",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "min_edit_distance",
+  "oracleMode": "exact",
+  "oneLiner": "Compute minimum insert, delete, and replace edits over a 2D state matrix.",
+  "timeTarget": "O(M * N)",
+  "spaceTarget": "O(M * N)",
+  "contentHash": "3aec815111a0",
+  "rawStatement": "Find minimum single-character insertions, deletions, or replacements required to convert `w1` into `w2`.",
+  "statement": {
+    "original": "Find minimum single-character insertions, deletions, or replacements required to convert `w1` into `w2`.",
+    "plain": "Fill `(m+1) x (n+1)` DP table: match inherits diagonal `dp[i-1][j-1]`; mismatch picks `1 + min(delete, insert, replace)`.",
+    "story": "Walk a 2D spreadsheet aligning prefix lengths `(i, j)`. Matching characters step diagonally for free; mismatches buy 1 edit from top, left, or diagonal.",
+    "breaks": "Base row/col `dp[i][0] = i` and `dp[0][j] = j` handle transforming to/from empty string `''`."
+  },
+  "asked": {
+    "inputShape": "`w1: str`, `w2: str`",
+    "outputShape": "`int` minimum insert / delete / replace steps converting `w1 -> w2`",
+    "hiddenRules": [
+      {
+        "id": "ed-three-ops",
+        "clause": "allow insert `dp[i][j-1]`, delete `dp[i-1][j]`, and replace `dp[i-1][j-1]` transitions",
+        "highlightExampleTokens": [
+          "dp[i - 1][j]",
+          "dp[i][j - 1]",
+          "dp[i - 1][j - 1]"
+        ],
+        "plainExplain": "Omitting any of the three neighbor directions forces artificial extra edits.",
+        "storyExplain": "Allow all three tools—delete, insert, replace—not just letter-for-letter swaps."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def min_edit_distance(w1: str, w2: str) -> int:\n    \"\"\"Return minimum edits (insert, delete, replace) converting w1 to w2.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def min_edit_distance(w1: str, w2: str) -> int:\n    \"\"\"Return minimum edits (insert, delete, replace) converting w1 to w2.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def min_edit_distance(w1: str, w2: str) -> int:\n    \"\"\"Return minimum edits (insert, delete, replace) converting w1 to w2.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function min_edit_distance(w1, w2) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function min_edit_distance(w1: string, w2: string): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int min_edit_distance(string w1, string w2) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int min_edit_distance(String w1, String w2) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func min_edit_distance(w1 string, w2 string) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def min_edit_distance(w1: str, w2: str) -> int:\n    m, n = len(w1), len(w2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if w1[i - 1] == w2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])\n    return dp[m][n]",
+    "javascript": "function min_edit_distance(w1, w2) {\n  const m = w1.length, n = w2.length;\n  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) dp[i][0] = i;\n  for (let j = 0; j <= n; j++) dp[0][j] = j;\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (w1[i - 1] === w2[j - 1]) dp[i][j] = dp[i - 1][j - 1];\n      else dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);\n    }\n  }\n  return dp[m][n];\n}",
+    "typescript": "function min_edit_distance(w1: string, w2: string): number {\n  const m: number = w1.length, n: number = w2.length;\n  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));\n  for (let i = 0; i <= m; i++) dp[i][0] = i;\n  for (let j = 0; j <= n; j++) dp[0][j] = j;\n  for (let i = 1; i <= m; i++) {\n    for (let j = 1; j <= n; j++) {\n      if (w1[i - 1] === w2[j - 1]) dp[i][j] = dp[i - 1][j - 1];\n      else dp[i][j] = 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);\n    }\n  }\n  return dp[m][n];\n}",
+    "cpp": "class Solution {\npublic:\n    int min_edit_distance(string w1, string w2) {\n        int m = w1.size(), n = w2.size();\n        vector<vector<int>> dp(m + 1, vector<int>(n + 1, 0));\n        for (int i = 0; i <= m; i++) dp[i][0] = i;\n        for (int j = 0; j <= n; j++) dp[0][j] = j;\n        for (int i = 1; i <= m; i++) {\n            for (int j = 1; j <= n; j++) {\n                if (w1[i - 1] == w2[j - 1]) dp[i][j] = dp[i - 1][j - 1];\n                else dp[i][j] = 1 + min(dp[i - 1][j], min(dp[i][j - 1], dp[i - 1][j - 1]));\n            }\n        }\n        return dp[m][n];\n    }\n};",
+    "java": "class Solution {\n    public int min_edit_distance(String w1, String w2) {\n        int m = w1.length(), n = w2.length();\n        int[][] dp = Array.from({ length: m + 1 }, () -> new int[n + 1]);\n        for (int i = 0; i <= m; i++) dp[i][0] = i;\n        for (int j = 0; j <= n; j++) dp[0][j] = j;\n        for (int i = 1; i <= m; i++) {\n            for (int j = 1; j <= n; j++) {\n                if (w1.charAt(i - 1) == w2.charAt(j - 1)) dp[i][j] = dp[i - 1][j - 1];\n                else dp[i][j] = 1 + Math.min(dp[i - 1][j], Math.min(dp[i][j - 1], dp[i - 1][j - 1]));\n            }\n        }\n        return dp[m][n];\n    }\n}",
+    "go": "func min_edit_distance(w1 string, w2 string) int {\n    m := len(w1)\n    n := len(w2)\n    dp := [][]int{}\n    for i := 0; i <= m; i++ {\n        row := make([]int, n+1)\n        row[0] = i\n        dp = append(dp, row)\n    }\n    for j := 0; j <= n; j++ {\n        dp[0][j] = j\n    }\n    for i := 1; i <= m; i++ {\n        for j := 1; j <= n; j++ {\n            if w1[i-1] == w2[j-1] {\n                dp[i][j] = dp[i-1][j-1]\n            } else {\n                best := dp[i-1][j]\n                if dp[i][j-1] < best { best = dp[i][j-1] }\n                if dp[i-1][j-1] < best { best = dp[i-1][j-1] }\n                dp[i][j] = 1 + best\n            }\n        }\n    }\n    return dp[m][n]\n}"
+  },
+  "userCode": "def min_edit_distance(w1: str, w2: str) -> int:\n    \"\"\"Return minimum edits (insert, delete, replace) converting w1 to w2.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ed-1",
+      "input": [
+        "horse",
+        "ros"
+      ],
+      "expected": 3,
+      "label": "3 edits horse -> ros"
+    },
+    {
+      "id": "ed-2",
+      "input": [
+        "intention",
+        "execution"
+      ],
+      "expected": 5,
+      "label": "5 edits intention -> execution"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ed-h1",
+      "input": [
+        "",
+        "abc"
+      ],
+      "expected": 3,
+      "label": "Empty to 3-char"
+    },
+    {
+      "id": "ed-h2",
+      "input": [
+        "abc",
+        "abc"
+      ],
+      "expected": 0,
+      "label": "Identical strings require zero edits"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ed-u1",
+      "input": [
+        "kitten",
+        "sitting"
+      ],
+      "expected": 3,
+      "label": "Classic kitten -> sitting"
+    },
+    {
+      "id": "ed-u2",
+      "input": [
+        "sea",
+        "eat"
+      ],
+      "expected": 2,
+      "label": "Delete s + insert t"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "ed-replace-only",
+      "name": "Robot A (Length-Diff + Mismatch Only)",
+      "misconceptionSummary": "Forgets insertions/deletions align shifted substrings ('horse' -> 'ros').",
+      "buggyPython": "def min_edit_distance(w1, w2):\n    diffs = abs(len(w1) - len(w2))\n    for a, b in zip(w1, w2):\n        if a != b:\n            diffs += 1\n    return diffs",
+      "whyCaughtPlain": "Counts 5 changes on `'horse' -> 'ros'` instead of true `3` (`h->r`, drop `r`, drop `e`).",
+      "whyCaughtStory": "Refused to slide letters after deletion so every trailing letter mismatched.",
+      "violatedRuleId": "ed-three-ops"
+    },
+    {
+      "id": "ed-zero-base-bug",
+      "name": "Robot B (Zero-Initialized Base Walls)",
+      "misconceptionSummary": "Leaves `dp[i][0] = 0` and `dp[0][j] = 0` forgetting prefix edit costs.",
+      "buggyPython": "def min_edit_distance(w1, w2):\n    m, n = len(w1), len(w2)\n    dp = [[0]*(n+1) for _ in range(m+1)]\n    for i in range(1, m+1):\n        for j in range(1, n+1):\n            dp[i][j] = dp[i-1][j-1] if w1[i-1] == w2[j-1] else 1 + min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1])\n    return dp[m][n]",
+      "whyCaughtPlain": "Returns `0` on `('', 'abc')` because base costs along border walls were initialized to zero!",
+      "whyCaughtStory": "Forgot empty strings still cost 3 insertions to spell `'abc'`.",
+      "violatedRuleId": "ed-three-ops"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def min_edit_distance(w1: str, w2: str) -> int:\n    m, n = len(w1), len(w2)\n    best = abs(m - n) + sum(1 for a, b in zip(w1, w2) if a != b)\n    def dfs(i: int, j: int, cost: int) -> None:\n        nonlocal best\n        if cost + abs((m - i) - (n - j)) >= best:\n            return\n        if i == m:\n            best = min(best, cost + (n - j))\n            return\n        if j == n:\n            best = min(best, cost + (m - i))\n            return\n        if w1[i] == w2[j]:\n            dfs(i + 1, j + 1, cost)\n        else:\n            dfs(i + 1, j + 1, cost + 1)\n            dfs(i + 1, j, cost + 1)\n            dfs(i, j + 1, cost + 1)\n    dfs(0, 0, 0)\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Seed upper bound & prune dead paths",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Start with naive replace+length bound and prune branches that cannot beat best.",
+          "storyWhy": "Establish a baseline edit count and quit early on paths already too expensive."
+        },
+        {
+          "label": "2. Handle exhausted string suffixes",
+          "startLine": 8,
+          "endLine": 13,
+          "plainWhy": "Remaining characters in the other word require one insert/delete each.",
+          "storyWhy": "When one word ends, pay 1 edit per remaining character on the other."
+        },
+        {
+          "label": "3. Branch match or replace/delete/insert",
+          "startLine": 14,
+          "endLine": 21,
+          "plainWhy": "Step free on character match; otherwise explore all three single-edit transitions.",
+          "storyWhy": "Advance diagonally for free on matches, or branch into replace, delete, or insert."
+        }
+      ],
+      "complexity": {
+        "time": "O(3^(m+n))",
+        "space": "O(m + n)",
+        "plain": "Unmemoized recursive edit tree explores overlapping suffix pairs (i, j) repeatedly.",
+        "story": "Explores the branching edit tree directly without remembering solved sub-pairs."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def min_edit_distance(w1: str, w2: str) -> int:\n    m, n = len(w1), len(w2)\n    memo: dict[int, int] = {}\n    def dfs(i: int, j: int) -> int:\n        while i < m and j < n and w1[i] == w2[j]:\n            i += 1\n            j += 1\n        if i == m:\n            return n - j\n        if j == n:\n            return m - i\n        key = i * (n + 1) + j\n        if key in memo:\n            return memo[key]\n        res = 1 + min(dfs(i + 1, j), dfs(i, j + 1), dfs(i + 1, j + 1))\n        memo[key] = res\n        return res\n    return dfs(0, 0)",
+      "subgoals": [
+        {
+          "label": "1. Advance past matching chars & base tails",
+          "startLine": 2,
+          "endLine": 11,
+          "plainWhy": "Skip identical characters iteratively for free, returning leftover tail length at boundaries.",
+          "storyWhy": "Step diagonally past matching letters at zero cost until hitting a mismatch or string end."
+        },
+        {
+          "label": "2. Check memo cache & branch 3 edit ops",
+          "startLine": 12,
+          "endLine": 17,
+          "plainWhy": "Return cached subproblem or take 1 + min(delete, insert, replace) and store in memo.",
+          "storyWhy": "Look up `(i, j)` in the notebook, or buy 1 edit from delete/insert/replace and record it."
+        }
+      ],
+      "complexity": {
+        "time": "O(m * n)",
+        "space": "O(m * n)",
+        "plain": "Memoizes every mismatch state (i, j) once, cutting exponential calls down to m * n states.",
+        "story": "Each mismatch alignment is solved once and remembered."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def min_edit_distance(w1: str, w2: str) -> int:\n    m, n = len(w1), len(w2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        dp[i][0] = i\n    for j in range(n + 1):\n        dp[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if w1[i - 1] == w2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1]\n            else:\n                dp[i][j] = 1 + min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1])\n    return dp[m][n]",
+      "subgoals": [
+        {
+          "label": "1. Allocate & seed empty-prefix border walls",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Transforming a prefix of length k to or from '' costs exactly k edits.",
+          "storyWhy": "Fill the top row and left column with insertion/deletion costs from empty strings."
+        },
+        {
+          "label": "2. Fill 2D matrix by character match/mismatch",
+          "startLine": 8,
+          "endLine": 13,
+          "plainWhy": "Copy diagonal on match; otherwise pay 1 + min(delete, insert, replace).",
+          "storyWhy": "Step diagonally free on matching letters, or buy 1 edit from top, left, or corner."
+        },
+        {
+          "label": "3. Return bottom-right full conversion cost",
+          "startLine": 14,
+          "endLine": 14,
+          "plainWhy": "dp[m][n] holds minimum edit operations converting full w1 into full w2.",
+          "storyWhy": "Read the final total cost from the bottom-right corner cell."
+        }
+      ],
+      "complexity": {
+        "time": "O(m * n)",
+        "space": "O(m * n)",
+        "plain": "Iterative 2D DP fills (m+1)*(n+1) states in nested loops with no recursion stack.",
+        "story": "Fills the alignment spreadsheet row-by-row from corner to corner."
+      }
+    }
+  ],
+  "followUps": [
+    "How can you compress Edit Distance space from `O(M * N)` down to `O(min(M, N))` using two 1D rolling rows?",
+    "If insert, delete, and replace have different custom costs instead of uniform cost 1, how does the DP recurrence change?"
+  ],
+  "relatedProblemIds": [
+    "unique-grid-paths-dp",
+    "word-break-prefixes",
+    "coin-change-min-dp"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

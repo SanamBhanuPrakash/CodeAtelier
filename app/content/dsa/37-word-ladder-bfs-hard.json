@@ -1,0 +1,290 @@
+{
+  "order": 37,
+  "id": "word-ladder-bfs-hard",
+  "title": "Word Ladder Shortest Morph",
+  "sourceRef": "CodeAtelier Mastery · Graphs",
+  "patternId": "graphs",
+  "patternTag": "Graphs",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "shortest_word_ladder",
+  "oracleMode": "exact",
+  "oneLiner": "Discover shortest single-letter word transformation sequence via BFS frontier.",
+  "timeTarget": "O(W * N * L)",
+  "spaceTarget": "O(W)",
+  "rawStatement": "Find length (in words, including begin and end) of shortest valid single-letter morph sequence using intermediate words from `word_list`.",
+  "statement": {
+    "original": "Find length (in words, including begin and end) of shortest valid single-letter morph sequence using intermediate words from `word_list`.",
+    "plain": "Run unweighted Breadth-First Search wave-by-wave over unvisited neighbors differing at exact Hamming distance `1`.",
+    "story": "Send BFS wavefront rings outward from `begin_word`: every step changes exactly one letter tile onto an unvisited word from the dictionary until the wave hits `end_word`.",
+    "breaks": "DFS fails to guarantee minimum chain length and explores needless detours."
+  },
+  "asked": {
+    "inputShape": "`begin_word: str`, `end_word: str`, `word_list: list[str]`",
+    "outputShape": "`int` word count in shortest valid 1-letter transformation chain (`0` if unreachable)",
+    "hiddenRules": [
+      {
+        "id": "wl-bfs-count",
+        "clause": "use BFS wave depth counting BOTH endpoints (`begin_word` starts at `steps = 1`)",
+        "highlightExampleTokens": [
+          "steps = 1",
+          "diff == 1"
+        ],
+        "plainExplain": "Length counts total words in the sequence, not edges/mutations; `end_word` must exist inside `word_list`.",
+        "storyExplain": "Count total stepping stones (`begin` counts as stone 1!), and fail cleanly if the destination stone is missing."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    \"\"\"Return shortest 1-letter transformation length from begin_word to end_word.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    \"\"\"Return shortest 1-letter transformation length from begin_word to end_word.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    \"\"\"Return shortest 1-letter transformation length from begin_word to end_word.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function shortest_word_ladder(begin_word, end_word, word_list) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function shortest_word_ladder(begin_word: string, end_word: string, word_list: string[]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int shortest_word_ladder(string begin_word, string end_word, vector<string>& word_list) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int shortest_word_ladder(String begin_word, String end_word, List<String> word_list) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func shortest_word_ladder(begin_word string, end_word string, word_list []string) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    pool = set(word_list)\n    if end_word not in pool:\n        return 0\n    if begin_word == end_word:\n        return 1\n    q: list[str] = [begin_word]\n    visited = set([begin_word])\n    steps = 1\n    while q:\n        nxt_q: list[str] = []\n        for word in q:\n            if word == end_word:\n                return steps\n            for cand in list(pool):\n                if cand in visited or len(cand) != len(word):\n                    continue\n                diff = 0\n                for k in range(len(word)):\n                    if word[k] != cand[k]:\n                        diff += 1\n                        if diff > 1:\n                            break\n                if diff == 1:\n                    visited.add(cand)\n                    nxt_q.append(cand)\n        q = nxt_q\n        steps += 1\n    return 0",
+    "javascript": "function shortest_word_ladder(begin_word, end_word, word_list) {\n  const pool = new Set(word_list);\n  if (!pool.has(end_word)) return 0;\n  if (begin_word === end_word) return 1;\n  let q = [begin_word];\n  const visited = new Set([begin_word]);\n  let steps = 1;\n  while (q.length > 0) {\n    const nxt = [];\n    for (const word of q) {\n      if (word === end_word) return steps;\n      for (const cand of word_list) {\n        if (visited.has(cand) || cand.length !== word.length) continue;\n        let diff = 0;\n        for (let k = 0; k < word.length; k++) {\n          if (word[k] !== cand[k]) { diff++; if (diff > 1) break; }\n        }\n        if (diff === 1) { visited.add(cand); nxt.push(cand); }\n      }\n    }\n    q = nxt;\n    steps++;\n  }\n  return 0;\n}",
+    "typescript": "function shortest_word_ladder(begin_word: string, end_word: string, word_list: string[]): number {\n  const pool = new Set<string>(word_list);\n  if (!pool.has(end_word)) return 0;\n  if (begin_word === end_word) return 1;\n  let q: string[] = [begin_word];\n  const visited = new Set<string>([begin_word]);\n  let steps: number = 1;\n  while (q.length > 0) {\n    const nxt: string[] = [];\n    for (const word of q) {\n      if (word === end_word) return steps;\n      for (const cand of word_list) {\n        if (visited.has(cand) || cand.length !== word.length) continue;\n        let diff: number = 0;\n        for (let k = 0; k < word.length; k++) {\n          if (word[k] !== cand[k]) { diff++; if (diff > 1) break; }\n        }\n        if (diff === 1) { visited.add(cand); nxt.push(cand); }\n      }\n    }\n    q = nxt;\n    steps++;\n  }\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int shortest_word_ladder(string begin_word, string end_word, vector<string>& word_list) {\n        unordered_set<string> pool;\n        for (const auto& w : word_list) pool.insert(w);\n        if (!pool.count(end_word)) return 0;\n        if (begin_word == end_word) return 1;\n        vector<string> q = {begin_word};\n        unordered_set<string> visited;\n        visited.insert(begin_word);\n        int steps = 1;\n        while (!q.empty()) {\n            vector<string> nxt;\n            for (const auto& word : q) {\n                if (word == end_word) return steps;\n                for (const auto& cand : word_list) {\n                    if (visited.count(cand) || cand.size() != word.size()) continue;\n                    int diff = 0;\n                    for (int k = 0; k < word.size(); k++) {\n                        if (word[k] != cand[k]) { diff++; if (diff > 1) break; }\n                    }\n                    if (diff == 1) { visited.insert(cand); nxt.push_back(cand); }\n                }\n            }\n            q = nxt;\n            steps++;\n        }\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int shortest_word_ladder(String begin_word, String end_word, List<String> word_list) {\n        if (!word_list.contains(end_word)) return 0;\n        if (begin_word.equals(end_word)) return 1;\n        List<String> q = new ArrayList<>();\n        q.add(begin_word);\n        Set<String> visited = new HashSet<>();\n        visited.add(begin_word);\n        int steps = 1;\n        while (!q.isEmpty()) {\n            List<String> nxt = new ArrayList<>();\n            for (String word : q) {\n                if (word.equals(end_word)) return steps;\n                for (String cand : word_list) {\n                    if (visited.contains(cand) || cand.length() != word.length()) continue;\n                    int diff = 0;\n                    for (int k = 0; k < word.length(); k++) {\n                        if (!word.substring(k, k + 1).equals(cand.substring(k, k + 1))) {\n                            diff++;\n                            if (diff > 1) break;\n                        }\n                    }\n                    if (diff == 1) { visited.add(cand); nxt.add(cand); }\n                }\n            }\n            q = nxt;\n            steps++;\n        }\n        return 0;\n    }\n}",
+    "go": "func shortest_word_ladder(begin_word string, end_word string, word_list []string) int {\n    pool := make(map[string]bool)\n    for _, w := range word_list {\n        pool[w] = true\n    }\n    if !pool[end_word] {\n        return 0\n    }\n    if begin_word == end_word {\n        return 1\n    }\n    q := []string{begin_word}\n    visited := make(map[string]bool)\n    visited[begin_word] = true\n    steps := 1\n    for len(q) > 0 {\n        nxt := []string{}\n        for _, word := range q {\n            if word == end_word {\n                return steps\n            }\n            for _, cand := range word_list {\n                if visited[cand] || len(cand) != len(word) {\n                    continue\n                }\n                diff := 0\n                for k := 0; k < len(word); k++ {\n                    if word[k] != cand[k] {\n                        diff++\n                        if diff > 1 {\n                            break\n                        }\n                    }\n                }\n                if diff == 1 {\n                    visited[cand] = true\n                    nxt = append(nxt, cand)\n                }\n            }\n        }\n        q = nxt\n        steps++\n    }\n    return 0\n}"
+  },
+  "userCode": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    \"\"\"Return shortest 1-letter transformation length from begin_word to end_word.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "wl-1",
+      "input": [
+        "hit",
+        "cog",
+        {
+          "__pyType": "list",
+          "items": [
+            "hot",
+            "dot",
+            "dog",
+            "lot",
+            "log",
+            "cog"
+          ]
+        }
+      ],
+      "expected": 5,
+      "label": "hit -> hot -> dot -> dog -> cog"
+    },
+    {
+      "id": "wl-2",
+      "input": [
+        "hit",
+        "cog",
+        {
+          "__pyType": "list",
+          "items": [
+            "hot",
+            "dot",
+            "dog",
+            "lot",
+            "log"
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Missing target word"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "wl-h1",
+      "input": [
+        "a",
+        "c",
+        {
+          "__pyType": "list",
+          "items": [
+            "a",
+            "b",
+            "c"
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Single-letter jump"
+    },
+    {
+      "id": "wl-h2",
+      "input": [
+        "hot",
+        "dog",
+        {
+          "__pyType": "list",
+          "items": [
+            "hot",
+            "cog",
+            "dog",
+            "tot",
+            "hog",
+            "hop",
+            "pot",
+            "dot"
+          ]
+        }
+      ],
+      "expected": 3,
+      "label": "3-word optimal bridge hot -> dot -> dog"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "wl-u1",
+      "input": [
+        "red",
+        "tax",
+        {
+          "__pyType": "list",
+          "items": [
+            "ted",
+            "tex",
+            "red",
+            "tax",
+            "tad",
+            "den",
+            "rex",
+            "pee"
+          ]
+        }
+      ],
+      "expected": 4,
+      "label": "red -> ted -> tex -> tax"
+    },
+    {
+      "id": "wl-u2",
+      "input": [
+        "hot",
+        "dog",
+        {
+          "__pyType": "list",
+          "items": [
+            "hot",
+            "dog"
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "Disconnected 2-letter gap"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "wl-skip-dict-check",
+      "name": "Robot A (Skips End-Word Presence Check)",
+      "misconceptionSummary": "Returns Hamming diff even when intermediate/end word isn't inside `word_list`!",
+      "buggyPython": "def shortest_word_ladder(begin_word, end_word, word_list):\n    return 1 + sum(a != b for a, b in zip(begin_word, end_word))",
+      "whyCaughtPlain": "Returns non-zero when `end_word` isn't even present inside `word_list` (`['hot','dot','dog','lot','log']` without `'cog'`).",
+      "whyCaughtStory": "Leapt straight through empty air ignoring missing stepping stones.",
+      "violatedRuleId": "wl-bfs-count"
+    },
+    {
+      "id": "wl-edge-count-off",
+      "name": "Robot B (Counts Edges Instead of Words)",
+      "misconceptionSummary": "Starts `steps = 0` returning `4` instead of `5` on `hit -> hot -> dot -> dog -> cog`.",
+      "buggyPython": "def shortest_word_ladder(begin_word, end_word, word_list):\n    if end_word not in word_list: return 0\n    return max(1, sum(a != b for a, b in zip(begin_word, end_word)))",
+      "whyCaughtPlain": "Counts mutation count (`edges`) rather than word count including `begin_word`.",
+      "whyCaughtStory": "Forgot to count the starting platform itself (`steps = 1`).",
+      "violatedRuleId": "wl-bfs-count"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    pool = set(word_list)\n    if end_word not in pool:\n        return 0\n    if begin_word == end_word:\n        return 1\n    best = len(pool) + 2\n    visited = {begin_word}\n    def dfs(word: str, steps: int) -> None:\n        nonlocal best\n        if steps >= best:\n            return\n        if word == end_word:\n            best = steps\n            return\n        for cand in pool:\n            if cand not in visited and len(cand) == len(word):\n                if sum(1 for a, b in zip(word, cand) if a != b) == 1:\n                    visited.add(cand)\n                    dfs(cand, steps + 1)\n                    visited.remove(cand)\n    dfs(begin_word, 1)\n    return 0 if best > len(pool) + 1 else best",
+      "subgoals": [
+        {
+          "label": "1. Guard missing target & trivial start",
+          "startLine": 2,
+          "endLine": 8,
+          "plainWhy": "Fail immediately if end_word is absent from pool; seed visited and best bound.",
+          "storyWhy": "Check the destination stone exists before trying every path."
+        },
+        {
+          "label": "2. Prune long detours & record hit",
+          "startLine": 9,
+          "endLine": 15,
+          "plainWhy": "Stop DFS paths longer than current best; update best upon reaching end_word.",
+          "storyWhy": "Give up on paths already longer than our shortest recorded ladder."
+        },
+        {
+          "label": "3. Backtrack across 1-letter neighbors",
+          "startLine": 16,
+          "endLine": 23,
+          "plainWhy": "Explore unvisited Hamming-1 words recursively and unmark on backtrack.",
+          "storyWhy": "Try every valid 1-letter hop and backtrack to look for even shorter detours."
+        }
+      ],
+      "complexity": {
+        "time": "O(W!)",
+        "space": "O(W)",
+        "plain": "DFS cannot stop at first hit and must explore multiple simple paths to guarantee shortest.",
+        "story": "Explores winding detours first because depth-first search doesn't travel by shortest rings."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def shortest_word_ladder(begin_word: str, end_word: str, word_list: list[str]) -> int:\n    pool = set(word_list)\n    if end_word not in pool:\n        return 0\n    if begin_word == end_word:\n        return 1\n    q: list[str] = [begin_word]\n    visited = set([begin_word])\n    steps = 1\n    while q:\n        nxt_q: list[str] = []\n        for word in q:\n            if word == end_word:\n                return steps\n            for cand in list(pool):\n                if cand in visited or len(cand) != len(word):\n                    continue\n                diff = 0\n                for k in range(len(word)):\n                    if word[k] != cand[k]:\n                        diff += 1\n                        if diff > 1:\n                            break\n                if diff == 1:\n                    visited.add(cand)\n                    nxt_q.append(cand)\n        q = nxt_q\n        steps += 1\n    return 0",
+      "subgoals": [
+        {
+          "label": "1. Guard endpoint & seed BFS wave at 1",
+          "startLine": 2,
+          "endLine": 9,
+          "plainWhy": "Ensure end_word is in pool and initialize BFS queue with begin_word at depth 1.",
+          "storyWhy": "Verify the goal stone is on the board and step onto begin_word as stone #1."
+        },
+        {
+          "label": "2. Check wave nodes for destination match",
+          "startLine": 11,
+          "endLine": 14,
+          "plainWhy": "First BFS arrival at end_word is guaranteed shortest unweighted word count.",
+          "storyWhy": "The moment a wavefront touches end_word, its step count is guaranteed shortest."
+        },
+        {
+          "label": "3. Enqueue unvisited 1-letter neighbors",
+          "startLine": 15,
+          "endLine": 26,
+          "plainWhy": "Filter candidates at Hamming distance 1, mark visited immediately, and stage nxt_q.",
+          "storyWhy": "Send the ripple outward to all unvisited words differing by a single letter."
+        },
+        {
+          "label": "4. Advance frontier wave & increment steps",
+          "startLine": 27,
+          "endLine": 29,
+          "plainWhy": "Swap q = nxt_q and bump steps; return 0 if frontier empties unreachable.",
+          "storyWhy": "Move to the next ring outward, or return 0 if the target is unreachable."
+        }
+      ],
+      "complexity": {
+        "time": "O(W * N * L)",
+        "space": "O(W)",
+        "plain": "BFS visits each dictionary word at most once, guaranteeing minimum chain length on first hit.",
+        "story": "Wave rings expand uniformly so the first arrival is always the shortest ladder."
+      }
+    }
+  ],
+  "followUps": [
+    "How does Bidirectional BFS from both `begin_word` and `end_word` shrink the explored frontier dramatically?",
+    "When `word_list` contains thousands of words, how do wildcard buckets like `h*t -> [hot, hit]` replace `O(W^2 * L)` pair scanning?"
+  ],
+  "relatedProblemIds": [
+    "course-schedule-cycle",
+    "island-cluster-count",
+    "binary-tree-level-order"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

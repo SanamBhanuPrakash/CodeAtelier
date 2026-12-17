@@ -1,0 +1,271 @@
+{
+  "id": "koko-eating-bananas",
+  "title": "Minimum Speed Schedule (Binary Search)",
+  "sourceRef": "CodeAtelier Mastery · Binary Search",
+  "patternId": "binary-search",
+  "patternTag": "Binary Search",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "min_eating_speed",
+  "oracleMode": "exact",
+  "oneLiner": "Binary-search monotonic rate bounds using ceiling pile duration division.",
+  "timeTarget": "O(N log M)",
+  "spaceTarget": "O(1)",
+  "contentHash": "a5a3da68f614",
+  "rawStatement": "Given piles and deadline `h` hours (`h >= len(piles)`), find minimum integer speed `k` per hour such that ceiling division sum fits in `h`.",
+  "statement": {
+    "original": "Given piles and deadline `h` hours (`h >= len(piles)`), find minimum integer speed `k` per hour such that ceiling division sum fits in `h`.",
+    "plain": "Binary search the monotonic rate range `[1, max(piles)]`, accumulating `ceil(p / mid) = (p + mid - 1) // mid`.",
+    "story": "Binary-search the speed dial between `1` and `max(piles)`. Whenever speed `mid` finishes on time, save it as candidate `ans` and probe slower speeds!",
+    "breaks": "Ceiling integer rounding `(p + k - 1) // k` avoids float precision drift on huge inputs."
+  },
+  "asked": {
+    "inputShape": "`piles: list[int]`, `h: int` hours budget",
+    "outputShape": "`int` minimum hourly rate k finishing all piles in `<= h` hours",
+    "hiddenRules": [
+      {
+        "id": "koko-ceil",
+        "clause": "leftover partial bananas consume a full remaining hour (ceiling division)",
+        "highlightExampleTokens": [
+          "(p + mid - 1) // mid"
+        ],
+        "plainExplain": "A pile smaller than speed `k` still occupies the rest of that hour.",
+        "storyExplain": "Even 1 leftover banana ends the hour before moving to the next pile."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def min_eating_speed(piles: list[int], h: int) -> int:\n    \"\"\"Return minimum integer eating speed finishing all piles in <= h hours.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def min_eating_speed(piles: list[int], h: int) -> int:\n    \"\"\"Return minimum integer eating speed finishing all piles in <= h hours.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def min_eating_speed(piles: list[int], h: int) -> int:\n    \"\"\"Return minimum integer eating speed finishing all piles in <= h hours.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function min_eating_speed(piles, h) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function min_eating_speed(piles: number[], h: number): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int min_eating_speed(vector<int>& piles, int h) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int min_eating_speed(int[] piles, int h) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func min_eating_speed(piles []int, h int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def min_eating_speed(piles: list[int], h: int) -> int:\n    lo, hi = 1, max(piles)\n    ans = hi\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        hours = 0\n        for p in piles:\n            hours += (p + mid - 1) // mid\n        if hours <= h:\n            ans = mid\n            hi = mid - 1\n        else:\n            lo = mid + 1\n    return ans",
+    "javascript": "function min_eating_speed(piles, h) {\n  let lo = 1, hi = Math.max(...piles), ans = hi;\n  while (lo <= hi) {\n    const mid = (lo + hi) >> 1;\n    let hours = 0;\n    for (const p of piles) hours += ((p + mid - 1) / mid) | 0;\n    if (hours <= h) { ans = mid; hi = mid - 1; }\n    else lo = mid + 1;\n  }\n  return ans;\n}",
+    "typescript": "function min_eating_speed(piles: number[], h: number): number {\n  let lo: number = 1, hi: number = Math.max(...piles), ans: number = hi;\n  while (lo <= hi) {\n    const mid: number = (lo + hi) >> 1;\n    let hours: number = 0;\n    for (const p of piles) hours += ((p + mid - 1) / mid) | 0;\n    if (hours <= h) { ans = mid; hi = mid - 1; }\n    else lo = mid + 1;\n  }\n  return ans;\n}",
+    "cpp": "class Solution {\npublic:\n    int min_eating_speed(vector<int>& piles, int h) {\n        int lo = 1, hi = 1;\n        for (int p : piles) hi = max(hi, p);\n        int ans = hi;\n        while (lo <= hi) {\n            int mid = (lo + hi) >> 1;\n            int hours = 0;\n            for (int p : piles) hours += ((p + mid - 1) / mid) | 0;\n            if (hours <= h) { ans = mid; hi = mid - 1; }\n            else lo = mid + 1;\n        }\n        return ans;\n    }\n};",
+    "java": "class Solution {\n    public int min_eating_speed(int[] piles, int h) {\n        int lo = 1, hi = 1;\n        for (int p : piles) hi = Math.max(hi, p);\n        int ans = hi;\n        while (lo <= hi) {\n            int mid = (lo + hi) >> 1;\n            int hours = 0;\n            for (int p : piles) hours += ((p + mid - 1) / mid) | 0;\n            if (hours <= h) { ans = mid; hi = mid - 1; }\n            else lo = mid + 1;\n        }\n        return ans;\n    }\n}",
+    "go": "func min_eating_speed(piles []int, h int) int {\n    lo := 1\n    hi := 1\n    for _, p := range piles {\n        if p > hi {\n            hi = p\n        }\n    }\n    ans := hi\n    for lo <= hi {\n        mid := (lo + hi) >> 1\n        hours := 0\n        for _, p := range piles {\n            hours += ((p + mid - 1) / mid) | 0\n        }\n        if hours <= h {\n            ans = mid\n            hi = mid - 1\n        } else {\n            lo = mid + 1\n        }\n    }\n    return ans\n}"
+  },
+  "userCode": "def min_eating_speed(piles: list[int], h: int) -> int:\n    \"\"\"Return minimum integer eating speed finishing all piles in <= h hours.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "kk-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            6,
+            7,
+            11
+          ]
+        },
+        8
+      ],
+      "expected": 4,
+      "label": "4 piles in 8 hours"
+    },
+    {
+      "id": "kk-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            30,
+            11,
+            23,
+            4,
+            20
+          ]
+        },
+        5
+      ],
+      "expected": 30,
+      "label": "Tight deadline h == len"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "kk-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            30,
+            11,
+            23,
+            4,
+            20
+          ]
+        },
+        6
+      ],
+      "expected": 23,
+      "label": "Exact 1-hour slack"
+    },
+    {
+      "id": "kk-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        4
+      ],
+      "expected": 1,
+      "label": "Minimum unit speed 1"
+    },
+    {
+      "id": "kk-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            9,
+            12
+          ]
+        },
+        5
+      ],
+      "expected": 5,
+      "label": "Tight ceiling rounding across piles"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "kk-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            100
+          ]
+        },
+        10
+      ],
+      "expected": 10,
+      "label": "Single large pile"
+    },
+    {
+      "id": "kk-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            312884470
+          ]
+        },
+        312884469
+      ],
+      "expected": 2,
+      "label": "Minimum bump by 1 hour"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "koko-floor",
+      "name": "Robot A (Floor Division Bug)",
+      "misconceptionSummary": "Sums `sum(piles) // h` forgetting one-pile-per-hour ceiling boundaries.",
+      "buggyPython": "def min_eating_speed(piles, h):\n    total = sum(piles)\n    return max(1, (total + h - 1) // h)",
+      "whyCaughtPlain": "Fails `[30, 11, 23, 4, 20], h=6`: pile stalls waste hours so total/6 underestimates `23` vs `15`!",
+      "whyCaughtStory": "Assumes spare leftover minutes carry over across piles.",
+      "violatedRuleId": "koko-ceil"
+    },
+    {
+      "id": "koko-greedy-first",
+      "name": "Robot B (Returns First Passing Midpoint)",
+      "misconceptionSummary": "Exits as soon as `hours <= h` without searching smaller speeds.",
+      "buggyPython": "def min_eating_speed(piles, h):\n    lo, hi = 1, max(piles)\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if sum((p + mid - 1) // mid for p in piles) <= h:\n            return mid\n        lo = mid + 1\n    return hi",
+      "whyCaughtPlain": "Stops early on high valid speed (`6` instead of minimal `4`)!",
+      "whyCaughtStory": "Stopped testing slower dials the second one worked.",
+      "violatedRuleId": "koko-ceil"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def min_eating_speed(piles: list[int], h: int) -> int:\n    max_pile = max(piles)\n    k = 1\n    while k <= max_pile:\n        hours = 0\n        for p in piles:\n            hours += (p + k - 1) // k\n        if hours <= h:\n            return k\n        k += 1\n    return max_pile",
+      "subgoals": [
+        {
+          "label": "1. Probe candidate speeds upward from 1",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Test integer speeds sequentially from 1 upward without allocating a giant range.",
+          "storyWhy": "Try eating speed 1, then 2, then 3 one dial tick at a time."
+        },
+        {
+          "label": "2. Tally ceiling hours & return first pass",
+          "startLine": 5,
+          "endLine": 10,
+          "plainWhy": "Accumulate (p + k - 1) // k per pile and return the first k fitting within budget h.",
+          "storyWhy": "The very first dial setting that finishes before deadline h is the minimum speed."
+        }
+      ],
+      "complexity": {
+        "time": "O(n * M)",
+        "space": "O(1)",
+        "plain": "Tests speeds sequentially up to M = max(piles), taking linear steps in the largest pile size.",
+        "story": "Turns the speed knob one integer notch at a time instead of halving the range."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def min_eating_speed(piles: list[int], h: int) -> int:\n    lo, hi = 1, max(piles)\n    ans = hi\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        hours = 0\n        for p in piles:\n            hours += (p + mid - 1) // mid\n        if hours <= h:\n            ans = mid\n            hi = mid - 1\n        else:\n            lo = mid + 1\n    return ans",
+      "subgoals": [
+        {
+          "label": "1. Set monotonic search bounds [1, max]",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Speed max(piles) always finishes in len(piles) <= h hours, forming a valid upper bound.",
+          "storyWhy": "Anchor the fastest needed dial at max(piles) and slowest at 1."
+        },
+        {
+          "label": "2. Sum ceiling hours for candidate speed mid",
+          "startLine": 5,
+          "endLine": 8,
+          "plainWhy": "Integer ceiling (p + mid - 1) // mid accounts for partial remainder hours cleanly.",
+          "storyWhy": "Simulate how many hours speed mid needs across all banana piles."
+        },
+        {
+          "label": "3. Halve search window on feasibility",
+          "startLine": 9,
+          "endLine": 13,
+          "plainWhy": "If hours <= h, record ans = mid and probe slower speeds; otherwise raise lo.",
+          "storyWhy": "If mid beats the deadline, save it and try a slower dial; otherwise speed up."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log M)",
+        "space": "O(1)",
+        "plain": "Binary search halves [1, max(piles)] in O(log M) probes, each scanning n piles.",
+        "story": "Cuts the speed range in half each step until finding the slowest passing dial."
+      }
+    }
+  ],
+  "followUps": [
+    "How can you narrow the initial search window `[lo, hi]` using `ceil(sum(piles) / h)` as a tighter lower bound?",
+    "How does this exact binary-search-on-answer template solve Capacity To Ship Packages Within D Days?"
+  ],
+  "relatedProblemIds": [
+    "binary-search-boundary",
+    "median-two-sorted-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

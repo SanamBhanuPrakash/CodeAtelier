@@ -1,0 +1,278 @@
+{
+  "order": 2,
+  "id": "valid-anagram-counts",
+  "title": "Exact Letter Inventory Match",
+  "sourceRef": "CodeAtelier Canon · Arrays & Hashing II",
+  "patternId": "arrays-hashing",
+  "patternTag": "Arrays & Hashing II",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "is_anagram",
+  "oracleMode": "exact",
+  "oneLiner": "Compare character frequency dictionaries strictly with early length & zero-guard.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(K)",
+  "rawStatement": "Determine whether string `t` represents an exact character permutation of string `s`. Return `True` only when both inputs carry identical lengths and identical occurrence counts for every symbol; otherwise return `False`.",
+  "statement": {
+    "original": "Verify whether `t` is an exact character permutation of `s`, matching both total length and every character's exact multiplicity.",
+    "plain": "Check whether strings `s` and `t` have the exact same letters with the exact same counts (order does not matter).",
+    "story": "Count how many Scrabble tiles of each letter are in bag `s`, then check whether bag `t` has the exact same tile inventory.",
+    "breaks": "Counting ignores letter order—if a word is shifted rather than scrambled, tile inventory alone does not tell you how far each letter moved."
+  },
+  "asked": {
+    "inputShape": "s: str, t: str",
+    "outputShape": "bool (`True` or `False`)",
+    "hiddenRules": [
+      {
+        "id": "rule-counts-match",
+        "clause": "same letter counts, not just same unique letters",
+        "highlightExampleTokens": [
+          "'aacc'",
+          "'ccac'",
+          "False"
+        ],
+        "plainExplain": "`'aacc'` and `'ccac'` share the set `{'a', 'c'}`, yet `'a'` appears twice in `s` vs once in `t` -> `False`.",
+        "storyExplain": "Having the same letter types is not enough—you need the exact same tile count for each letter."
+      },
+      {
+        "id": "rule-length",
+        "clause": "lengths must match",
+        "highlightExampleTokens": [
+          "'ab'",
+          "'a'",
+          "False"
+        ],
+        "plainExplain": "Different string lengths can never be anagrams.",
+        "storyExplain": "Two bags with a different total number of tiles can never match."
+      }
+    ],
+    "glossaryWords": [
+      "anagram"
+    ]
+  },
+  "starterCode": "def is_anagram(s: str, t: str) -> bool:\n    \"\"\"Return True if t uses the exact same character counts as s.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def is_anagram(s: str, t: str) -> bool:\n    \"\"\"Return True if t uses the exact same character counts as s.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def is_anagram(s: str, t: str) -> bool:\n    \"\"\"Return True if t uses the exact same character counts as s.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function is_anagram(s, t) {\n  // TODO\n  return false;\n}",
+    "typescript": "function is_anagram(s: string, t: string): boolean {\n  // TODO\n  return false;\n}",
+    "cpp": "class Solution {\npublic:\n    bool is_anagram(string s, string t) {\n        // TODO\n        return false;\n    }\n};",
+    "java": "class Solution {\n    public boolean is_anagram(String s, String t) {\n        // TODO\n        return false;\n    }\n}",
+    "go": "func is_anagram(s string, t string) bool {\n    // TODO\n    return false\n}"
+  },
+  "languageSolutions": {
+    "python": "def is_anagram(s: str, t: str) -> bool:\n    if len(s) != len(t):\n        return False\n    counts: dict[str, int] = {}\n    for ch in s:\n        counts[ch] = counts.get(ch, 0) + 1\n    for ch in t:\n        counts[ch] = counts.get(ch, 0) - 1\n        if counts[ch] < 0:\n            return False\n    return True",
+    "javascript": "function is_anagram(s, t) {\n  if (s.length !== t.length) return false;\n  const counts = new Map();\n  for (const ch of s) counts.set(ch, (counts.get(ch) ?? 0) + 1);\n  for (const ch of t) {\n    const next = (counts.get(ch) ?? 0) - 1;\n    if (next < 0) return false;\n    counts.set(ch, next);\n  }\n  return true;\n}",
+    "typescript": "function is_anagram(s: string, t: string): boolean {\n  if (s.length !== t.length) return false;\n  const counts = new Map<string, number>();\n  for (const ch of s) counts.set(ch, (counts.get(ch) ?? 0) + 1);\n  for (const ch of t) {\n    const next: number = (counts.get(ch) ?? 0) - 1;\n    if (next < 0) return false;\n    counts.set(ch, next);\n  }\n  return true;\n}",
+    "cpp": "class Solution {\npublic:\n    bool is_anagram(string s, string t) {\n        if (s.size() != t.size()) return false;\n        unordered_map<char, int> counts;\n        for (char ch : s) counts[ch] = counts[ch] + 1;\n        for (char ch : t) {\n            counts[ch] = counts[ch] - 1;\n            if (counts[ch] < 0) return false;\n        }\n        return true;\n    }\n};",
+    "java": "class Solution {\n    public boolean is_anagram(String s, String t) {\n        if (s.length() != t.length()) return false;\n        Map<String, Integer> counts = new HashMap<>();\n        for (int i = 0; i < s.length(); i++) {\n            String ch = s.substring(i, i + 1);\n            counts.put(ch, counts.getOrDefault(ch, 0) + 1);\n        }\n        for (int i = 0; i < t.length(); i++) {\n            String ch = t.substring(i, i + 1);\n            int next = counts.getOrDefault(ch, 0) - 1;\n            if (next < 0) return false;\n            counts.put(ch, next);\n        }\n        return true;\n    }\n}",
+    "go": "func is_anagram(s string, t string) bool {\n    if len(s) != len(t) {\n        return false\n    }\n    counts := make(map[string]int)\n    for _, ch := range s {\n        counts[ch] = counts[ch] + 1\n    }\n    for _, ch := range t {\n        counts[ch] = counts[ch] - 1\n        if counts[ch] < 0 {\n            return false\n        }\n    }\n    return true\n}"
+  },
+  "userCode": "def is_anagram(s: str, t: str) -> bool:\n    \"\"\"Return True if t uses the exact same character counts as s.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "an-1",
+      "label": "Valid rearrangement",
+      "input": [
+        "anagram",
+        "nagaram"
+      ],
+      "expected": true
+    },
+    {
+      "id": "an-2",
+      "label": "Mismatched counts",
+      "input": [
+        "aacc",
+        "ccac"
+      ],
+      "expected": false
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "an-h1",
+      "label": "Empty strings",
+      "input": [
+        "",
+        ""
+      ],
+      "expected": true
+    },
+    {
+      "id": "an-h2",
+      "label": "Different lengths",
+      "input": [
+        "ab",
+        "a"
+      ],
+      "expected": false
+    },
+    {
+      "id": "an-h3",
+      "label": "Same unique set, wrong counts",
+      "input": [
+        "aaab",
+        "abbb"
+      ],
+      "expected": false
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "an-d3",
+      "label": "Day-3 Unseen: repeated pairs",
+      "input": [
+        "listen",
+        "silent"
+      ],
+      "expected": true
+    },
+    {
+      "id": "an-d3-2",
+      "label": "Day-3 Unseen: count mismatch",
+      "input": [
+        "abbc",
+        "aabc"
+      ],
+      "expected": false
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "chaff-set-only",
+      "name": "Robot A (Set-Only Bug)",
+      "misconceptionSummary": "Compares `set(s) == set(t)`, ignoring duplicate letter counts!",
+      "buggyPython": "def is_anagram(s, t):\n    return len(s) == len(t) and set(s) == set(t)",
+      "whyCaughtPlain": "Caught! `set('aacc') == set('ccac')`, yet their letter counts differ.",
+      "whyCaughtStory": "Caught! Robot A checked only which letters exist, not how many tiles of each letter you have.",
+      "violatedRuleId": "rule-counts-match"
+    },
+    {
+      "id": "chaff-no-len",
+      "name": "Robot B (Subset Bug)",
+      "misconceptionSummary": "Checks only that every char of `s` appears in `t` without checking length or counts.",
+      "buggyPython": "def is_anagram(s, t):\n    for ch in s:\n        if ch not in t:\n            return False\n    return True",
+      "whyCaughtPlain": "Caught! `'ab'` and `'a'` fail length parity, or `'aab'` vs `'ab'` misses count balance.",
+      "whyCaughtStory": "Caught! Robot B never checked whether bag `t` had extra leftover tiles.",
+      "violatedRuleId": "rule-length"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def is_anagram(s: str, t: str) -> bool:\n    if len(s) != len(t):\n        return False\n    used = [False] * len(t)\n    for ch in s:\n        matched = False\n        for j, tch in enumerate(t):\n            if not used[j] and tch == ch:\n                used[j] = True\n                matched = True\n                break\n        if not matched:\n            return False\n    return True",
+      "subgoals": [
+        {
+          "label": "1. Reject length mismatches early",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Strings with unequal character counts cannot rearrange into one another.",
+          "storyWhy": "Count total tiles in both bags before comparing individual letters."
+        },
+        {
+          "label": "2. Track consumed positions in t",
+          "startLine": 4,
+          "endLine": 11,
+          "plainWhy": "Mark each matched index in `used` so duplicate characters are paired one-to-one.",
+          "storyWhy": "Cross off each matching tile in bag `t` as you pair tiles from `s`."
+        },
+        {
+          "label": "3. Abort on missing character",
+          "startLine": 12,
+          "endLine": 14,
+          "plainWhy": "If any character lacks an unused match, return `False`; otherwise all tiles matched.",
+          "storyWhy": "Fail immediately if any letter tile cannot find an unclaimed partner."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "plain": "Scans `t` linearly for every character of `s`, incurring quadratic work.",
+        "story": "For each tile in bag `s`, you rummage through all of bag `t`."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def is_anagram(s: str, t: str) -> bool:\n    if len(s) != len(t):\n        return False\n    ordered_s = sorted(s)\n    ordered_t = sorted(t)\n    return ordered_s == ordered_t",
+      "subgoals": [
+        {
+          "label": "1. Guard unequal string lengths",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Skip sorting completely when lengths already disagree.",
+          "storyWhy": "Check bag sizes before sorting tiles alphabetically."
+        },
+        {
+          "label": "2. Canonicalize both strings by sorting",
+          "startLine": 4,
+          "endLine": 5,
+          "plainWhy": "Sorting rearranges anagrams into identical character sequences.",
+          "storyWhy": "Line up both sets of letter tiles from A to Z."
+        },
+        {
+          "label": "3. Compare sorted outputs",
+          "startLine": 6,
+          "endLine": 6,
+          "plainWhy": "Element-by-element equality confirms identical character multiplicities.",
+          "storyWhy": "Verify both sorted tile rows match slot-for-slot."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "plain": "Sorting both strings takes O(n log n) time and O(n) buffer space.",
+        "story": "Alphabetizing both bags makes mismatches obvious at the cost of sorting."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def is_anagram(s: str, t: str) -> bool:\n    if len(s) != len(t):\n        return False\n    counts: dict[str, int] = {}\n    for ch in s:\n        counts[ch] = counts.get(ch, 0) + 1\n    for ch in t:\n        counts[ch] = counts.get(ch, 0) - 1\n        if counts[ch] < 0:\n            return False\n    return True",
+      "subgoals": [
+        {
+          "label": "1. Early exit on length mismatch",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Different lengths cannot share total character counts.",
+          "storyWhy": "Check total tile count first."
+        },
+        {
+          "label": "2. Tally frequencies in s",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Count every character occurrence using `.get(ch, 0) + 1`.",
+          "storyWhy": "Fill letter jars from bag `s`."
+        },
+        {
+          "label": "3. Spend tallies against t",
+          "startLine": 7,
+          "endLine": 11,
+          "plainWhy": "If any count dips below zero, `t` carried an excess letter.",
+          "storyWhy": "Spend tiles for `t`; fail immediately if any jar dips negative."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(k)",
+        "plain": "Linear pass over both strings with hash map space bounded by unique alphabet size `k`.",
+        "story": "Walk each word once using a single tally board."
+      }
+    }
+  ],
+  "followUps": [
+    "What changes if inputs contain arbitrary Unicode code points instead of 26 lowercase ASCII letters?",
+    "How could you adapt this check to group an entire dictionary of words into anagram equivalence classes?",
+    "If characters arrive as a continuous stream where memory is fixed to 26 slots, why does a fixed int[26] array beat a hash map?"
+  ],
+  "relatedProblemIds": [
+    "group-anagrams-buckets",
+    "contains-duplicate-check",
+    "min-window-substring-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -1,0 +1,457 @@
+{
+  "id": "insert-merge-interval",
+  "title": "Insert & Merge Sorted Interval",
+  "sourceRef": "CodeAtelier Mastery · Intervals",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "Intervals",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "insert_interval",
+  "oracleMode": "exact",
+  "oneLiner": "Stream past left disjoint spans, coalesce overlapping hulls, and drain right spans.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "dce4e226177e",
+  "rawStatement": "Insert `new_iv` into non-overlapping sorted `intervals` and merge any overlapping sections in `O(n)`.",
+  "statement": {
+    "original": "Insert `new_iv` into non-overlapping sorted `intervals` and merge any overlapping sections in `O(n)`.",
+    "plain": "Pass intervals strictly before `new_iv`, stretch `[s, e]` across every touching/overlapping block, then flush `[s, e]` once intervals pass strictly after.",
+    "story": "Slide the new block across a sorted timeline: untouched meetings to the left copy cleanly, colliding meetings expand your block boundaries, and remaining meetings follow.",
+    "breaks": "Emitting at end guarantees trailing merges when `new_iv` reaches past the final meeting."
+  },
+  "asked": {
+    "inputShape": "`intervals: list[list[int]]`, `new_iv: list[int]`",
+    "outputShape": "`list[list[int]]` clean merged sorted intervals",
+    "hiddenRules": [
+      {
+        "id": "ii-touching",
+        "clause": "touching boundaries (`[1,3]` and `[3,5]`) also overlap and merge cleanly",
+        "highlightExampleTokens": [
+          "min(s, iv[0])",
+          "max(e, iv[1])"
+        ],
+        "plainExplain": "Strict `<` and `>` mean equal endpoints collapse into one span.",
+        "storyExplain": "Back-to-back zero-gap blocks snap together cleanly."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    \"\"\"Insert new_iv into sorted disjoint intervals and merge overlaps.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    \"\"\"Insert new_iv into sorted disjoint intervals and merge overlaps.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    \"\"\"Insert new_iv into sorted disjoint intervals and merge overlaps.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function insert_interval(intervals, new_iv) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function insert_interval(intervals: number[][], new_iv: number[]): number[][] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> insert_interval(vector<vector<int>>& intervals, vector<int>& new_iv) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> insert_interval(int[][] intervals, int[] new_iv) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func insert_interval(intervals [][]int, new_iv []int) [][]int {\n    // TODO: implement\n    return [][]int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    res: list[list[int]] = []\n    s, e = new_iv[0], new_iv[1]\n    placed = False\n    for iv in intervals:\n        if iv[1] < s:\n            res.append(iv)\n        elif iv[0] > e:\n            if not placed:\n                res.append([s, e])\n                placed = True\n            res.append(iv)\n        else:\n            s = min(s, iv[0])\n            e = max(e, iv[1])\n    if not placed:\n        res.append([s, e])\n    return res",
+    "javascript": "function insert_interval(intervals, new_iv) {\n  const res = [];\n  let s = new_iv[0], e = new_iv[1], placed = false;\n  for (const iv of intervals) {\n    if (iv[1] < s) {\n      res.push(iv);\n    } else if (iv[0] > e) {\n      if (!placed) { res.push([s, e]); placed = true; }\n      res.push(iv);\n    } else {\n      s = Math.min(s, iv[0]);\n      e = Math.max(e, iv[1]);\n    }\n  }\n  if (!placed) res.push([s, e]);\n  return res;\n}",
+    "typescript": "function insert_interval(intervals: number[][], new_iv: number[]): number[][] {\n  const res: number[][] = [];\n  let s: number = new_iv[0], e: number = new_iv[1], placed: boolean = false;\n  for (const iv of intervals) {\n    if (iv[1] < s) {\n      res.push(iv);\n    } else if (iv[0] > e) {\n      if (!placed) { res.push([s, e]); placed = true; }\n      res.push(iv);\n    } else {\n      s = Math.min(s, iv[0]);\n      e = Math.max(e, iv[1]);\n    }\n  }\n  if (!placed) res.push([s, e]);\n  return res;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> insert_interval(vector<vector<int>>& intervals, vector<int>& new_iv) {\n        vector<vector<int>> res;\n        int s = new_iv[0], e = new_iv[1];\n        bool placed = false;\n        for (const auto& iv : intervals) {\n            if (iv[1] < s) {\n                res.push_back(iv);\n            } else if (iv[0] > e) {\n                if (!placed) { vector<int> box = {s, e}; res.push_back(box); placed = true; }\n                res.push_back(iv);\n            } else {\n                s = min(s, iv[0]);\n                e = max(e, iv[1]);\n            }\n        }\n        if (!placed) { vector<int> box = {s, e}; res.push_back(box); }\n        return res;\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> insert_interval(int[][] intervals, int[] new_iv) {\n        List<List<Integer>> res = new ArrayList<>();\n        int s = new_iv[0], e = new_iv[1];\n        boolean placed = false;\n        for (int[] iv : intervals) {\n            if (iv[1] < s) {\n                res.add(iv);\n            } else if (iv[0] > e) {\n                if (!placed) { res.add(new int[] { s, e }); placed = true; }\n                res.add(iv);\n            } else {\n                s = Math.min(s, iv[0]);\n                e = Math.max(e, iv[1]);\n            }\n        }\n        if (!placed) res.add(new int[] { s, e });\n        return res;\n    }\n}",
+    "go": "func insert_interval(intervals [][]int, new_iv []int) [][]int {\n    res := [][]int{}\n    s := new_iv[0]\n    e := new_iv[1]\n    placed := false\n    for _, iv := range intervals {\n        if iv[1] < s {\n            res = append(res, iv)\n        } else if iv[0] > e {\n            if !placed {\n                res = append(res, []int{s, e})\n                placed = true\n            }\n            res = append(res, iv)\n        } else {\n            if iv[0] < s { s = iv[0] }\n            if iv[1] > e { e = iv[1] }\n        }\n    }\n    if !placed {\n        res = append(res, []int{s, e})\n    }\n    return res\n}"
+  },
+  "userCode": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    \"\"\"Insert new_iv into sorted disjoint intervals and merge overlaps.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ii-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                3
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                6,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              5
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              6,
+              9
+            ]
+          }
+        ]
+      },
+      "label": "Merge left"
+    },
+    {
+      "id": "ii-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                2
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                5
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                6,
+                7
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                8,
+                10
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                12,
+                16
+              ]
+            }
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            8
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              10
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              12,
+              16
+            ]
+          }
+        ]
+      },
+      "label": "Bridge multiple blocks"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ii-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            7
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              5,
+              7
+            ]
+          }
+        ]
+      },
+      "label": "Empty base list"
+    },
+    {
+      "id": "ii-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                5
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                8,
+                10
+              ]
+            }
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              5
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              8,
+              10
+            ]
+          }
+        ]
+      },
+      "label": "Insert strictly before all intervals"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ii-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                5
+              ]
+            }
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              5
+            ]
+          }
+        ]
+      },
+      "label": "Contained inside"
+    },
+    {
+      "id": "ii-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                3
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                6,
+                9
+              ]
+            }
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            6
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              9
+            ]
+          }
+        ]
+      },
+      "label": "Exact touching endpoints"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "ii-drop-end",
+      "name": "Robot A (Forgets Trailing Push)",
+      "misconceptionSummary": "Forgets `if not placed: res.append([s, e])` when `new_iv` sits at the end.",
+      "buggyPython": "def insert_interval(intervals, new_iv):\n    res, s, e, placed = [], new_iv[0], new_iv[1], False\n    for iv in intervals:\n        if iv[1] < s:\n            res.append(iv)\n        elif iv[0] > e:\n            if not placed:\n                res.append([s, e]); placed = True\n            res.append(iv)\n        else:\n            s = min(s, iv[0]); e = max(e, iv[1])\n    return res",
+      "whyCaughtPlain": "Returns `[]` on empty `intervals = []` or drops final block on `[[1,2]], [5,7]`!",
+      "whyCaughtStory": "Walked off the end of the timeline still holding the inserted card in hand.",
+      "violatedRuleId": "ii-touching"
+    },
+    {
+      "id": "ii-strict-touch",
+      "name": "Robot B (Strict `<` Touching Gap)",
+      "misconceptionSummary": "Uses `iv[1] <= s` skipping merge when endpoints touch (`[1, 3]` and `[3, 5]`).",
+      "buggyPython": "def insert_interval(intervals, new_iv):\n    res, s, e, placed = [], new_iv[0], new_iv[1], False\n    for iv in intervals:\n        if iv[1] <= s: res.append(iv)\n        elif iv[0] >= e:\n            if not placed: res.append([s, e]); placed = True\n            res.append(iv)\n        else:\n            s = min(s, iv[0]); e = max(e, iv[1])\n    if not placed: res.append([s, e])\n    return res",
+      "whyCaughtPlain": "Refuses to merge touching spans `[1, 3]` and `[3, 5]`.",
+      "whyCaughtStory": "Refused to snap two meeting blocks sharing timestamp `3`.",
+      "violatedRuleId": "ii-touching"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    combined = [list(iv) for iv in intervals]\n    combined.append(list(new_iv))\n    combined.sort(key=lambda iv: iv[0])\n    merged: list[list[int]] = [combined[0]]\n    for iv in combined[1:]:\n        if iv[0] <= merged[-1][1]:\n            merged[-1][1] = max(merged[-1][1], iv[1])\n        else:\n            merged.append(iv)\n    return merged",
+      "subgoals": [
+        {
+          "label": "1. Append new interval & full-sort",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Append new_iv and re-sort all spans by start time instead of exploiting sorted input.",
+          "storyWhy": "Toss the new block into the pile and re-sort the whole calendar."
+        },
+        {
+          "label": "2. Coalesce adjacent overlapping intervals",
+          "startLine": 5,
+          "endLine": 11,
+          "plainWhy": "Extend previous interval end when next start <= prev end; otherwise push new span.",
+          "storyWhy": "Sweep through once merging overlapping or touching meeting blocks."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "plain": "Re-sorting pays O(n log n) even though intervals are already sorted.",
+        "story": "Unnecessarily sorts an already-ordered calendar."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def insert_interval(intervals: list[list[int]], new_iv: list[int]) -> list[list[int]]:\n    res: list[list[int]] = []\n    s, e = new_iv[0], new_iv[1]\n    placed = False\n    for iv in intervals:\n        if iv[1] < s:\n            res.append(iv)\n        elif iv[0] > e:\n            if not placed:\n                res.append([s, e])\n                placed = True\n            res.append(iv)\n        else:\n            s = min(s, iv[0])\n            e = max(e, iv[1])\n    if not placed:\n        res.append([s, e])\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Track active hull [s, e] & placed flag",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Maintain mutable bounds [s, e] for the inserted block and track whether emitted.",
+          "storyWhy": "Hold the new block [s, e] in hand and remember whether you've placed it yet."
+        },
+        {
+          "label": "2. Copy left disjoint spans & flush right",
+          "startLine": 6,
+          "endLine": 12,
+          "plainWhy": "Intervals ending before s copy as-is; first interval after e triggers placing [s, e].",
+          "storyWhy": "Copy meetings cleanly before s, and drop [s, e] down once meetings pass e."
+        },
+        {
+          "label": "3. Coalesce overlapping & flush trailing",
+          "startLine": 13,
+          "endLine": 18,
+          "plainWhy": "Expand [s, e] across overlaps/touching edges and flush at end if still unplaced.",
+          "storyWhy": "Stretch your block across collisions, and place it at the end if never dropped earlier."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Single linear pass preserves pre-sorted order without sorting.",
+        "story": "Slides the new block straight into place in one pass."
+      }
+    }
+  ],
+  "followUps": [
+    "If intervals are stored in a balanced tree or you only need the insertion index without copying, how can binary search locate the overlap window in `O(log N)`?",
+    "How does this change for half-open intervals `[start, end)` where `[1, 3)` and `[3, 5)` do NOT overlap?"
+  ],
+  "relatedProblemIds": [
+    "merge-overlapping-intervals",
+    "merge-sorted-chains"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

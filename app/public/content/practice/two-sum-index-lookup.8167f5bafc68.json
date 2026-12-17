@@ -1,0 +1,421 @@
+{
+  "id": "two-sum-index-lookup",
+  "title": "Target Pair Index Lookup",
+  "sourceRef": "CodeAtelier Canon · Arrays & Hashing I",
+  "patternId": "arrays-hashing",
+  "patternTag": "Arrays & Hashing I",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "two_sum",
+  "oracleMode": "unordered_multiset",
+  "oneLiner": "Find two distinct indices summing to target in one complement-map pass.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "8167f5bafc68",
+  "rawStatement": "Locate a pair of distinct zero-based slot positions `(i, j)` (`i != j`) inside integer list `nums` satisfying `nums[i] + nums[j] == target`. Duplicate numeric values living at separate positions may pair together, while reusing a single position with itself is disallowed; return `[i, j]` in either order, or `[]` if absent.",
+  "statement": {
+    "original": "Locate two distinct zero-based positions `i != j` in `nums` whose entries total `target`. Identical values at separate positions may pair; self-pairing one slot is forbidden, and any order of the two indices is accepted.",
+    "plain": "You get a list of numbers and a target total. Find the two DIFFERENT slot positions whose numbers add up to the target, and return those two positions.",
+    "story": "Imagine lockers numbered 0, 1, 2... each holding one price tag. Walk down the row once with a notebook (`seen`): before storing each locker's tag and slot number in your notebook, check if its missing partner (`target - price`) was already written down earlier.",
+    "breaks": "A real paper notebook takes longer to scan as it grows, whereas Python's dictionary (`seen`) jumps directly to `target - price` in one instant hash lookup—AND unlike human memory, slot `0` is falsy if checked carelessly with `if seen.get(need):`."
+  },
+  "asked": {
+    "inputShape": "nums: list[int], target: int",
+    "outputShape": "list[int] of length 2 (slot indices, any order)",
+    "hiddenRules": [
+      {
+        "id": "rule-indices",
+        "clause": "return indices, not values",
+        "highlightExampleTokens": [
+          "[0, 1]",
+          "2",
+          "7"
+        ],
+        "plainExplain": "Output the 0-based positions `[0, 1]`, NOT the numbers `[2, 7]`.",
+        "storyExplain": "Give the locker numbers `[0, 1]`, not the dollar tags `[2, 7]` inside them."
+      },
+      {
+        "id": "rule-no-reuse",
+        "clause": "cannot use the same element twice",
+        "highlightExampleTokens": [
+          "[3, 2, 4]",
+          "6",
+          "[0, 0]"
+        ],
+        "plainExplain": "Index `0` (`3`) cannot pair with index `0` (`3`) to make `6`—must use `[1, 2]` (`2 + 4`).",
+        "storyExplain": "Locker 0 cannot shake hands with itself! You need two separate lockers."
+      },
+      {
+        "id": "rule-duplicates-ok",
+        "clause": "duplicate values at different slots ARE allowed",
+        "highlightExampleTokens": [
+          "[3, 3]",
+          "6",
+          "[0, 1]"
+        ],
+        "plainExplain": "If `3` appears at slot `0` AND slot `1`, `[0, 1]` is valid (two distinct indices).",
+        "storyExplain": "Two twin lockers each holding a `3` card CAN pair up because they have different locker numbers (`0` and `1`)."
+      }
+    ],
+    "glossaryWords": [
+      "indices",
+      "same element twice"
+    ]
+  },
+  "starterCode": "def two_sum(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return two distinct 0-based indices whose values sum to target.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def two_sum(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return two distinct 0-based indices whose values sum to target.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def two_sum(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return two distinct 0-based indices whose values sum to target.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function two_sum(nums, target) {\n  // TODO\n  return [];\n}",
+    "typescript": "function two_sum(nums: number[], target: number): number[] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> two_sum(vector<int>& nums, int target) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public int[] two_sum(int[] nums, int target) {\n        // TODO\n        return new int[] {};\n    }\n}",
+    "go": "func two_sum(nums []int, target int) []int {\n    // TODO\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def two_sum(nums: list[int], target: int) -> list[int]:\n    seen: dict[int, int] = {}\n    for i, num in enumerate(nums):\n        need = target - num\n        if need in seen:\n            return [seen[need], i]\n        seen[num] = i\n    return []",
+    "javascript": "function two_sum(nums, target) {\n  const seen = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const need = target - nums[i];\n    if (seen.has(need)) return [seen.get(need), i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}",
+    "typescript": "function two_sum(nums: number[], target: number): number[] {\n  const seen = new Map<number, number>();\n  for (let i = 0; i < nums.length; i++) {\n    const need: number = target - nums[i];\n    if (seen.has(need)) return [seen.get(need)!, i];\n    seen.set(nums[i], i);\n  }\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> two_sum(vector<int>& nums, int target) {\n        unordered_map<int, int> seen;\n        for (int i = 0; i < nums.size(); i++) {\n            int need = target - nums[i];\n            if (seen.count(need)) return {seen[need], i};\n            seen[nums[i]] = i;\n        }\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public int[] two_sum(int[] nums, int target) {\n        Map<Integer, Integer> seen = new HashMap<>();\n        for (int i = 0; i < nums.length; i++) {\n            int need = target - nums[i];\n            if (seen.containsKey(need)) {\n                return new int[] { seen.get(need), i };\n            }\n            seen.put(nums[i], i);\n        }\n        return new int[] {};\n    }\n}",
+    "go": "func two_sum(nums []int, target int) []int {\n    seen := make(map[int]int)\n    for i, val := range nums {\n        need := target - val\n        if prevIdx, ok := seen[need]; ok {\n            return []int{prevIdx, i}\n        }\n        seen[val] = i\n    }\n    return []int{}\n}"
+  },
+  "userCode": "def two_sum(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return two distinct 0-based indices whose values sum to target.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ex-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            7,
+            11,
+            15
+          ]
+        },
+        9
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          1
+        ]
+      },
+      "label": "Basic pair at start",
+      "explanationPlain": "nums[0] (2) + nums[1] (7) == 9 -> positions [0, 1]."
+    },
+    {
+      "id": "ex-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            2,
+            4
+          ]
+        },
+        6
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2
+        ]
+      },
+      "label": "Half-of-target trap",
+      "explanationPlain": "Cannot reuse index 0 twice (`3+3`); uses slots 1 and 2 (`2+4`)."
+    },
+    {
+      "id": "ex-3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            3
+          ]
+        },
+        6
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          1
+        ]
+      },
+      "label": "Duplicate values at distinct indices",
+      "explanationPlain": "Slot 0 and slot 1 are distinct lockers holding 3."
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "hid-neg",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -3,
+            4,
+            3,
+            90
+          ]
+        },
+        0
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          2
+        ]
+      },
+      "label": "Negative numbers & zero"
+    },
+    {
+      "id": "hid-late",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            5,
+            8,
+            12,
+            7
+          ]
+        },
+        19
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          3,
+          4
+        ]
+      },
+      "label": "Pair at end of list"
+    },
+    {
+      "id": "hid-zero-idx",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            1,
+            9,
+            4
+          ]
+        },
+        9
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          3
+        ]
+      },
+      "label": "Index 0 lookup trap (falsy 0)"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "d3-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -5,
+            2,
+            -5,
+            10
+          ]
+        },
+        -10
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          2
+        ]
+      },
+      "label": "Day-3 Unseen: negatives + duplicates"
+    },
+    {
+      "id": "d3-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            7,
+            11,
+            0
+          ]
+        },
+        0
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          3
+        ]
+      },
+      "label": "Day-3 Unseen: zero + positive"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "chaff-values",
+      "name": "Robot A (Values-Not-Indices)",
+      "misconceptionSummary": "Returns the two values `[num1, num2]` instead of their indices.",
+      "buggyPython": "def two_sum(nums, target):\n    seen = set()\n    for x in nums:\n        if target - x in seen:\n            return [target - x, x]\n        seen.add(x)\n    return []",
+      "whyCaughtPlain": "Caught! Robot A returned the numbers themselves instead of their 0-based positions.",
+      "whyCaughtStory": "Caught! Robot A handed back the dollar price tags instead of the locker numbers.",
+      "violatedRuleId": "rule-indices"
+    },
+    {
+      "id": "chaff-reuse",
+      "name": "Robot B (Same-Index Self-Pair)",
+      "misconceptionSummary": "Inserts `nums[i]` into `seen` BEFORE checking, letting an index pair with itself (`[0, 0]`).",
+      "buggyPython": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        seen[x] = i\n        if target - x in seen:\n            return [seen[target - x], i]\n    return []",
+      "whyCaughtPlain": "Caught! Checking after saving `seen[x] = i` allows `nums[0] = 3` to match itself when `target = 6`.",
+      "whyCaughtStory": "Caught! Robot B wrote locker 0 into the notebook and immediately shook hands with itself.",
+      "violatedRuleId": "rule-no-reuse"
+    },
+    {
+      "id": "chaff-falsy-zero",
+      "name": "Robot C (Truthy-Zero Bug)",
+      "misconceptionSummary": "Uses `if seen.get(need):` which treats stored index `0` as False!",
+      "buggyPython": "def two_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if seen.get(target - x):\n            return [seen[target - x], i]\n        seen[x] = i\n    return []",
+      "whyCaughtPlain": "Caught! When the needed partner sits at index `0`, `seen.get(...)` returns `0` which `if` skips as falsy.",
+      "whyCaughtStory": "Caught! Robot C looked in locker 0, saw the label '0', and thought 'zero means empty!'",
+      "violatedRuleId": "rule-duplicates-ok"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def two_sum(nums: list[int], target: int) -> list[int]:\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return []",
+      "subgoals": [
+        {
+          "label": "1. Capture array length",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Store total item count once before nested iteration.",
+          "storyWhy": "Count how many lockers sit in the hallway."
+        },
+        {
+          "label": "2. Anchor first candidate index",
+          "startLine": 3,
+          "endLine": 3,
+          "plainWhy": "Fix the left position `i` of each pair.",
+          "storyWhy": "Stand at locker `i` as your starting anchor."
+        },
+        {
+          "label": "3. Probe strictly later indices",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "Starting `j` at `i + 1` avoids self-pairing and duplicate checks.",
+          "storyWhy": "Walk every locker strictly to the right until a sum matches `target`."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Nested loop compares all distinct pairs without extra hash storage.",
+        "story": "For every locker, you walk down the entire remaining hallway."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def two_sum(nums: list[int], target: int) -> list[int]:\n    indexed = sorted((val, idx) for idx, val in enumerate(nums))\n    left, right = 0, len(indexed) - 1\n    while left < right:\n        total = indexed[left][0] + indexed[right][0]\n        if total == target:\n            return [indexed[left][1], indexed[right][1]]\n        if total < target:\n            left += 1\n        else:\n            right -= 1\n    return []",
+      "subgoals": [
+        {
+          "label": "1. Sort value-index pairs",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Preserve each element's original index before ordering by numeric value.",
+          "storyWhy": "Write each tag with its locker number onto cards, then sort by price."
+        },
+        {
+          "label": "2. Initialize opposing pointers",
+          "startLine": 3,
+          "endLine": 3,
+          "plainWhy": "Start `left` at minimum and `right` at maximum without overlap.",
+          "storyWhy": "Place calipers on the cheapest and priciest sorted cards."
+        },
+        {
+          "label": "3. Converge bounds toward target",
+          "startLine": 4,
+          "endLine": 12,
+          "plainWhy": "Advance `left` when sum is low or `right` when high, returning original indices on match.",
+          "storyWhy": "Step inward monotonically until both cards sum to `target`."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "plain": "Sorting `(value, index)` pairs enables an O(n) two-pointer sweep after O(n log n) ordering.",
+        "story": "Sorting the price tags first lets two pointers converge without a hash notebook."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def two_sum(nums: list[int], target: int) -> list[int]:\n    seen: dict[int, int] = {}\n    for i, num in enumerate(nums):\n        need = target - num\n        if need in seen:\n            return [seen[need], i]\n        seen[num] = i\n    return []",
+      "subgoals": [
+        {
+          "label": "1. Create empty lookup map",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Store `{value: index}` for numbers visited so far.",
+          "storyWhy": "Open an empty notebook mapping price -> locker number."
+        },
+        {
+          "label": "2. Compute partner & check BEFORE insert",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Checking `need in seen` before inserting prevents self-pairing and handles index `0` safely.",
+          "storyWhy": "Check the notebook first so locker `i` only pairs with earlier lockers."
+        },
+        {
+          "label": "3. Record current value -> index",
+          "startLine": 7,
+          "endLine": 8,
+          "plainWhy": "Save this item for future numbers to match against, or return `[]` if none match.",
+          "storyWhy": "Write down this locker's price and slot before walking onward."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Single pass with O(1) average hash lookups trades linear space for linear time.",
+        "story": "One single walk down the hallway using a fast notebook."
+      }
+    }
+  ],
+  "followUps": [
+    "What if the input list is already sorted ascending—can you remove the O(N) hash map for O(1) extra space?",
+    "How does this complement pattern scale to finding all unique triplets summing to zero (3Sum) without duplicate outputs?",
+    "If multiple valid index pairs exist and you must return every distinct index pair, how does the map value change?"
+  ],
+  "relatedProblemIds": [
+    "two-sum-sorted-pointers",
+    "contains-duplicate-check",
+    "group-anagrams-buckets"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

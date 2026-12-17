@@ -1,0 +1,287 @@
+{
+  "id": "tree-max-depth-dfs",
+  "title": "Binary Tree Max Depth",
+  "sourceRef": "14-Pattern Canon (Trees DFS)",
+  "patternId": "trees",
+  "patternTag": "Trees DFS",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "max_tree_depth",
+  "oracleMode": "exact",
+  "oneLiner": "Aggregate left and right subtree depths across recursive stack frames.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(H)",
+  "contentHash": "d3686eaadd64",
+  "rawStatement": "Given binary tree level-order array `(int | None)[]`, compute maximum root-to-leaf depth via DFS.",
+  "statement": {
+    "original": "Given binary tree level-order array `(int | None)[]`, compute maximum root-to-leaf depth via DFS.",
+    "plain": "Return 0 on `idx >= n` or `None`; otherwise return `1 + max(dfs(left), dfs(right))`.",
+    "story": "Descend both left and right stairwells via the recursion tower; each occupied floor adds `+1` atop its taller subtree.",
+    "breaks": "Breaks if you take `min` instead of `max` on asymmetric trees or count edges (`depth - 1`) returning `0` on a single root node."
+  },
+  "asked": {
+    "inputShape": "`level_order: list[int | None]`",
+    "outputShape": "`int` node depth",
+    "hiddenRules": [
+      {
+        "id": "none-base-case",
+        "clause": "out-of-range or `None` child returns `0` depth",
+        "highlightExampleTokens": [
+          "is None",
+          "return 0"
+        ],
+        "plainExplain": "Empty subtrees weigh 0 nodes; a leaf computes `1 + max(0, 0) = 1`.",
+        "storyExplain": "Empty slots add zero floors."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def max_tree_depth(level_order: list[int | None]) -> int:\n    \"\"\"Compute maximum root-to-leaf node depth for a level-order binary tree array.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def max_tree_depth(level_order: list[int | None]) -> int:\n    \"\"\"Compute maximum root-to-leaf node depth for a level-order binary tree array.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def max_tree_depth(level_order: list[int | None]) -> int:\n    \"\"\"Compute maximum root-to-leaf node depth for a level-order binary tree array.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function max_tree_depth(level_order) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function max_tree_depth(level_order: (number | null)[]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_tree_depth(vector<int>& level_order) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int max_tree_depth(Object[] level_order) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func max_tree_depth(level_order []int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def max_tree_depth(level_order):\n    def dfs(i):\n        if i >= len(level_order) or level_order[i] is None:\n            return 0\n        return 1 + max(dfs(2 * i + 1), dfs(2 * i + 2))\n    return dfs(0)\n",
+    "javascript": "function max_tree_depth(level_order) {\n  function dfs(i) {\n    if (i >= level_order.length || level_order[i] === null) return 0;\n    return 1 + Math.max(dfs(2 * i + 1), dfs(2 * i + 2));\n  }\n  return dfs(0);\n}",
+    "typescript": "function max_tree_depth(level_order: (number | null)[]): number {\n  function dfs(i: number): number {\n    if (i >= level_order.length || level_order[i] === null) return 0;\n    return 1 + Math.max(dfs(2 * i + 1), dfs(2 * i + 2));\n  }\n  return dfs(0);\n}",
+    "cpp": "class Solution {\npublic:\n    int dfsDepth(vector<int>& level_order, int i) {\n        if (i >= level_order.size() || level_order[i] == nullptr) return 0;\n        return 1 + max(dfsDepth(level_order, 2 * i + 1), dfsDepth(level_order, 2 * i + 2));\n    }\n    int max_tree_depth(vector<int>& level_order) {\n        return dfsDepth(level_order, 0);\n    }\n};",
+    "java": "class Solution {\n    public int dfsDepth(Object[] level_order, int i) {\n        if (i >= level_order.length || level_order[i] == null) return 0;\n        return 1 + Math.max(dfsDepth(level_order, 2 * i + 1), dfsDepth(level_order, 2 * i + 2));\n    }\n    public int max_tree_depth(Object[] level_order) {\n        return dfsDepth(level_order, 0);\n    }\n}",
+    "go": "func dfsDepth(level_order []int, i int) int {\n    if i >= len(level_order) || level_order[i] == nil {\n        return 0\n    }\n    lh := dfsDepth(level_order, 2*i+1)\n    rh := dfsDepth(level_order, 2*i+2)\n    if lh > rh {\n        return 1 + lh\n    }\n    return 1 + rh\n}\nfunc max_tree_depth(level_order []int) int {\n    return dfsDepth(level_order, 0)\n}"
+  },
+  "userCode": "def max_tree_depth(level_order: list[int | None]) -> int:\n    \"\"\"Compute maximum root-to-leaf node depth for a level-order binary tree array.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "tr-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            9,
+            20,
+            null,
+            null,
+            15,
+            7
+          ]
+        }
+      ],
+      "expected": 3,
+      "label": "Asymmetric depth 3"
+    },
+    {
+      "id": "tr-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": 0,
+      "label": "Empty tree"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "tr-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            42
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "Single root node"
+    },
+    {
+      "id": "tr-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            null,
+            3
+          ]
+        }
+      ],
+      "expected": 3,
+      "label": "Left-skewed branch"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "tr-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            null,
+            2
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Right-skewed"
+    },
+    {
+      "id": "tr-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": 3,
+      "label": "Left deepest"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "min-instead-of-max",
+      "name": "Chaff A: Uses `min` instead of `max`",
+      "misconceptionSummary": "Measures shallowest branch instead of deepest.",
+      "buggyPython": "def max_tree_depth(level_order):\n    def dfs(i):\n        if i >= len(level_order) or level_order[i] is None:\n            return 0\n        return 1 + min(dfs(2 * i + 1), dfs(2 * i + 2))\n    return dfs(0)\n",
+      "whyCaughtPlain": "On `[3, 9, 20, None, None, 15, 7]`, outputs `2` instead of `3`.",
+      "whyCaughtStory": "Reads the shorter wing height."
+    },
+    {
+      "id": "edge-count-off-by-one",
+      "name": "Chaff B: Counts edges instead of nodes",
+      "misconceptionSummary": "Subtracts 1 yielding 0 for single-node tree.",
+      "buggyPython": "def max_tree_depth(level_order):\n    def dfs(i):\n        if i >= len(level_order) or level_order[i] is None:\n            return 0\n        return 1 + max(dfs(2 * i + 1), dfs(2 * i + 2))\n    return max(0, dfs(0) - 1)\n",
+      "whyCaughtPlain": "Returns `0` for `[42]` instead of `1`.",
+      "whyCaughtStory": "Skips counting the ground floor."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def max_tree_depth(level_order):\n    best = 0\n    for idx, val in enumerate(level_order):\n        if val is None:\n            continue\n        depth = 1\n        cur = idx\n        while cur > 0:\n            cur = (cur - 1) // 2\n            depth += 1\n        if depth > best:\n            best = depth\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Visit every occupied slot",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Skip `None` placeholders and inspect every non-empty node index.",
+          "storyWhy": "Check every occupied room in the level-order building."
+        },
+        {
+          "label": "2. Climb parent links to root",
+          "startLine": 6,
+          "endLine": 10,
+          "plainWhy": "Walk `(cur - 1) // 2` up to index `0` to measure node depth directly.",
+          "storyWhy": "Count staircases climbing all the way back to the lobby."
+        },
+        {
+          "label": "3. Keep deepest level seen",
+          "startLine": 11,
+          "endLine": 13,
+          "plainWhy": "Update `best` whenever a deeper node is discovered.",
+          "storyWhy": "Remember the highest floor reached."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N)",
+        "space": "O(1)",
+        "plain": "Climbs ancestor links independently for each node without sharing subtree heights.",
+        "story": "Walks back to the lobby from every room instead of passing depth downward."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "from collections import deque\n\ndef max_tree_depth(level_order):\n    if not level_order or level_order[0] is None:\n        return 0\n    n = len(level_order)\n    queue = deque([0])\n    depth = 0\n    while queue:\n        depth += 1\n        for _ in range(len(queue)):\n            idx = queue.popleft()\n            left, right = 2 * idx + 1, 2 * idx + 2\n            if left < n and level_order[left] is not None:\n                queue.append(left)\n            if right < n and level_order[right] is not None:\n                queue.append(right)\n    return depth",
+      "subgoals": [
+        {
+          "label": "1. Guard empty root & seed BFS queue",
+          "startLine": 4,
+          "endLine": 8,
+          "plainWhy": "Return `0` on empty trees; otherwise enqueue root index `0`.",
+          "storyWhy": "Start your level-by-level floor survey from the root entrance."
+        },
+        {
+          "label": "2. Process one complete tree level",
+          "startLine": 9,
+          "endLine": 12,
+          "plainWhy": "Snapshot `len(queue)` so each outer loop tick counts exactly one depth tier.",
+          "storyWhy": "Sweep every room on the current floor before climbing to the next."
+        },
+        {
+          "label": "3. Enqueue valid left & right children",
+          "startLine": 13,
+          "endLine": 18,
+          "plainWhy": "Push non-None child indices `2*idx+1` and `2*idx+2` inside bounds.",
+          "storyWhy": "Queue non-empty staircases leading up to the next floor."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "Iterative level-order BFS visits each node once using up to O(W) frontier space.",
+        "story": "Sweeps the tree floor by floor without recursion depth limits."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def max_tree_depth(level_order):\n    def dfs(i):\n        if i >= len(level_order) or level_order[i] is None:\n            return 0\n        return 1 + max(dfs(2 * i + 1), dfs(2 * i + 2))\n    return dfs(0)",
+      "subgoals": [
+        {
+          "label": "1. Base case on missing / None node",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Out-of-bounds indices and `None` slots contribute `0` height.",
+          "storyWhy": "Empty stairwells add zero floors."
+        },
+        {
+          "label": "2. Combine left & right subtree depths",
+          "startLine": 5,
+          "endLine": 5,
+          "plainWhy": "Add `1` for the current node atop `max(left, right)`.",
+          "storyWhy": "Take the taller stairwell below and add `+1` for this floor."
+        },
+        {
+          "label": "3. Launch DFS from root",
+          "startLine": 6,
+          "endLine": 6,
+          "plainWhy": "Kick off recursion at root index `0`.",
+          "storyWhy": "Start measuring from the ground-floor root."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(H)",
+        "plain": "Visits each node once with stack depth bounded by tree height `H`.",
+        "story": "Explores each branch down and aggregates heights on the return climb."
+      }
+    }
+  ],
+  "followUps": [
+    "How does finding the *minimum* root-to-leaf depth differ when a node has only one child?",
+    "Why can iterative BFS or explicit-stack DFS outperform recursive DFS on a deeply skewed 10,000-node tree?"
+  ],
+  "relatedProblemIds": [
+    "invert-binary-tree",
+    "binary-tree-level-order"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

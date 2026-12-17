@@ -1,0 +1,439 @@
+{
+  "order": 29,
+  "id": "merge-k-sorted-streams-hard",
+  "title": "Merge K Sorted Lists",
+  "sourceRef": "CodeAtelier Mastery · Heap / Priority Queue",
+  "patternId": "heap",
+  "patternTag": "Heap / Priority Queue",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "merge_k_lists",
+  "oracleMode": "exact",
+  "oneLiner": "Pairwise divide-and-conquer merges k sorted lists across log2(k) tournament rounds.",
+  "timeTarget": "O(N log k)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Given `k` individually sorted streams/lists, merge them into one sorted output in `O(N log k)`.",
+  "statement": {
+    "original": "Given `k` individually sorted streams/lists, merge them into one sorted output in `O(N log k)`.",
+    "plain": "Pairwise divide-and-conquer merges `k` streams across `log2(k)` tournament rounds in exact `O(N log k)` time.",
+    "story": "Run a bracket tournament folding lists 2-at-a-time cleanly down to 1 champion stream in `log k` rounds.",
+    "breaks": "Sequential 1-by-1 accumulation degenerates to O(N * k) whenever early lists grow huge."
+  },
+  "asked": {
+    "inputShape": "`lists: list[list[int]]` `k` sorted streams",
+    "outputShape": "`list[int]` unified sorted sequence",
+    "hiddenRules": [
+      {
+        "id": "mk-pairwise",
+        "clause": "fold sorted pairs in log2(k) tournament rounds avoiding O(N * k) serial buildup",
+        "highlightExampleTokens": [
+          "range(0, len(cur), 2)"
+        ],
+        "plainExplain": "Handling odd counts cleanly via empty identity `[]` handles arbitrary `k` without index errors.",
+        "storyExplain": "Give odd-numbered teams a clean bye (`[]`) each bracket round."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    \"\"\"Merge k individually sorted lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    \"\"\"Merge k individually sorted lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    \"\"\"Merge k individually sorted lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function merge_k_lists(lists) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function merge_k_lists(lists: number[][]): number[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> merge_k_lists(vector<vector<int>>& lists) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> merge_k_lists(int[][] lists) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func merge_k_lists(lists [][]int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    if not lists:\n        return []\n    def merge_two(x: list[int], y: list[int]) -> list[int]:\n        i, j, out = 0, 0, []\n        while i < len(x) and j < len(y):\n            if x[i] <= y[j]:\n                out.append(x[i])\n                i += 1\n            else:\n                out.append(y[j])\n                j += 1\n        while i < len(x):\n            out.append(x[i])\n            i += 1\n        while j < len(y):\n            out.append(y[j])\n            j += 1\n        return out\n\n    cur = lists\n    while len(cur) > 1:\n        nxt: list[list[int]] = []\n        for i in range(0, len(cur), 2):\n            l1 = cur[i]\n            l2 = cur[i + 1] if i + 1 < len(cur) else []\n            nxt.append(merge_two(l1, l2))\n        cur = nxt\n    return cur[0]",
+    "javascript": "function merge_k_lists(lists) {\n  if (!lists.length) return [];\n  function mergeTwo(x, y) {\n    let i = 0, j = 0;\n    const out = [];\n    while (i < x.length && j < y.length) {\n      if (x[i] <= y[j]) out.push(x[i++]);\n      else out.push(y[j++]);\n    }\n    while (i < x.length) out.push(x[i++]);\n    while (j < y.length) out.push(y[j++]);\n    return out;\n  }\n  let cur = lists;\n  while (cur.length > 1) {\n    const nxt = [];\n    for (let i = 0; i < cur.length; i += 2) {\n      nxt.push(mergeTwo(cur[i], cur[i + 1] ?? []));\n    }\n    cur = nxt;\n  }\n  return cur[0];\n}",
+    "typescript": "function merge_k_lists(lists: number[][]): number[] {\n  if (!lists.length) return [];\n  function mergeTwo(x: number[], y: number[]): number[] {\n    let i = 0, j = 0;\n    const out: number[] = [];\n    while (i < x.length && j < y.length) {\n      if (x[i] <= y[j]) out.push(x[i++]);\n      else out.push(y[j++]);\n    }\n    while (i < x.length) out.push(x[i++]);\n    while (j < y.length) out.push(y[j++]);\n    return out;\n  }\n  let cur: number[][] = lists;\n  while (cur.length > 1) {\n    const nxt: number[][] = [];\n    for (let i = 0; i < cur.length; i += 2) {\n      nxt.push(mergeTwo(cur[i], cur[i + 1] ?? []));\n    }\n    cur = nxt;\n  }\n  return cur[0];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> mergeTwo(vector<int>& x, vector<int>& y) {\n        int i = 0, j = 0;\n        vector<int> out;\n        while (i < x.size() && j < y.size()) {\n            if (x[i] <= y[j]) out.push_back(x[i++]);\n            else out.push_back(y[j++]);\n        }\n        while (i < x.size()) out.push_back(x[i++]);\n        while (j < y.size()) out.push_back(y[j++]);\n        return out;\n    }\n    vector<int> merge_k_lists(vector<vector<int>>& lists) {\n        if (lists.empty()) return {};\n        vector<vector<int>> cur = lists;\n        while (cur.size() > 1) {\n            vector<vector<int>> nxt;\n            for (int i = 0; i < cur.size(); i += 2) {\n                vector<int> r = i + 1 < cur.size() ? cur[i + 1] : vector<int>{};\n                nxt.push_back(mergeTwo(cur[i], r));\n            }\n            cur = nxt;\n        }\n        return cur[0];\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> mergeTwo(int[] x, int[] y) {\n        int i = 0, j = 0;\n        List<Integer> out = new ArrayList<>();\n        while (i < x.length && j < y.length) {\n            if (x[i] <= y[j]) out.add(x[i++]);\n            else out.add(y[j++]);\n        }\n        while (i < x.length) out.add(x[i++]);\n        while (j < y.length) out.add(y[j++]);\n        return out;\n    }\n    public List<Integer> merge_k_lists(int[][] lists) {\n        if (lists.length == 0) return new ArrayList<>();\n        List<int[]> cur = Arrays.copyOf(lists, lists.length);\n        while (cur.size() > 1) {\n            List<int[]> nxt = new ArrayList<>();\n            for (int i = 0; i < cur.size(); i += 2) {\n                int[] l2 = i + 1 < cur.size() ? cur.get(i + 1) : new int[] {};\n                nxt.add(mergeTwo(cur.get(i), l2));\n            }\n            cur = nxt;\n        }\n        return cur.get(0);\n    }\n}",
+    "go": "func mergeTwoLists(x, y []int) []int {\n    i := 0\n    j := 0\n    out := []int{}\n    for i < len(x) && j < len(y) {\n        if x[i] <= y[j] {\n            out = append(out, x[i])\n            i++\n        } else {\n            out = append(out, y[j])\n            j++\n        }\n    }\n    for i < len(x) {\n        out = append(out, x[i])\n        i++\n    }\n    for j < len(y) {\n        out = append(out, y[j])\n        j++\n    }\n    return out\n}\nfunc merge_k_lists(lists [][]int) []int {\n    if len(lists) == 0 {\n        return []int{}\n    }\n    cur := lists\n    for len(cur) > 1 {\n        nxt := [][]int{}\n        for i := 0; i < len(cur); i += 2 {\n            right := []int{}\n            if i+1 < len(cur) {\n                right = cur[i+1]\n            }\n            nxt = append(nxt, mergeTwoLists(cur[i], right))\n        }\n        cur = nxt\n    }\n    return cur[0]\n}"
+  },
+  "userCode": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    \"\"\"Merge k individually sorted lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "mk-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                4,
+                5
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                3,
+                4
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                6
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          1,
+          2,
+          3,
+          4,
+          4,
+          5,
+          6
+        ]
+      },
+      "label": "3 sorted streams"
+    },
+    {
+      "id": "mk-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                5
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": []
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      "label": "Mixed empty & populated streams"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "mk-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Zero lists"
+    },
+    {
+      "id": "mk-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": []
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1
+        ]
+      },
+      "label": "Contains empty sublist"
+    },
+    {
+      "id": "mk-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": []
+            },
+            {
+              "__pyType": "list",
+              "items": []
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Multiple empty streams"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "mk-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                5,
+                10
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                2
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                7
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                0
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          1,
+          2,
+          3,
+          5,
+          7,
+          10
+        ]
+      },
+      "label": "4 uneven streams"
+    },
+    {
+      "id": "mk-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                9
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2,
+          3,
+          4,
+          9
+        ]
+      },
+      "label": "Odd 3-way bye check"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "mk-only-two",
+      "name": "Robot A (Drops Lists Beyond Index 1)",
+      "misconceptionSummary": "Merges only `lists[0]` and `lists[1]` ignoring remaining k - 2 sorted lists.",
+      "buggyPython": "def merge_k_lists(lists):\n    if len(lists) <= 1:\n        return lists[0] if lists else []\n    a, b = lists[0], lists[1]\n    return sorted(a + b)",
+      "whyCaughtPlain": "Drops `lists[2:]` on `[[1,4,5],[1,3,4],[2,6]]`.",
+      "whyCaughtStory": "Stopped after merging just the first two streams.",
+      "violatedRuleId": "mk-pairwise"
+    },
+    {
+      "id": "mk-round-odd-drop",
+      "name": "Robot B (Drops Odd Bye List)",
+      "misconceptionSummary": "Forgets odd trailing list `lists[-1]` when `len(cur)` is odd.",
+      "buggyPython": "def merge_k_lists(lists):\n    if not lists: return []\n    cur = lists\n    while len(cur) > 1:\n        nxt = [sorted(cur[i] + cur[i+1]) for i in range(0, len(cur) - 1, 2)]\n        cur = nxt\n    return cur[0]",
+      "whyCaughtPlain": "Silently drops the last odd stream `[2, 6]` on 3 streams!",
+      "whyCaughtStory": "Eliminated the odd-numbered team instead of giving them a bye.",
+      "violatedRuleId": "mk-pairwise"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    k = len(lists)\n    ptrs = [0] * k\n    out: list[int] = []\n    while True:\n        best_idx = -1\n        for i in range(k):\n            if ptrs[i] < len(lists[i]):\n                if best_idx == -1 or lists[i][ptrs[i]] < lists[best_idx][ptrs[best_idx]]:\n                    best_idx = i\n        if best_idx == -1:\n            break\n        out.append(lists[best_idx][ptrs[best_idx]])\n        ptrs[best_idx] += 1\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Initialize k read pointers",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Track the next unconsumed index for each of the k input streams.",
+          "storyWhy": "Place one bookmark at the front of each of the k sorted streams."
+        },
+        {
+          "label": "2. Scan all k heads for minimum value",
+          "startLine": 6,
+          "endLine": 12,
+          "plainWhy": "Linearly inspect every non-exhausted stream head to locate the smallest item.",
+          "storyWhy": "Ask all k bookmarks who holds the smallest next number."
+        },
+        {
+          "label": "3. Emit winner & advance its pointer",
+          "startLine": 13,
+          "endLine": 14,
+          "plainWhy": "Append the smallest head value and step only that stream's cursor forward.",
+          "storyWhy": "Take the smallest card and slide that stream's bookmark one slot ahead."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * k)",
+        "space": "O(N + k)",
+        "plain": "Performs O(k) comparisons for each of the N total elements emitted.",
+        "story": "Checks every single stream head again for every single output element."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "import heapq\n\ndef merge_k_lists(lists: list[list[int]]) -> list[int]:\n    heap: list[tuple[int, int, int]] = []\n    for list_idx, stream in enumerate(lists):\n        if stream:\n            heapq.heappush(heap, (stream[0], list_idx, 0))\n    out: list[int] = []\n    while heap:\n        val, list_idx, elem_idx = heapq.heappop(heap)\n        out.append(val)\n        nxt_idx = elem_idx + 1\n        if nxt_idx < len(lists[list_idx]):\n            heapq.heappush(heap, (lists[list_idx][nxt_idx], list_idx, nxt_idx))\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Seed min-heap with stream heads",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "Push (value, list_idx, 0) for each non-empty stream into a size-k min-heap.",
+          "storyWhy": "Put the first card from every non-empty stream into a priority dispenser."
+        },
+        {
+          "label": "2. Pop smallest item into output",
+          "startLine": 9,
+          "endLine": 11,
+          "plainWhy": "Extract the global minimum candidate in O(log k) time.",
+          "storyWhy": "Pull the smallest card off the top of the priority dispenser."
+        },
+        {
+          "label": "3. Refill heap with next element from stream",
+          "startLine": 12,
+          "endLine": 14,
+          "plainWhy": "Push the successor from the same stream if any elements remain.",
+          "storyWhy": "Feed the next card from that same stream back into the dispenser."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log k)",
+        "space": "O(N + k)",
+        "plain": "Bounded size-k min-heap reduces each head selection from O(k) to O(log k).",
+        "story": "The priority queue remembers the order of candidates so you only do log(k) work per item."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def merge_k_lists(lists: list[list[int]]) -> list[int]:\n    if not lists:\n        return []\n    def merge_two(x: list[int], y: list[int]) -> list[int]:\n        i, j, out = 0, 0, []\n        while i < len(x) and j < len(y):\n            if x[i] <= y[j]:\n                out.append(x[i])\n                i += 1\n            else:\n                out.append(y[j])\n                j += 1\n        while i < len(x):\n            out.append(x[i])\n            i += 1\n        while j < len(y):\n            out.append(y[j])\n            j += 1\n        return out\n\n    cur = lists\n    while len(cur) > 1:\n        nxt: list[list[int]] = []\n        for i in range(0, len(cur), 2):\n            l1 = cur[i]\n            l2 = cur[i + 1] if i + 1 < len(cur) else []\n            nxt.append(merge_two(l1, l2))\n        cur = nxt\n    return cur[0]",
+      "subgoals": [
+        {
+          "label": "1. Guard empty input stream list",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Return [] immediately when no sorted streams are supplied.",
+          "storyWhy": "Exit cleanly if there are zero streams to combine."
+        },
+        {
+          "label": "2. Define 2-way linear list merger",
+          "startLine": 4,
+          "endLine": 19,
+          "plainWhy": "Zipper-merge any two sorted arrays in O(len(x) + len(y)) time.",
+          "storyWhy": "Create a helper that cleanly zips two sorted tracks into one."
+        },
+        {
+          "label": "3. Fold pairs across log2(k) tournament rounds",
+          "startLine": 21,
+          "endLine": 29,
+          "plainWhy": "Pair adjacent streams (using [] bye for odd tails) until 1 unified stream remains.",
+          "storyWhy": "Run knockout tournament rounds pairing streams 2-at-a-time down to 1 winner."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log k)",
+        "space": "O(N)",
+        "plain": "Each element participates in at most ceil(log2(k)) pairwise merge rounds with zero heap overhead.",
+        "story": "Halves the number of streams each bracket round until only one champion stream remains."
+      }
+    }
+  ],
+  "followUps": [
+    "When streams arrive lazily as iterators that do not fit in memory, why is the size-`k` min-heap preferable to pairwise divide-and-conquer?",
+    "How do you avoid extra wrapper tuple allocation in C++/Java/Python when merging linked-list `ListNode` objects instead of integer arrays?"
+  ],
+  "relatedProblemIds": [
+    "merge-sorted-chains",
+    "kth-largest-heap",
+    "top-k-frequent-elements"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

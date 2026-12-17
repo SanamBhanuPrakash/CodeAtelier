@@ -1,0 +1,381 @@
+{
+  "order": 31,
+  "id": "binary-tree-level-order",
+  "title": "Level-Order Tree Traversal",
+  "sourceRef": "CodeAtelier Mastery · Trees DFS",
+  "patternId": "trees",
+  "patternTag": "Trees DFS",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "level_order_values",
+  "oracleMode": "exact",
+  "oneLiner": "Snapshot BFS frontier cleanly level-by-level while skipping empty None leaves.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Return node values grouped into sublists level-by-level from top to bottom (omitting `None` gaps).",
+  "statement": {
+    "original": "Return node values grouped into sublists level-by-level from top to bottom (omitting `None` gaps).",
+    "plain": "Step BFS frontier by frozen snapshot per depth wave so children enqueue into the next depth list cleanly.",
+    "story": "Capture one whole floor at a time in a camera wave (`row`), queuing occupied left/right stairs for the floor below.",
+    "breaks": "Appending children to `q` while iterating without separating generations flattens levels together."
+  },
+  "asked": {
+    "inputShape": "`level_order: list[int | None]`",
+    "outputShape": "`list[list[int]]` grouped depth-by-depth",
+    "hiddenRules": [
+      {
+        "id": "lot-skip-null",
+        "clause": "skip `None` placeholders while grouping each depth cleanly into sublists",
+        "highlightExampleTokens": [
+          "if val is not None",
+          "res.append(row)"
+        ],
+        "plainExplain": "Empty node gaps do not belong inside output value rows.",
+        "storyExplain": "Don't seat invisible guests (`None`) at the level table."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    \"\"\"Group binary tree node values level-by-level from top to bottom.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    \"\"\"Group binary tree node values level-by-level from top to bottom.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    \"\"\"Group binary tree node values level-by-level from top to bottom.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function level_order_values(level_order) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function level_order_values(level_order: (number | null)[]): number[][] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> level_order_values(vector<int>& level_order) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> level_order_values(Object[] level_order) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func level_order_values(level_order []int) [][]int {\n    // TODO: implement\n    return [][]int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    if not level_order or level_order[0] is None:\n        return []\n    res: list[list[int]] = []\n    q: list[int] = [0]\n    n = len(level_order)\n    while q:\n        row: list[int] = []\n        nxt_q: list[int] = []\n        for idx in q:\n            val = level_order[idx]\n            if val is not None:\n                row.append(val)\n                li, ri = 2 * idx + 1, 2 * idx + 2\n                if li < n and level_order[li] is not None:\n                    nxt_q.append(li)\n                if ri < n and level_order[ri] is not None:\n                    nxt_q.append(ri)\n        if row:\n            res.append(row)\n        q = nxt_q\n    return res",
+    "javascript": "function level_order_values(level_order) {\n  if (!level_order.length || level_order[0] === null) return [];\n  const res = [];\n  let q = [0];\n  const n = level_order.length;\n  while (q.length > 0) {\n    const row = [], nxt = [];\n    for (const idx of q) {\n      const val = level_order[idx];\n      if (val !== null) {\n        row.push(val);\n        if (2 * idx + 1 < n && level_order[2 * idx + 1] !== null) nxt.push(2 * idx + 1);\n        if (2 * idx + 2 < n && level_order[2 * idx + 2] !== null) nxt.push(2 * idx + 2);\n      }\n    }\n    if (row.length) res.push(row);\n    q = nxt;\n  }\n  return res;\n}",
+    "typescript": "function level_order_values(level_order: (number | null)[]): number[][] {\n  if (!level_order.length || level_order[0] === null) return [];\n  const res: number[][] = [];\n  let q: number[] = [0];\n  const n: number = level_order.length;\n  while (q.length > 0) {\n    const row: number[] = [], nxt: number[] = [];\n    for (const idx of q) {\n      const val = level_order[idx];\n      if (val !== null) {\n        row.push(val);\n        if (2 * idx + 1 < n && level_order[2 * idx + 1] !== null) nxt.push(2 * idx + 1);\n        if (2 * idx + 2 < n && level_order[2 * idx + 2] !== null) nxt.push(2 * idx + 2);\n      }\n    }\n    if (row.length) res.push(row);\n    q = nxt;\n  }\n  return res;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> level_order_values(vector<int>& level_order) {\n        if (level_order.empty() || level_order[0] == nullptr) return {};\n        vector<vector<int>> res;\n        vector<int> q = {0};\n        int n = level_order.size();\n        while (!q.empty()) {\n            vector<int> row;\n            vector<int> nxt;\n            for (int idx : q) {\n                if (level_order[idx] != nullptr) {\n                    row.push_back(level_order[idx]);\n                    if (2 * idx + 1 < n && level_order[2 * idx + 1] != nullptr) nxt.push_back(2 * idx + 1);\n                    if (2 * idx + 2 < n && level_order[2 * idx + 2] != nullptr) nxt.push_back(2 * idx + 2);\n                }\n            }\n            if (!row.empty()) res.push_back(row);\n            q = nxt;\n        }\n        return res;\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> level_order_values(Object[] level_order) {\n        if (level_order.length == 0 || level_order[0] == null) return new ArrayList<>();\n        List<List<Integer>> res = new ArrayList<>();\n        List<Integer> q = new int[] { 0 };\n        int n = level_order.length;\n        while (!q.isEmpty()) {\n            List<Integer> row = new ArrayList<>();\n            List<Integer> nxt = new ArrayList<>();\n            for (int idx : q) {\n                if (level_order[idx] != null) {\n                    row.add(level_order[idx]);\n                    if (2 * idx + 1 < n && level_order[2 * idx + 1] != null) nxt.add(2 * idx + 1);\n                    if (2 * idx + 2 < n && level_order[2 * idx + 2] != null) nxt.add(2 * idx + 2);\n                }\n            }\n            if (!row.isEmpty()) res.add(row);\n            q = nxt;\n        }\n        return res;\n    }\n}",
+    "go": "func level_order_values(level_order []int) [][]int {\n    if len(level_order) == 0 || level_order[0] == nil {\n        return [][]int{}\n    }\n    res := [][]int{}\n    q := []int{0}\n    n := len(level_order)\n    for len(q) > 0 {\n        row := []int{}\n        nxt := []int{}\n        for _, idx := range q {\n            if level_order[idx] != nil {\n                row = append(row, level_order[idx])\n                if 2*idx+1 < n && level_order[2*idx+1] != nil {\n                    nxt = append(nxt, 2*idx+1)\n                }\n                if 2*idx+2 < n && level_order[2*idx+2] != nil {\n                    nxt = append(nxt, 2*idx+2)\n                }\n            }\n        }\n        if len(row) > 0 {\n            res = append(res, row)\n        }\n        q = nxt\n    }\n    return res\n}"
+  },
+  "userCode": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    \"\"\"Group binary tree node values level-by-level from top to bottom.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "lo-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            9,
+            20,
+            null,
+            null,
+            15,
+            7
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              9,
+              20
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              15,
+              7
+            ]
+          }
+        ]
+      },
+      "label": "Three depth tiers"
+    },
+    {
+      "id": "lo-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              3
+            ]
+          }
+        ]
+      },
+      "label": "Two full levels"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "lo-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Empty tree"
+    },
+    {
+      "id": "lo-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            null
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Explicit null root"
+    },
+    {
+      "id": "lo-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            2,
+            null,
+            4,
+            null,
+            null,
+            null
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              0
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              4
+            ]
+          }
+        ]
+      },
+      "label": "Zero value & unbalanced branch"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "lo-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            null,
+            4
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              4
+            ]
+          }
+        ]
+      },
+      "label": "Left-skewed chain"
+    },
+    {
+      "id": "lo-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              5
+            ]
+          }
+        ]
+      },
+      "label": "Single root node"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "lot-flat-bug",
+      "name": "Robot A (Flattens Tree into One List)",
+      "misconceptionSummary": "Returns `[x for x in level_order if x is not None]` instead of grouping by tree depth.",
+      "buggyPython": "def level_order_values(level_order):\n    return [[x for x in level_order if x is not None]] if level_order else []",
+      "whyCaughtPlain": "Puts all 5 nodes into 1 flat sublist on `[3, 9, 20, None, None, 15, 7]` instead of 3 depth tiers.",
+      "whyCaughtStory": "Squashed every floor of the building into one lobby.",
+      "violatedRuleId": "lot-skip-null"
+    },
+    {
+      "id": "lot-include-nones",
+      "name": "Robot B (Keeps Null Leaves Inside Rows)",
+      "misconceptionSummary": "Slices power-of-two ranges keeping `None` inside rows.",
+      "buggyPython": "def level_order_values(level_order):\n    res, i, sz = [], 0, 1\n    while i < len(level_order):\n        res.append(level_order[i:i+sz])\n        i += sz; sz *= 2\n    return res",
+      "whyCaughtPlain": "Leaks `None` entries into `[None, None, 15, 7]`.",
+      "whyCaughtStory": "Printed empty air seats (`None`) inside the level seating chart.",
+      "violatedRuleId": "lot-skip-null"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    n = len(level_order)\n    res: list[list[int]] = []\n    def dfs(idx: int, depth: int) -> None:\n        if idx >= n or level_order[idx] is None:\n            return\n        if depth == len(res):\n            res.append([])\n        res[depth].append(level_order[idx])\n        dfs(2 * idx + 1, depth + 1)\n        dfs(2 * idx + 2, depth + 1)\n    dfs(0, 0)\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Initialize depth-bucket matrix",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Grow res dynamically as DFS reaches new tree depths.",
+          "storyWhy": "Set up an expandable list of floor rows."
+        },
+        {
+          "label": "2. Append node to its depth row",
+          "startLine": 4,
+          "endLine": 9,
+          "plainWhy": "Guard null/out-of-bounds slots, ensure row exists, and append node value.",
+          "storyWhy": "Visit the current room and drop its value into its floor's list."
+        },
+        {
+          "label": "3. Recurse left then right child",
+          "startLine": 10,
+          "endLine": 13,
+          "plainWhy": "Pre-order left-before-right traversal ensures each depth row stays left-to-right.",
+          "storyWhy": "Explore the left staircase before the right so every floor stays ordered."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Recursive DFS tracks depth manually and can hit recursion stack limits on deep skewed trees.",
+        "story": "Climbs up and down staircases carrying depth labels rather than sweeping floor-by-floor."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def level_order_values(level_order: list[int | None]) -> list[list[int]]:\n    if not level_order or level_order[0] is None:\n        return []\n    res: list[list[int]] = []\n    q: list[int] = [0]\n    n = len(level_order)\n    while q:\n        row: list[int] = []\n        nxt_q: list[int] = []\n        for idx in q:\n            val = level_order[idx]\n            if val is not None:\n                row.append(val)\n                li, ri = 2 * idx + 1, 2 * idx + 2\n                if li < n and level_order[li] is not None:\n                    nxt_q.append(li)\n                if ri < n and level_order[ri] is not None:\n                    nxt_q.append(ri)\n        if row:\n            res.append(row)\n        q = nxt_q\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Guard null root & seed wave at 0",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Return [] for empty/null roots, otherwise start BFS frontier at root index 0.",
+          "storyWhy": "Check the front lobby isn't empty, then place room 0 in the first wave."
+        },
+        {
+          "label": "2. Snapshot current level values",
+          "startLine": 8,
+          "endLine": 13,
+          "plainWhy": "Collect every non-null node from the frozen current frontier into row.",
+          "storyWhy": "Photograph everyone standing on the current floor without mixing floors."
+        },
+        {
+          "label": "3. Enqueue valid children for next wave",
+          "startLine": 14,
+          "endLine": 18,
+          "plainWhy": "Check 2*idx+1 and 2*idx+2 bounds and enqueue non-null children into nxt_q.",
+          "storyWhy": "Line up valid left and right stairways into tomorrow's wave."
+        },
+        {
+          "label": "4. Commit non-empty row & advance wave",
+          "startLine": 19,
+          "endLine": 22,
+          "plainWhy": "Append completed level row to res and swap frontier to nxt_q.",
+          "storyWhy": "Save the floor snapshot and step down to the next generation."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Visits every reachable node once in pure breadth-first wave order.",
+        "story": "Sweeps cleanly top-to-bottom one level per iteration."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you adapt level-order BFS to return a zigzag traversal (reversing odd-depth rows)?",
+    "How would you return only the rightmost visible value at each level (Binary Tree Right Side View)?"
+  ],
+  "relatedProblemIds": [
+    "invert-binary-tree",
+    "tree-max-depth-dfs",
+    "word-ladder-bfs-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

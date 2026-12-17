@@ -1,0 +1,298 @@
+{
+  "order": 24,
+  "id": "daily-temperatures-stack",
+  "title": "Daily Warmer Forecast Wait",
+  "sourceRef": "CodeAtelier Mastery · Stack",
+  "patternId": "stack",
+  "patternTag": "Stack",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "daily_temps",
+  "oracleMode": "exact",
+  "oneLiner": "Maintain a monotonic decreasing index stack resolving cooler prior days on spikes.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "For each day `i`, return how many days until a strictly warmer temperature. Put `0` if none occurs later.",
+  "statement": {
+    "original": "For each day `i`, return how many days until a strictly warmer temperature. Put `0` if none occurs later.",
+    "plain": "Push indices onto a monotonic decreasing stack; when a hotter temperature arrives, pop unresolved cooler days and fill `i - prev`.",
+    "story": "Cold days wait in an unresolved stack tower; a warm spike pops every cooler day shorter than itself off the top and stamps `(today - day)`.",
+    "breaks": "Equal temperatures do NOT count as warmer (`>` vs `>=`)."
+  },
+  "asked": {
+    "inputShape": "`temps: list[int]` daily temperatures",
+    "outputShape": "`list[int]` days to wait per index (`0` if never warmer)",
+    "hiddenRules": [
+      {
+        "id": "dt-strictly-warmer",
+        "clause": "strictly greater `temps[i] > temps[prev]` required; equal temperatures continue waiting",
+        "highlightExampleTokens": [
+          "temps[stack[-1]] < t"
+        ],
+        "plainExplain": "Use `<` so identical days stay on the stack waiting for a genuinely warmer day.",
+        "storyExplain": "70° followed by 70° isn't warmer yet—keep waiting."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def daily_temps(temps: list[int]) -> list[int]:\n    \"\"\"Return days to wait for a strictly warmer temperature at each index.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def daily_temps(temps: list[int]) -> list[int]:\n    \"\"\"Return days to wait for a strictly warmer temperature at each index.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def daily_temps(temps: list[int]) -> list[int]:\n    \"\"\"Return days to wait for a strictly warmer temperature at each index.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function daily_temps(temps) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function daily_temps(temps: number[]): number[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> daily_temps(vector<int>& temps) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public int[] daily_temps(int[] temps) {\n        // TODO: implement\n        return new int[] {};\n    }\n}",
+    "go": "func daily_temps(temps []int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def daily_temps(temps: list[int]) -> list[int]:\n    ans = [0] * len(temps)\n    stack: list[int] = []\n    for i, t in enumerate(temps):\n        while stack and temps[stack[-1]] < t:\n            prev = stack.pop()\n            ans[prev] = i - prev\n        stack.append(i)\n    return ans",
+    "javascript": "function daily_temps(temps) {\n  const ans = new Array(temps.length).fill(0);\n  const stack = [];\n  for (let i = 0; i < temps.length; i++) {\n    while (stack.length > 0 && temps[stack[stack.length - 1]] < temps[i]) {\n      const prev = stack.pop();\n      ans[prev] = i - prev;\n    }\n    stack.push(i);\n  }\n  return ans;\n}",
+    "typescript": "function daily_temps(temps: number[]): number[] {\n  const ans: number[] = new Array(temps.length).fill(0);\n  const stack: number[] = [];\n  for (let i = 0; i < temps.length; i++) {\n    while (stack.length > 0 && temps[stack[stack.length - 1]] < temps[i]) {\n      const prev: number = stack.pop()!;\n      ans[prev] = i - prev;\n    }\n    stack.push(i);\n  }\n  return ans;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> daily_temps(vector<int>& temps) {\n        vector<int> ans(temps.size(), 0);\n        vector<int> st;\n        for (int i = 0; i < temps.size(); i++) {\n            while (!st.empty() && temps[st.back()] < temps[i]) {\n                int prev = st.back();\n                st.pop_back();\n                ans[prev] = i - prev;\n            }\n            st.push_back(i);\n        }\n        return ans;\n    }\n};",
+    "java": "class Solution {\n    public int[] daily_temps(int[] temps) {\n        int[] ans = new int[temps.length];\n        List<Integer> st = new ArrayList<>();\n        for (int i = 0; i < temps.length; i++) {\n            while (!st.isEmpty() && temps[st.back()] < temps[i]) {\n                int prev = st.pop_back();\n                ans[prev] = i - prev;\n            }\n            st.add(i);\n        }\n        return ans;\n    }\n}",
+    "go": "func daily_temps(temps []int) []int {\n    ans := make([]int, len(temps))\n    st := []int{}\n    for i, t := range temps {\n        for len(st) > 0 && temps[st[len(st)-1]] < t {\n            prev := st[len(st)-1]\n            st = st[:len(st)-1]\n            ans[prev] = i - prev\n        }\n        st = append(st, i)\n    }\n    return ans\n}"
+  },
+  "userCode": "def daily_temps(temps: list[int]) -> list[int]:\n    \"\"\"Return days to wait for a strictly warmer temperature at each index.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "dt-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            73,
+            74,
+            75,
+            71,
+            69,
+            72,
+            76,
+            73
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          1,
+          4,
+          2,
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "label": "Standard weekly trace"
+    },
+    {
+      "id": "dt-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            60,
+            50,
+            65
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          2,
+          1,
+          0
+        ]
+      },
+      "label": "Dip then spike"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "dt-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            70,
+            70,
+            71
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          2,
+          1,
+          0
+        ]
+      },
+      "label": "Equal temperatures wait"
+    },
+    {
+      "id": "dt-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            90
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0
+        ]
+      },
+      "label": "Single day forecast"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "dt-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            80,
+            75,
+            70
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          0,
+          0
+        ]
+      },
+      "label": "Monotonic cooling"
+    },
+    {
+      "id": "dt-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            30,
+            40,
+            50,
+            60
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          1,
+          1,
+          0
+        ]
+      },
+      "label": "Strict daily rise"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "dt-lte-bug",
+      "name": "Robot A (Counts Equal Temp as Warmer)",
+      "misconceptionSummary": "Uses `temps[stack[-1]] <= t` instead of `<`.",
+      "buggyPython": "def daily_temps(temps):\n    ans = [0] * len(temps)\n    st = []\n    for i, t in enumerate(temps):\n        while st and temps[st[-1]] <= t:\n            p = st.pop()\n            ans[p] = i - p\n        st.append(i)\n    return ans",
+      "whyCaughtPlain": "Outputs `1` instead of `0` on flat sequences `[70, 70]`.",
+      "whyCaughtStory": "Celebrates flat weather as a warm spike.",
+      "violatedRuleId": "dt-strictly-warmer"
+    },
+    {
+      "id": "dt-val-not-idx",
+      "name": "Robot B (Stores Temp Instead of Diff)",
+      "misconceptionSummary": "Writes temperature delta instead of waiting day count.",
+      "buggyPython": "def daily_temps(temps):\n    ans = [0] * len(temps)\n    st = []\n    for i, t in enumerate(temps):\n        while st and temps[st[-1]] < t:\n            p = st.pop()\n            ans[p] = t - temps[p]\n        st.append(i)\n    return ans",
+      "whyCaughtPlain": "Stores degrees difference instead of wait duration `i - prev`.",
+      "whyCaughtStory": "Reported the thermometer spike instead of counting days.",
+      "violatedRuleId": "dt-strictly-warmer"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def daily_temps(temps: list[int]) -> list[int]:\n    ans = [0] * len(temps)\n    for i in range(len(temps)):\n        for j in range(i + 1, len(temps)):\n            if temps[j] > temps[i]:\n                ans[i] = j - i\n                break\n    return ans",
+      "subgoals": [
+        {
+          "label": "1. Pre-allocate zero wait array",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Default every day's wait duration to 0 when no warmer day appears later.",
+          "storyWhy": "Stamp 0 on every calendar slot before scanning forward."
+        },
+        {
+          "label": "2. Scan forward for first strictly warmer day",
+          "startLine": 3,
+          "endLine": 7,
+          "plainWhy": "Check future indices j > i in order and break immediately on the first warmer temperature.",
+          "storyWhy": "Walk forward day by day from i until you meet the very first hotter day."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "plain": "Scans forward from every single day, performing quadratic work on cooling streaks.",
+        "story": "Every cold day repeats the same walk down the calendar."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def daily_temps(temps: list[int]) -> list[int]:\n    ans = [0] * len(temps)\n    stack: list[int] = []\n    for i, t in enumerate(temps):\n        while stack and temps[stack[-1]] < t:\n            prev = stack.pop()\n            ans[prev] = i - prev\n        stack.append(i)\n    return ans",
+      "subgoals": [
+        {
+          "label": "1. Initialize wait output & index stack",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Store pending unresolved indices in monotonic non-increasing temperature order.",
+          "storyWhy": "Keep an empty waiting tower for cold days whose warm spike hasn't arrived yet."
+        },
+        {
+          "label": "2. Pop cooler days on warmer spike",
+          "startLine": 5,
+          "endLine": 7,
+          "plainWhy": "Strictly smaller top indices get resolved with wait distance i - prev.",
+          "storyWhy": "Today's warmer spike pops every shorter cold day off the tower and stamps its wait."
+        },
+        {
+          "label": "3. Defer current day on stack",
+          "startLine": 8,
+          "endLine": 8,
+          "plainWhy": "Push index i so future warmer days can resolve it later.",
+          "storyWhy": "Place today onto the top of the waiting tower before moving to tomorrow."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Each index is pushed once and popped at most once on the monotonic stack.",
+        "story": "Every day enters and exits the waiting tower at most one time."
+      }
+    }
+  ],
+  "followUps": [
+    "Can you solve Daily Temperatures in O(1) auxiliary space beyond the output array by scanning backward and jumping with `j += ans[j]`?",
+    "How does the algorithm change if the forecast wraps around circularly (like Next Greater Element II)?"
+  ],
+  "relatedProblemIds": [
+    "largest-histogram-rect-hard",
+    "valid-brackets-stack"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

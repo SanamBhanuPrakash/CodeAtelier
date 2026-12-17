@@ -1,0 +1,59 @@
+{
+  "order": 4,
+  "id": "input-replay-concept-demo",
+  "title": "Interactive Input & Replay Lab",
+  "sourceRef": "Concept 4 + ADR-014 Determinism Demo",
+  "patternId": "foundations",
+  "patternTag": "Foundations (Input / Loop)",
+  "difficulty": "easy",
+  "mode": "script",
+  "oracleMode": "exact",
+  "oneLiner": "Trace live stdin consumption, integer coercion, and branched conditionals.",
+  "timeTarget": "O(1)",
+  "spaceTarget": "O(1)",
+  "rawStatement": "Demonstrates deterministic Python execution with blocking `input()`, `random`, and `time.sleep()`—running identically across Chrome, Firefox, and Safari without SharedArrayBuffer.",
+  "statement": {
+    "original": "Read two inputs from stdin and compute their sum alongside deterministic pseudo-random feedback.",
+    "plain": "Try running a script that asks for interactive `input()`—the sandbox pauses cleanly, prompts you, and replays deterministically.",
+    "story": "Think of a ticket counter that pauses cleanly to ask your name, then replays from the start with your ticket stamped so randomness and timers stay identical.",
+    "breaks": "Side effects outside Python's sandboxed virtual filesystem do not persist across replays."
+  },
+  "starterCode": "import random, time\n\nsecret = random.randint(1, 5)\nname = input(\"Your name: \")\nguess = int(input(\"Pick a number 1-5: \"))\ntime.sleep(0.5)\nif guess == secret:\n    print(f\"Nice {name}! Secret was {secret}.\")\nelse:\n    print(f\"Hi {name}, you picked {guess}; secret was {secret}.\")\n",
+  "starterStub": "import random, time\n\nsecret = random.randint(1, 5)\nname = input(\"Your name: \")\nguess = int(input(\"Pick a number 1-5: \"))\ntime.sleep(0.5)\nif guess == secret:\n    print(f\"Nice {name}! Secret was {secret}.\")\nelse:\n    print(f\"Hi {name}, you picked {guess}; secret was {secret}.\")\n",
+  "starterStubs": {
+    "python": "import random, time\n\nsecret = random.randint(1, 5)\nname = input(\"Your name: \")\nguess = int(input(\"Pick a number 1-5: \"))\ntime.sleep(0.5)\nif guess == secret:\n    print(f\"Nice {name}! Secret was {secret}.\")\nelse:\n    print(f\"Hi {name}, you picked {guess}; secret was {secret}.\")\n",
+    "javascript": "const name = \"Explorer\";\nlet count = 3;\nlet stepSum = 0;\nfor (let i = 1; i <= count; i++) {\n  stepSum += i * 10;\n  console.log(\"Turn\", i, \"-> sum =\", stepSum);\n}\nconsole.log(\"Finished run for\", name);",
+    "typescript": "const name: string = \"Explorer\";\nconst count: number = 3;\nlet stepSum: number = 0;\nfor (let i = 1; i <= count; i++) {\n  stepSum += i * 10;\n  console.log(\"Turn\", i, \"-> sum =\", stepSum);\n}\nconsole.log(\"Finished run for\", name);",
+    "cpp": "int main() {\n  string name = \"Explorer\";\n  int count = 3;\n  int stepSum = 0;\n  for (int i = 1; i <= count; i++) {\n    stepSum += i * 10;\n    cout << \"Turn \" << i << \" sum=\" << stepSum << endl;\n  }\n  return 0;\n}",
+    "java": "class Solution {\n    public static void main(String[] args) {\n        String name = \"Explorer\";\n        int count = 3;\n        int stepSum = 0;\n        for (int i = 1; i <= count; i++) {\n            stepSum += i * 10;\n            System.out.println(\"Turn \" + i + \" sum=\" + stepSum);\n        }\n    }\n}",
+    "go": "package main\nimport \"fmt\"\nfunc main() {\n    name := \"Explorer\"\n    count := 3\n    stepSum := 0\n    for i := 1; i <= count; i++ {\n        stepSum += i * 10\n        fmt.Println(\"Turn\", i, \"sum=\", stepSum, name)\n    }\n}"
+  },
+  "languageSolutions": {
+    "python": "import random, time\n\nsecret = random.randint(1, 5)\nname = input(\"Your name: \")\nguess = int(input(\"Pick a number 1-5: \"))\ntime.sleep(0.5)\nif guess == secret:\n    print(f\"Nice {name}! Secret was {secret}.\")\nelse:\n    print(f\"Hi {name}, you picked {guess}; secret was {secret}.\")\n",
+    "javascript": "const name = \"Explorer\";\nlet count = 3;\nlet stepSum = 0;\nfor (let i = 1; i <= count; i++) {\n  stepSum += i * 10;\n  console.log(\"Turn\", i, \"-> sum =\", stepSum);\n}\nconsole.log(\"Finished run for\", name);",
+    "typescript": "const name: string = \"Explorer\";\nconst count: number = 3;\nlet stepSum: number = 0;\nfor (let i = 1; i <= count; i++) {\n  stepSum += i * 10;\n  console.log(\"Turn\", i, \"-> sum =\", stepSum);\n}\nconsole.log(\"Finished run for\", name);",
+    "cpp": "int main() {\n  string name = \"Explorer\";\n  int count = 3;\n  int stepSum = 0;\n  for (int i = 1; i <= count; i++) {\n    stepSum += i * 10;\n    cout << \"Turn \" << i << \" sum=\" << stepSum << endl;\n  }\n  return 0;\n}",
+    "java": "class Solution {\n    public static void main(String[] args) {\n        String name = \"Explorer\";\n        int count = 3;\n        int stepSum = 0;\n        for (int i = 1; i <= count; i++) {\n            stepSum += i * 10;\n            System.out.println(\"Turn \" + i + \" sum=\" + stepSum);\n        }\n    }\n}",
+    "go": "package main\nimport \"fmt\"\nfunc main() {\n    name := \"Explorer\"\n    count := 3\n    stepSum := 0\n    for i := 1; i <= count; i++ {\n        stepSum += i * 10\n        fmt.Println(\"Turn\", i, \"sum=\", stepSum, name)\n    }\n}"
+  },
+  "userCode": "import random, time\n\nsecret = random.randint(1, 5)\nname = input(\"Your name: \")\nguess = int(input(\"Pick a number 1-5: \"))\ntime.sleep(0.5)\nif guess == secret:\n    print(f\"Nice {name}! Secret was {secret}.\")\nelse:\n    print(f\"Hi {name}, you picked {guess}; secret was {secret}.\")\n",
+  "examples": [],
+  "hiddenTests": [],
+  "unseenDay3Tests": [],
+  "chaffs": [],
+  "solutions": [],
+  "followUps": [
+    "Why must deterministic educational sandboxes seed pseudo-randomness and stub clocks across stdin replay passes?",
+    "How can you avoid re-reading already-processed prefix inputs when scaling interactive traces to multi-round loops?"
+  ],
+  "relatedProblemIds": [
+    "sum-range-loop-basics",
+    "two-sum-index-lookup"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -4,7 +4,7 @@ import { ProblemsHubClient } from "@/components/ProblemsHubClient";
 export const metadata: Metadata = {
   title: "14-Pattern Training Hub",
   description:
-    "Filter 16 curated Python problems spanning all 14 canonical FAANG interview patterns, Probe-and-Catch counterexamples, and BYOP debugging.",
+    "Filter 44 curated polyglot coding problems spanning all 14 canonical FAANG interview patterns, Probe-and-Catch counterexamples, and BYOP debugging.",
 };
 
 export default async function ProblemsPage({

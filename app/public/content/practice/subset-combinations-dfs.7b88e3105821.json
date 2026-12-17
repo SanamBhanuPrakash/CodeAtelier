@@ -1,0 +1,404 @@
+{
+  "id": "subset-combinations-dfs",
+  "title": "Power-Set State Explorer",
+  "sourceRef": "14-Pattern Canon (Backtracking)",
+  "patternId": "backtracking",
+  "patternTag": "Backtracking",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "all_subsets",
+  "oracleMode": "exact",
+  "oneLiner": "Snapshot active paths after include/skip branches and pop cleanly.",
+  "timeTarget": "O(N * 2^N)",
+  "spaceTarget": "O(N) stack",
+  "contentHash": "7b88e3105821",
+  "rawStatement": "Given distinct integers `nums`, enumerate every subset in include-then-exclude DFS order using clean backtracking state rollback.",
+  "statement": {
+    "original": "Given distinct integers `nums`, enumerate every subset in include-then-exclude DFS order using clean backtracking state rollback.",
+    "plain": "Push `nums[i]`, recurse deeper, call `path.pop()`, recurse exclude branch, and append `path.copy()` at leaf `i == len(nums)`.",
+    "story": "Take a Polaroid copy (`path.copy()`) at each leaf; otherwise erasing via `.pop()` erases shared references in `res`.",
+    "breaks": "Breaks catastrophically if you write `res.append(path)` without `.copy()` (every saved list empties cleanly to `[]` at termination) or omit `path.pop()`."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`",
+    "outputShape": "`list[list[int]]` all `2^N` subsets",
+    "hiddenRules": [
+      {
+        "id": "copy-on-leaf",
+        "clause": "append a fresh copy `path.copy()` rather than mutable alias `path`",
+        "highlightExampleTokens": [
+          "path.copy()",
+          "list(path)"
+        ],
+        "plainExplain": "Shared list references mutate in-place during downstream `.pop()` cleanup.",
+        "storyExplain": "File a copy of the list instead of pointing every slot to the same erasing whiteboard."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def all_subsets(nums: list[int]) -> list[list[int]]:\n    \"\"\"Enumerate all subsets of distinct nums in include-then-exclude DFS order.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def all_subsets(nums: list[int]) -> list[list[int]]:\n    \"\"\"Enumerate all subsets of distinct nums in include-then-exclude DFS order.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def all_subsets(nums: list[int]) -> list[list[int]]:\n    \"\"\"Enumerate all subsets of distinct nums in include-then-exclude DFS order.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function all_subsets(nums) {\n  // TODO\n  return [];\n}",
+    "typescript": "function all_subsets(nums: number[]): number[][] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> all_subsets(vector<int>& nums) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> all_subsets(int[] nums) {\n        // TODO\n        return new ArrayList<>();\n    }\n}",
+    "go": "func all_subsets(nums []int) [][]int {\n    // TODO\n    return [][]int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def all_subsets(nums):\n    res = []\n    path = []\n    def dfs(i):\n        if i == len(nums):\n            res.append(list(path))\n            return\n        path.append(nums[i])\n        dfs(i + 1)\n        path.pop()\n        dfs(i + 1)\n    dfs(0)\n    return res\n",
+    "javascript": "function all_subsets(nums) {\n  const res = [];\n  const path = [];\n  function dfs(i) {\n    if (i === nums.length) {\n      res.push([...path]);\n      return;\n    }\n    path.push(nums[i]);\n    dfs(i + 1);\n    path.pop();\n    dfs(i + 1);\n  }\n  dfs(0);\n  return res;\n}",
+    "typescript": "function all_subsets(nums: number[]): number[][] {\n  const res: number[][] = [];\n  const path: number[] = [];\n  function dfs(i: number): void {\n    if (i === nums.length) {\n      res.push([...path]);\n      return;\n    }\n    path.push(nums[i]);\n    dfs(i + 1);\n    path.pop();\n    dfs(i + 1);\n  }\n  dfs(0);\n  return res;\n}",
+    "cpp": "class Solution {\npublic:\n    void dfsSub(vector<int>& nums, int i, vector<int>& path, vector<vector<int>>& res) {\n        if (i == nums.size()) {\n            res.push_back(path.slice());\n            return;\n        }\n        path.push_back(nums[i]);\n        dfsSub(nums, i + 1, path, res);\n        path.pop_back();\n        dfsSub(nums, i + 1, path, res);\n    }\n    vector<vector<int>> all_subsets(vector<int>& nums) {\n        vector<vector<int>> res;\n        vector<int> path;\n        dfsSub(nums, 0, path, res);\n        return res;\n    }\n};",
+    "java": "class Solution {\n    public void dfsSub(int[] nums, int i, List<Integer> path, List<List<Integer>> res) {\n        if (i == nums.length) {\n            res.add(new ArrayList<>(path));\n            return;\n        }\n        path.add(nums[i]);\n        dfsSub(nums, i + 1, path, res);\n        path.pop();\n        dfsSub(nums, i + 1, path, res);\n    }\n    public List<List<Integer>> all_subsets(int[] nums) {\n        List<List<Integer>> res = new ArrayList<>();\n        List<Integer> path = new ArrayList<>();\n        dfsSub(nums, 0, path, res);\n        return res;\n    }\n}",
+    "go": "func dfsSub(nums []int, i int, path []int, res [][]int) [][]int {\n    if i == len(nums) {\n        snap := append([]int{}, path...)\n        return append(res, snap)\n    }\n    res = dfsSub(nums, i+1, append(path, nums[i]), res)\n    res = dfsSub(nums, i+1, path, res)\n    return res\n}\nfunc all_subsets(nums []int) [][]int {\n    return dfsSub(nums, 0, []int{}, [][]int{})\n}"
+  },
+  "userCode": "def all_subsets(nums: list[int]) -> list[list[int]]:\n    \"\"\"Enumerate all subsets of distinct nums in include-then-exclude DFS order.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "bt-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              1
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ]
+      },
+      "label": "2-item power set"
+    },
+    {
+      "id": "bt-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              1
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              2
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ]
+      },
+      "label": "3-item power set"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "bt-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            7
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              7
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ]
+      },
+      "label": "Single item toggle"
+    },
+    {
+      "id": "bt-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -1,
+            0
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              -1,
+              0
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              -1
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              0
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ]
+      },
+      "label": "Negatives and zero"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "bt-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ]
+      },
+      "label": "Empty power set"
+    },
+    {
+      "id": "bt-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              4
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              4
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ]
+      },
+      "label": "Order preserved"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "shared-path-ref-alias",
+      "name": "Chaff A: Appends `path` alias without `.copy()`",
+      "misconceptionSummary": "Forgets Python lists append by reference.",
+      "buggyPython": "def all_subsets(nums):\n    res, path = [], []\n    def dfs(i):\n        if i == len(nums):\n            res.append(path)\n            return\n        path.append(nums[i])\n        dfs(i + 1)\n        path.pop()\n        dfs(i + 1)\n    dfs(0)\n    return res\n",
+      "whyCaughtPlain": "Every entry mutates to `[]` by function return.",
+      "whyCaughtStory": "Erasing the live `path` board wipes every saved entry.",
+      "violatedRuleId": "copy-on-leaf"
+    },
+    {
+      "id": "missing-pop-undo",
+      "name": "Chaff B: Omits `path.pop()` before skip branch",
+      "misconceptionSummary": "Forgets backtracking state rollback.",
+      "buggyPython": "def all_subsets(nums):\n    res, path = [], []\n    def dfs(i):\n        if i == len(nums):\n            res.append(path.copy())\n            return\n        path.append(nums[i])\n        dfs(i + 1)\n        dfs(i + 1)\n    dfs(0)\n    return res\n",
+      "whyCaughtPlain": "Includes stale items on the exclude branch.",
+      "whyCaughtStory": "Forgets to empty the tray before taking the empty fork."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def all_subsets(nums):\n    res = []\n    def dfs(i, cur):\n        if i == len(nums):\n            res.append(cur)\n            return\n        dfs(i + 1, cur + [nums[i]])\n        dfs(i + 1, cur)\n    dfs(0, [])\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Collect leaf list at depth N",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Append completed subset `cur` once every index decision has been made.",
+          "storyWhy": "File away the completed selection once you reach the end of the line."
+        },
+        {
+          "label": "2. Branch by cloning cur + [nums[i]]",
+          "startLine": 7,
+          "endLine": 8,
+          "plainWhy": "Copy a brand-new list at every include edge instead of sharing and popping one buffer.",
+          "storyWhy": "Photocopy the entire tray on every branch instead of reusing one whiteboard."
+        },
+        {
+          "label": "3. Start recursion from empty list",
+          "startLine": 9,
+          "endLine": 10,
+          "plainWhy": "Invoke `dfs(0, [])` and return accumulated subsets.",
+          "storyWhy": "Launch from index `0` with an empty tray."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^2 * 2^N)",
+        "space": "O(N * 2^N)",
+        "plain": "Allocates a new partial list copy at every internal tree edge before leaf emission.",
+        "story": "Duplicates the tray at every single branch instead of only at leaves."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def all_subsets(nums):\n    res = []\n    path = []\n    def dfs(i):\n        if i == len(nums):\n            res.append(list(path))\n            return\n        path.append(nums[i])\n        dfs(i + 1)\n        path.pop()\n        dfs(i + 1)\n    dfs(0)\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Init shared path & snapshot at leaf",
+          "startLine": 2,
+          "endLine": 7,
+          "plainWhy": "Copy `list(path)` only at leaves so downstream pops never mutate saved results.",
+          "storyWhy": "Snap a Polaroid copy of the whiteboard only when a full path finishes."
+        },
+        {
+          "label": "2. Explore include, undo, then exclude",
+          "startLine": 8,
+          "endLine": 11,
+          "plainWhy": "Push `nums[i]`, explore, call `path.pop()` to restore state, then recurse exclude branch.",
+          "storyWhy": "Try adding item `i`, erase it cleanly, then explore skipping item `i`."
+        },
+        {
+          "label": "3. Trigger DFS from index 0",
+          "startLine": 12,
+          "endLine": 13,
+          "plainWhy": "Start backtracking at `0` and return `res`.",
+          "storyWhy": "Start at slot `0` and return every photographed subset."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * 2^N)",
+        "space": "O(N)",
+        "plain": "Reuses one mutable `path` stack across all 2^N subsets, copying only at leaves.",
+        "story": "One shared whiteboard keeps temporary recursion overhead at O(N)."
+      }
+    }
+  ],
+  "followUps": [
+    "What changes in the skip branch if `nums` can contain duplicate values and output subsets must be unique?",
+    "How does iterative bitmask enumeration `for mask in range(1 << len(nums))` compare with recursive backtracking?"
+  ],
+  "relatedProblemIds": [
+    "combination-sum-backtrack",
+    "n-queens-count-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

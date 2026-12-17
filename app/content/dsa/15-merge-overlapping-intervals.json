@@ -1,0 +1,406 @@
+{
+  "order": 15,
+  "id": "merge-overlapping-intervals",
+  "title": "Coalesce Time Windows",
+  "sourceRef": "14-Pattern Canon (Intervals & Greedy)",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "Intervals & Greedy",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "merge_intervals",
+  "oracleMode": "exact",
+  "oneLiner": "Sort by start timestamp and preserve max end across enclosed spans.",
+  "timeTarget": "O(N log N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Given intervals `[start, end]`, sort by start and merge all overlapping or touching intervals cleanly.",
+  "statement": {
+    "original": "Given intervals `[start, end]`, sort by start and merge all overlapping or touching intervals cleanly.",
+    "plain": "Sort spans ascending, then stretch the previous merged interval's right edge with `max(prev_end, cur_end)` whenever `cur_start <= prev_end`.",
+    "story": "Weld adjacent bookings together while taking the wider `max` finish time so enclosed short spans never shrink longer bookings.",
+    "breaks": "Breaks if you overwrite `merged[-1][1] = end` without `max()` (`[[1, 6], [2, 4]]` truncates to `[1, 4]`), or use `<` instead of `<=` (`[1, 4], [4, 5]`)."
+  },
+  "asked": {
+    "inputShape": "`intervals: list[list[int]]`",
+    "outputShape": "`list[list[int]]` coalesced sorted spans",
+    "hiddenRules": [
+      {
+        "id": "max-end-guard",
+        "clause": "extend with `max(prev_end, end)` for nested spans",
+        "highlightExampleTokens": [
+          "end > merged[-1][1]",
+          "max("
+        ],
+        "plainExplain": "Enclosed sub-intervals must preserve the larger enclosing right endpoint.",
+        "storyExplain": "Short afternoon appointments cannot chop off all-day meetings."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    \"\"\"Merge all overlapping or touching [start, end] intervals and return them sorted.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    \"\"\"Merge all overlapping or touching [start, end] intervals and return them sorted.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    \"\"\"Merge all overlapping or touching [start, end] intervals and return them sorted.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function merge_intervals(intervals) {\n  // TODO\n  return [];\n}",
+    "typescript": "function merge_intervals(intervals: number[][]): number[][] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> merge_intervals(vector<vector<int>>& intervals) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> merge_intervals(int[][] intervals) {\n        // TODO\n        return new ArrayList<>();\n    }\n}",
+    "go": "func merge_intervals(intervals [][]int) [][]int {\n    // TODO\n    return [][]int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    ordered = sorted(intervals, key=lambda p: (p[0], p[1]))\n    res = [list(ordered[0])]\n    for s, e in ordered[1:]:\n        if s <= res[-1][1]:\n            res[-1][1] = max(res[-1][1], e)\n        else:\n            res.append([s, e])\n    return res\n",
+    "javascript": "function merge_intervals(intervals) {\n  if (intervals.length === 0) return [];\n  const ordered = intervals.map((p) => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n  const res = [ordered[0]];\n  for (let i = 1; i < ordered.length; i++) {\n    const [s, e] = ordered[i];\n    if (s <= res[res.length - 1][1]) {\n      res[res.length - 1][1] = Math.max(res[res.length - 1][1], e);\n    } else {\n      res.push([s, e]);\n    }\n  }\n  return res;\n}",
+    "typescript": "function merge_intervals(intervals: number[][]): number[][] {\n  if (intervals.length === 0) return [];\n  const ordered: number[][] = intervals.map((p) => [p[0], p[1]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);\n  const res: number[][] = [ordered[0]];\n  for (let i = 1; i < ordered.length; i++) {\n    const [s, e] = ordered[i];\n    if (s <= res[res.length - 1][1]) {\n      res[res.length - 1][1] = Math.max(res[res.length - 1][1], e);\n    } else {\n      res.push([s, e]);\n    }\n  }\n  return res;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<int>> merge_intervals(vector<vector<int>>& intervals) {\n        if (intervals.empty()) return {};\n        vector<vector<int>> ord = intervals.slice();\n        sort(ord.begin(), ord.end(), [](auto a, auto b) { return a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]; });\n        vector<vector<int>> res;\n        vector<int> first = {ord[0][0], ord[0][1]};\n        res.push_back(first);\n        for (int i = 1; i < ord.size(); i++) {\n            int s = ord[i][0], e = ord[i][1];\n            if (s <= res.back()[1]) {\n                res.back()[1] = max(res.back()[1], e);\n            } else {\n                vector<int> nxt = {s, e};\n                res.push_back(nxt);\n            }\n        }\n        return res;\n    }\n};",
+    "java": "class Solution {\n    public List<List<Integer>> merge_intervals(int[][] intervals) {\n        if (intervals.length == 0) return new ArrayList<>();\n        List<int[]> ord = new ArrayList<>();\n        for (int[] iv : intervals) ord.add(new int[] { iv[0], iv[1] });\n        ord.sort((a, b) -> a[0] != b[0] ? a[0] - b[0] : a[1] - b[1]);\n        List<List<Integer>> res = new ArrayList<>();\n        res.add(new int[] { ord.get(0)[0], ord.get(0)[1] });\n        for (int i = 1; i < ord.size(); i++) {\n            int s = ord.get(i)[0], e = ord.get(i)[1];\n            if (s <= res.back()[1]) {\n                res.back()[1] = Math.max(res.back()[1], e);\n            } else {\n                res.add(new int[] { s, e });\n            }\n        }\n        return res;\n    }\n}",
+    "go": "func merge_intervals(intervals [][]int) [][]int {\n    if len(intervals) == 0 {\n        return [][]int{}\n    }\n    ord := append([][]int{}, intervals...)\n    ord.sort(func(a, b []int) int {\n        if a[0] != b[0] {\n            return a[0] - b[0]\n        }\n        return a[1] - b[1]\n    })\n    res := [][]int{{ord[0][0], ord[0][1]}}\n    for i := 1; i < len(ord); i++ {\n        s := ord[i][0]\n        e := ord[i][1]\n        if s <= res[len(res)-1][1] {\n            if e > res[len(res)-1][1] {\n                res[len(res)-1][1] = e\n            }\n        } else {\n            res = append(res, []int{s, e})\n        }\n    }\n    return res\n}"
+  },
+  "userCode": "def merge_intervals(intervals: list[list[int]]) -> list[list[int]]:\n    \"\"\"Merge all overlapping or touching [start, end] intervals and return them sorted.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "iv-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                3
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                6
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                8,
+                10
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                15,
+                18
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              6
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              8,
+              10
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              15,
+              18
+            ]
+          }
+        ]
+      },
+      "label": "Overlaps"
+    },
+    {
+      "id": "iv-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                4
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                4,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              5
+            ]
+          }
+        ]
+      },
+      "label": "Touching boundaries"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "iv-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                6
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                2,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              6
+            ]
+          }
+        ]
+      },
+      "label": "Enclosed span"
+    },
+    {
+      "id": "iv-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                4
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                0,
+                2
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                3,
+                5
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              0,
+              5
+            ]
+          }
+        ]
+      },
+      "label": "Transitive chain overlap"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "iv-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                5,
+                8
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                1,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              5,
+              8
+            ]
+          }
+        ]
+      },
+      "label": "Unsorted"
+    },
+    {
+      "id": "iv-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Empty"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "overwrite-end-no-max",
+      "name": "Chaff A: Blindly assigns `res[-1][1] = e` without `max()`",
+      "misconceptionSummary": "Shrinks merged interval on enclosed sub-intervals.",
+      "buggyPython": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    ordered = sorted(intervals, key=lambda p: p[0])\n    res = [list(ordered[0])]\n    for s, e in ordered[1:]:\n        if s <= res[-1][1]:\n            res[-1][1] = e\n        else:\n            res.append([s, e])\n    return res\n",
+      "whyCaughtPlain": "Fails on `[[1, 6], [2, 4]]` shrinking to `[[1, 4]]`.",
+      "whyCaughtStory": "Short enclosed block chops off end time.",
+      "violatedRuleId": "max-end-guard"
+    },
+    {
+      "id": "strict-lt-touching-bug",
+      "name": "Chaff B: Uses `<` failing touching `[1, 4], [4, 5]`",
+      "misconceptionSummary": "Treats shared seam endpoints as disjoint.",
+      "buggyPython": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    ordered = sorted(intervals, key=lambda p: p[0])\n    res = [list(ordered[0])]\n    for s, e in ordered[1:]:\n        if s < res[-1][1]:\n            res[-1][1] = max(res[-1][1], e)\n        else:\n            res.append([s, e])\n    return res\n",
+      "whyCaughtPlain": "Leaves `[1, 4], [4, 5]` unmerged.",
+      "whyCaughtStory": "Misses bookings meeting at the exact same minute."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def merge_intervals(intervals):\n    pool = [[iv[0], iv[1]] for iv in intervals]\n    merged_any = True\n    while merged_any:\n        merged_any = False\n        i = 0\n        while i < len(pool) and not merged_any:\n            j = i + 1\n            while j < len(pool):\n                a, b = pool[i], pool[j]\n                if a[0] <= b[1] and b[0] <= a[1]:\n                    pool[i] = [min(a[0], b[0]), max(a[1], b[1])]\n                    pool.pop(j)\n                    merged_any = True\n                    break\n                j += 1\n            i += 1\n    return sorted(pool, key=lambda pair: (pair[0], pair[1]))",
+      "subgoals": [
+        {
+          "label": "1. Copy spans into mutable pool",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Prepare a working list of intervals without mutating the caller's input.",
+          "storyWhy": "Lay every meeting card onto an unsorted table."
+        },
+        {
+          "label": "2. Repeatedly fuse overlapping pairs",
+          "startLine": 4,
+          "endLine": 17,
+          "plainWhy": "Compare all pairs until no two intervals overlap, because unsorted merges can chain transitively.",
+          "storyWhy": "Keep welding touching bookings pairwise until no overlaps remain."
+        },
+        {
+          "label": "3. Sort final disjoint spans",
+          "startLine": 18,
+          "endLine": 18,
+          "plainWhy": "Return merged intervals ordered by `(start, end)`.",
+          "storyWhy": "Arrange the finished schedule chronologically."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^3)",
+        "space": "O(N)",
+        "plain": "Without sorting first, resolving transitive overlaps requires repeated quadratic scans.",
+        "story": "Unsorted interval welding forces repeated pair checks across the whole table."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def merge_intervals(intervals):\n    if not intervals:\n        return []\n    ordered = sorted(intervals, key=lambda p: (p[0], p[1]))\n    res = [list(ordered[0])]\n    for s, e in ordered[1:]:\n        if s <= res[-1][1]:\n            res[-1][1] = max(res[-1][1], e)\n        else:\n            res.append([s, e])\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Handle empty input & sort starts",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Ordering by start time guarantees any overlapping span sits right next to the current active hull.",
+          "storyWhy": "Line up bookings by start time and open with the earliest slot."
+        },
+        {
+          "label": "2. Extend max end on overlap/touch",
+          "startLine": 6,
+          "endLine": 8,
+          "plainWhy": "`s <= res[-1][1]` catches touching boundaries; `max(..., e)` protects enclosed spans.",
+          "storyWhy": "Weld touching or overlapping bookings while preserving the later end time."
+        },
+        {
+          "label": "3. Append disjoint interval",
+          "startLine": 9,
+          "endLine": 11,
+          "plainWhy": "Start a fresh span when `s` clears the previous right endpoint.",
+          "storyWhy": "Open a new block on the calendar whenever a gap appears."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N)",
+        "space": "O(N)",
+        "plain": "Dominated by initial sort; merging runs in a single linear O(N) sweep.",
+        "story": "Sorting once lets one forward pass merge every cluster."
+      }
+    }
+  ],
+  "followUps": [
+    "What if the input list is already sorted and you only need to insert one new interval cleanly in O(N) time?",
+    "Given these intervals represent meetings, how many conference rooms are required concurrently at peak overlap?"
+  ],
+  "relatedProblemIds": [
+    "insert-merge-interval",
+    "two-sum-sorted-pointers"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -7,7 +7,10 @@ import {
   runPolyglotTests,
   tracePolyglotCode,
 } from "../../src/lib/polyglot-stepper";
-import { getStarterCodeForLanguage } from "../../src/lib/polyglot-adapters";
+import {
+  getSolutionCodeForLanguage,
+  getStarterCodeForLanguage,
+} from "../../src/lib/polyglot-adapters";
 import { CURATED_SEED_PROBLEMS } from "../../src/lib/curated-seed";
 import manifest from "../../src/lib/sandbox-manifest.json";
 import type { SupportedLanguage } from "../../src/lib/language-config";
@@ -24,7 +27,17 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
   it("runs all 5 non-Python languages accurately on two-sum-index-lookup", () => {
     const problem = CURATED_SEED_PROBLEMS.find((p) => p.id === "two-sum-index-lookup")!;
     for (const lang of POLYGLOT_LANGS) {
-      const code = getStarterCodeForLanguage(problem, lang);
+      const stubCode = getStarterCodeForLanguage(problem, lang);
+      const stubResults = runPolyglotTests(
+        stubCode,
+        lang,
+        "two_sum",
+        [{ id: "t1", input: [[2, 7, 11, 15], 9], expected: [0, 1] }],
+        "unordered_multiset"
+      );
+      expect(stubResults[0]?.passed, `${lang} stub must fail before implementing`).toBe(false);
+
+      const code = getSolutionCodeForLanguage(problem, lang);
       const trace = tracePolyglotCode(code, lang, "two_sum", [[2, 7, 11, 15], 9]);
       expect(trace.autopsy, `${lang} trace failed`).toBeNull();
       expect(trace.steps.length).toBeGreaterThan(3);
@@ -39,16 +52,36 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
     }
   });
 
-  it("runs ALL curated function problems across JS, TS, C++, Java, Go with 100% pass rate", () => {
+  it("verifies ALL curated function stubs fail cleanly AND ALL curated solutions pass across JS, TS, C++, Java, Go with 100% pass rate", () => {
     const fnProblems = CURATED_SEED_PROBLEMS.filter((p) => p.mode === "function" && p.entryFunction);
-    expect(fnProblems.length).toBeGreaterThanOrEqual(40);
+    expect(fnProblems.length).toBeGreaterThanOrEqual(43);
 
     for (const problem of fnProblems) {
       const cases = [...problem.examples, ...problem.hiddenTests, ...problem.unseenDay3Tests];
       expect(cases.length, `${problem.id} needs tests`).toBeGreaterThan(0);
 
       for (const lang of POLYGLOT_LANGS) {
-        const code = getStarterCodeForLanguage(problem, lang);
+        const stub = getStarterCodeForLanguage(problem, lang);
+        const stubTrace = tracePolyglotCode(
+          stub,
+          lang,
+          problem.entryFunction!,
+          problem.examples[0]?.input ?? []
+        );
+        expect(stubTrace.autopsy, `${problem.id} [${lang}] stub had trace autopsy`).toBeNull();
+        const stubResults = runPolyglotTests(
+          stub,
+          lang,
+          problem.entryFunction!,
+          cases.slice(0, 2),
+          problem.oracleMode
+        );
+        expect(
+          stubResults.some((r) => !r.passed),
+          `${problem.id} [${lang}] starterStub should fail tests`
+        ).toBe(true);
+
+        const code = getSolutionCodeForLanguage(problem, lang);
         const results = runPolyglotTests(
           code,
           lang,
@@ -63,11 +96,11 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
         ).toEqual([]);
       }
     }
-  }, 30_000);
+  }, 45_000);
 
   it("tracks recursive call frame push/pop deltas and bounds max call depth <= 64", () => {
     const treeProb = CURATED_SEED_PROBLEMS.find((p) => p.id === "tree-max-depth-dfs")!;
-    const jsCode = getStarterCodeForLanguage(treeProb, "javascript");
+    const jsCode = getSolutionCodeForLanguage(treeProb, "javascript");
     const trace = tracePolyglotCode(jsCode, "javascript", "max_tree_depth", [[3, 9, 20, null, null, 15, 7]]);
     expect(trace.autopsy).toBeNull();
     const ops = trace.steps.flatMap((s) => s.frameDelta.map((fd) => fd.op));
@@ -90,7 +123,7 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
     const windowProb = CURATED_SEED_PROBLEMS.find((p) => p.id === "longest-unique-window")!;
 
     for (const lang of POLYGLOT_LANGS) {
-      const aCode = getStarterCodeForLanguage(anagram, lang);
+      const aCode = getSolutionCodeForLanguage(anagram, lang);
       const aRes = runPolyglotTests(
         aCode,
         lang,
@@ -103,7 +136,7 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
       );
       expect(aRes.every((r) => r.passed), `anagram ${lang}`).toBe(true);
 
-      const wCode = getStarterCodeForLanguage(windowProb, lang);
+      const wCode = getSolutionCodeForLanguage(windowProb, lang);
       const wRes = runPolyglotTests(
         wCode,
         lang,
@@ -163,7 +196,7 @@ describe("Polyglot Zero-Eval AST Stepper & Sandbox CSP", () => {
 
   it("measures Big-O complexity scaling accurately for JS", () => {
     const problem = CURATED_SEED_PROBLEMS.find((p) => p.id === "two-sum-index-lookup")!;
-    const code = getStarterCodeForLanguage(problem, "javascript");
+    const code = getSolutionCodeForLanguage(problem, "javascript");
     const probe = runPolyglotComplexityProbe(code, "javascript", "two_sum", [[1, 2, 3, 4], 999]);
     expect(probe.points.length).toBe(4);
     expect(probe.detectedTimeClass).toBe("O(n)");

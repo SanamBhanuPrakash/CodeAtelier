@@ -1,0 +1,451 @@
+{
+  "order": 19,
+  "id": "group-anagrams-buckets",
+  "title": "Group Anagram Families",
+  "sourceRef": "CodeAtelier Mastery · Arrays & Hashing I",
+  "patternId": "arrays-hashing",
+  "patternTag": "Arrays & Hashing I",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "group_anagrams",
+  "oracleMode": "unordered_nested",
+  "oneLiner": "Bucket words cleanly under canonical character-frequency signatures.",
+  "timeTarget": "O(N K log K)",
+  "spaceTarget": "O(N K)",
+  "rawStatement": "Given an array of strings `strs`, group all anagrams together into sublists and return them in any order.",
+  "statement": {
+    "original": "Given an array of strings `strs`, group all anagrams together into sublists and return them in any order.",
+    "plain": "Map every word to its sorted canonical signature key inside a dict, appending original words to shared buckets.",
+    "story": "Sort each Scrabble tray alphabetically so `'eat'`, `'tea'`, and `'ate'` all file into drawer `'aet'`.",
+    "breaks": "Notice the key `'aet'` guarantees invariant equivalence without comparing pairs letter-by-letter."
+  },
+  "asked": {
+    "inputShape": "`strs: list[str]` lowercase words",
+    "outputShape": "`list[list[str]]` anagram groups in any order",
+    "hiddenRules": [
+      {
+        "id": "ga-canonical-key",
+        "clause": "use sorted string as immutable dict key while keeping original strings as values",
+        "highlightExampleTokens": [
+          "sorted(word)",
+          "buckets[sig].append(word)"
+        ],
+        "plainExplain": "Sorted strings turn variable anagrams into identical O(1) dictionary keys.",
+        "storyExplain": "File the original word into the sorted-tag drawer—never overwrite the original spelling."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    \"\"\"Group lowercase strings that are anagrams of each other into sublists.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    \"\"\"Group lowercase strings that are anagrams of each other into sublists.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    \"\"\"Group lowercase strings that are anagrams of each other into sublists.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function group_anagrams(strs) {\n  // TODO\n  return [];\n}",
+    "typescript": "function group_anagrams(strs: string[]): string[][] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<string>> group_anagrams(vector<string>& strs) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<List<String>> group_anagrams(String[] strs) {\n        // TODO\n        return new ArrayList<>();\n    }\n}",
+    "go": "func group_anagrams(strs []string) [][]string {\n    // TODO\n    return [][]string{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    buckets: dict[str, list[str]] = {}\n    for word in strs:\n        sig = \"\".join(sorted(word))\n        if sig not in buckets:\n            buckets[sig] = []\n        buckets[sig].append(word)\n    return list(buckets.values())\n",
+    "javascript": "function group_anagrams(strs) {\n  const buckets = new Map();\n  for (const w of strs) {\n    const sig = w.split(\"\").sort().join(\"\");\n    if (!buckets.has(sig)) buckets.set(sig, []);\n    buckets.get(sig).push(w);\n  }\n  return Array.from(buckets.values());\n}",
+    "typescript": "function group_anagrams(strs: string[]): string[][] {\n  const buckets = new Map<string, string[]>();\n  for (const w of strs) {\n    const sig: string = w.split(\"\").sort().join(\"\");\n    if (!buckets.has(sig)) buckets.set(sig, []);\n    buckets.get(sig)!.push(w);\n  }\n  return Array.from(buckets.values());\n}",
+    "cpp": "class Solution {\npublic:\n    vector<vector<string>> group_anagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> buckets;\n        for (const auto& w : strs) {\n            vector<char> chars;\n            for (char ch : w) chars.push_back(ch);\n            sort(chars.begin(), chars.end());\n            string sig = \"\";\n            for (char ch : chars) sig += ch;\n            if (!buckets.count(sig)) buckets[sig] = {};\n            buckets[sig].push_back(w);\n        }\n        return buckets.values();\n    }\n};",
+    "java": "class Solution {\n    public List<List<String>> group_anagrams(String[] strs) {\n        Map<String, List<String>> buckets = new HashMap<>();\n        for (String w : strs) {\n            char[] chars = w.toCharArray();\n            Arrays.sort(chars);\n            String sig = new String(chars);\n            if (!buckets.containsKey(sig)) buckets.put(sig, new ArrayList<>());\n            buckets.get(sig).add(w);\n        }\n        return new ArrayList<>(buckets.values());\n    }\n}",
+    "go": "func group_anagrams(strs []string) [][]string {\n    buckets := make(map[string][]string)\n    for _, w := range strs {\n        chars := w.split(\"\")\n        sort(chars)\n        sig := chars.join(\"\")\n        if list, ok := buckets[sig]; ok {\n            buckets[sig] = append(list, w)\n        } else {\n            buckets[sig] = []string{w}\n        }\n    }\n    return buckets.values()\n}"
+  },
+  "userCode": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    \"\"\"Group lowercase strings that are anagrams of each other into sublists.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ga-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "eat",
+            "tea",
+            "tan",
+            "ate",
+            "nat",
+            "bat"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              "eat",
+              "tea",
+              "ate"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "tan",
+              "nat"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "bat"
+            ]
+          }
+        ]
+      },
+      "label": "Three anagram families"
+    },
+    {
+      "id": "ga-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "listen",
+            "silent",
+            "enlist",
+            "rat",
+            "tar"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              "listen",
+              "silent",
+              "enlist"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "rat",
+              "tar"
+            ]
+          }
+        ]
+      },
+      "label": "Two anagram groups"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ga-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            ""
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              ""
+            ]
+          }
+        ]
+      },
+      "label": "Single empty string"
+    },
+    {
+      "id": "ga-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "ab",
+            "ba",
+            "abc"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              "ab",
+              "ba"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "abc"
+            ]
+          }
+        ]
+      },
+      "label": "Mixed lengths"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ga-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "cab",
+            "tin",
+            "pew",
+            "duh",
+            "ill",
+            "may",
+            "buy",
+            "bar",
+            "max",
+            "doc"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              "cab"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "tin"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "pew"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "duh"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "ill"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "may"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "buy"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "bar"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "max"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "doc"
+            ]
+          }
+        ]
+      },
+      "label": "All distinct words"
+    },
+    {
+      "id": "ga-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            "aab",
+            "aba",
+            "abb"
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          {
+            "__pyType": "list",
+            "items": [
+              "aab",
+              "aba"
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              "abb"
+            ]
+          }
+        ]
+      },
+      "label": "Different letter multiplicity"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "ga-len-only",
+      "name": "Robot A (Length-Only Grouping)",
+      "misconceptionSummary": "Groups by `len(word)` instead of letter frequencies.",
+      "buggyPython": "def group_anagrams(strs):\n    g = {}\n    for w in strs:\n        g.setdefault(len(w), []).append(w)\n    return list(g.values())",
+      "whyCaughtPlain": "Merges `'bat'` and `'tan'` into one group simply because both have length 3.",
+      "whyCaughtStory": "Puts every 3-letter word in one bin regardless of letters.",
+      "violatedRuleId": "ga-canonical-key"
+    },
+    {
+      "id": "ga-set-dedup",
+      "name": "Robot B (Unique Set Key Bug)",
+      "misconceptionSummary": "Uses `frozenset(word)` collapsing `'aab'` and `'abb'` together.",
+      "buggyPython": "def group_anagrams(strs):\n    g = {}\n    for w in strs:\n        k = \"\".join(sorted(set(w)))\n        g.setdefault(k, []).append(w)\n    return list(g.values())",
+      "whyCaughtPlain": "Merges `'aab'` and `'abb'` even though their letter counts differ.",
+      "whyCaughtStory": "Used letter types without counting repeated tiles.",
+      "violatedRuleId": "ga-canonical-key"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    used = [False] * len(strs)\n    groups: list[list[str]] = []\n    for i, anchor in enumerate(strs):\n        if used[i]:\n            continue\n        used[i] = True\n        bucket = [anchor]\n        anchor_sig: dict[str, int] = {}\n        for ch in anchor:\n            anchor_sig[ch] = anchor_sig.get(ch, 0) + 1\n        for j in range(i + 1, len(strs)):\n            if not used[j] and len(strs[j]) == len(anchor):\n                cand_sig: dict[str, int] = {}\n                for ch in strs[j]:\n                    cand_sig[ch] = cand_sig.get(ch, 0) + 1\n                if cand_sig == anchor_sig:\n                    used[j] = True\n                    bucket.append(strs[j])\n        groups.append(bucket)\n    return groups",
+      "subgoals": [
+        {
+          "label": "1. Pick next ungrouped anchor word",
+          "startLine": 2,
+          "endLine": 8,
+          "plainWhy": "Skip words already assigned to earlier families and start a fresh bucket.",
+          "storyWhy": "Pick the next unfiled word and start a new drawer for its family."
+        },
+        {
+          "label": "2. Tally anchor & scan remaining words",
+          "startLine": 9,
+          "endLine": 19,
+          "plainWhy": "Compare character frequency maps pairwise across ungrouped trailing words.",
+          "storyWhy": "Check every remaining word one by one to see if its tile counts match."
+        },
+        {
+          "label": "3. Save group & return all buckets",
+          "startLine": 20,
+          "endLine": 21,
+          "plainWhy": "Append finished family and return all groups.",
+          "storyWhy": "Store the completed family drawer and move on."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^2 * K)",
+        "space": "O(N * K)",
+        "plain": "Compares ungrouped words pairwise instead of hashing canonical signatures once.",
+        "story": "Checks words pair-by-pair instead of filing straight into labeled drawers."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    buckets: dict[str, list[str]] = {}\n    for word in strs:\n        sig = \"\".join(sorted(word))\n        if sig not in buckets:\n            buckets[sig] = []\n        buckets[sig].append(word)\n    return list(buckets.values())",
+      "subgoals": [
+        {
+          "label": "1. Init bucket map & compute sorted key",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Sorting each word's characters maps every anagram to an identical string signature.",
+          "storyWhy": "Sort each Scrabble tray alphabetically to read its drawer label."
+        },
+        {
+          "label": "2. Append original word to bucket",
+          "startLine": 5,
+          "endLine": 7,
+          "plainWhy": "Preserve the original word inside `buckets[sig]` without mutating spelling.",
+          "storyWhy": "File the original word into its matching labeled drawer."
+        },
+        {
+          "label": "3. Return grouped lists",
+          "startLine": 8,
+          "endLine": 8,
+          "plainWhy": "Convert dictionary values into the final list of anagram groups.",
+          "storyWhy": "Hand back the contents of all drawers."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * K log K)",
+        "space": "O(N * K)",
+        "plain": "Sorting each length-K word costs O(K log K) per word across N words.",
+        "story": "Sorts each word's letters to determine its drawer key."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def group_anagrams(strs: list[str]) -> list[list[str]]:\n    buckets: dict[tuple[int, ...], list[str]] = {}\n    base = ord(\"a\")\n    for word in strs:\n        counts = [0] * 26\n        for ch in word:\n            counts[ord(ch) - base] += 1\n        key = tuple(counts)\n        if key not in buckets:\n            buckets[key] = []\n        buckets[key].append(word)\n    return list(buckets.values())",
+      "subgoals": [
+        {
+          "label": "1. Build 26-slot frequency signature",
+          "startLine": 2,
+          "endLine": 8,
+          "plainWhy": "Count lowercase letters in O(K) without sorting and freeze into an immutable tuple key.",
+          "storyWhy": "Stamp a 26-letter frequency card instead of sorting tiles."
+        },
+        {
+          "label": "2. File original word by signature",
+          "startLine": 9,
+          "endLine": 11,
+          "plainWhy": "Initialize bucket on first occurrence and append original word.",
+          "storyWhy": "Drop the original word into the drawer matching its 26-slot card."
+        },
+        {
+          "label": "3. Emit grouped anagram families",
+          "startLine": 12,
+          "endLine": 12,
+          "plainWhy": "Return all collected bucket lists.",
+          "storyWhy": "Return every filled drawer."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * K)",
+        "space": "O(N * K)",
+        "plain": "Eliminates per-word O(K log K) sorting using a fixed 26-counter tuple signature.",
+        "story": "Linear-time letter counting per word beats sorting on long strings."
+      }
+    }
+  ],
+  "followUps": [
+    "When inputs contain arbitrary Unicode strings rather than `[a-z]`, why do you fall back from a 26-int tuple to sorted characters or sorted `(char, count)` pairs?",
+    "Could a prime-product hash replace the 26-element tuple key, and what overflow risks arise on long strings?"
+  ],
+  "relatedProblemIds": [
+    "valid-anagram-counts",
+    "top-k-frequent-elements"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -1,0 +1,241 @@
+{
+  "id": "n-queens-count-hard",
+  "title": "N-Queens Distinct Solutions Count",
+  "sourceRef": "CodeAtelier Mastery · Backtracking",
+  "patternId": "backtracking",
+  "patternTag": "Backtracking",
+  "difficulty": "hard",
+  "mode": "function",
+  "entryFunction": "count_n_queens",
+  "oracleMode": "exact",
+  "oneLiner": "Backtrack row-by-row guarding column and dual diagonal sets with clean undo.",
+  "timeTarget": "O(N!)",
+  "spaceTarget": "O(N)",
+  "contentHash": "6c1827671a08",
+  "rawStatement": "Return the total number of distinct placements of `n` queens on an `n x n` chessboard such that no two queens share row, column, or diagonal.",
+  "statement": {
+    "original": "Return the total number of distinct placements of `n` queens on an `n x n` chessboard such that no two queens share row, column, or diagonal.",
+    "plain": "Place one queen per row `r` while guarding `col`, `r + c` ascending diagonal, and `r - c` descending diagonal sets in O(1) lookup, undoing cleanly on backtrack.",
+    "story": "Claim column and both slash-ray lanes (`r+c` and `r-c`) down row-by-row; whenever a placement completes row `n`, score +1, then wipe your footprints cleanly before shifting right.",
+    "breaks": "Forgetting to remove `diag_pos` and `diag_neg` on unwind permanently poisons later branches."
+  },
+  "asked": {
+    "inputShape": "`n: int` chessboard dimension (`1 <= n <= 9`)",
+    "outputShape": "`int` count of valid non-attacking queen boards",
+    "hiddenRules": [
+      {
+        "id": "nq-both-diags",
+        "clause": "guard BOTH diagonals (`r + c` and `r - c`) as well as column `c` with clean undo on backtrack",
+        "highlightExampleTokens": [
+          "r + c",
+          "r - c",
+          "cols.remove(c)"
+        ],
+        "plainExplain": "Rook constraint checks columns only; queens also attack both 45-degree diagonal planes.",
+        "storyExplain": "Check vertical AND both X-shaped diagonal sightlines."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def count_n_queens(n: int) -> int:\n    \"\"\"Return total valid non-attacking placements of n queens.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_n_queens(n: int) -> int:\n    \"\"\"Return total valid non-attacking placements of n queens.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_n_queens(n: int) -> int:\n    \"\"\"Return total valid non-attacking placements of n queens.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_n_queens(n) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function count_n_queens(n: number): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_n_queens(int n) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int count_n_queens(int n) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func count_n_queens(n int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_n_queens(n: int) -> int:\n    cols = set()\n    diag_pos = set()\n    diag_neg = set()\n    def dfs(r: int) -> int:\n        if r == n:\n            return 1\n        cnt = 0\n        for c in range(n):\n            if c in cols or (r + c) in diag_pos or (r - c) in diag_neg:\n                continue\n            cols.add(c)\n            diag_pos.add(r + c)\n            diag_neg.add(r - c)\n            cnt += dfs(r + 1)\n            cols.remove(c)\n            diag_pos.remove(r + c)\n            diag_neg.remove(r - c)\n        return cnt\n    return dfs(0)",
+    "javascript": "function count_n_queens(n) {\n  const cols = new Set(), d1 = new Set(), d2 = new Set();\n  function dfs(r) {\n    if (r === n) return 1;\n    let total = 0;\n    for (let c = 0; c < n; c++) {\n      if (cols.has(c) || d1.has(r + c) || d2.has(r - c)) continue;\n      cols.add(c); d1.add(r + c); d2.add(r - c);\n      total += dfs(r + 1);\n      cols.delete(c); d1.delete(r + c); d2.delete(r - c);\n    }\n    return total;\n  }\n  return dfs(0);\n}",
+    "typescript": "function count_n_queens(n: number): number {\n  const cols = new Set<number>(), d1 = new Set<number>(), d2 = new Set<number>();\n  function dfs(r: number): number {\n    if (r === n) return 1;\n    let total: number = 0;\n    for (let c = 0; c < n; c++) {\n      if (cols.has(c) || d1.has(r + c) || d2.has(r - c)) continue;\n      cols.add(c); d1.add(r + c); d2.add(r - c);\n      total += dfs(r + 1);\n      cols.delete(c); d1.delete(r + c); d2.delete(r - c);\n    }\n    return total;\n  }\n  return dfs(0);\n}",
+    "cpp": "class Solution {\npublic:\n    int dfsQ(int r, int n, unordered_set<int>& cols, unordered_set<int>& d1, unordered_set<int>& d2) {\n        if (r == n) return 1;\n        int cnt = 0;\n        for (int c = 0; c < n; c++) {\n            if (cols.count(c) || d1.count(r + c) || d2.count(r - c)) continue;\n            cols.insert(c); d1.insert(r + c); d2.insert(r - c);\n            cnt += dfsQ(r + 1, n, cols, d1, d2);\n            cols.erase(c); d1.erase(r + c); d2.erase(r - c);\n        }\n        return cnt;\n    }\n    int count_n_queens(int n) {\n        unordered_set<int> cols;\n        unordered_set<int> d1;\n        unordered_set<int> d2;\n        return dfsQ(0, n, cols, d1, d2);\n    }\n};",
+    "java": "class Solution {\n    public int dfsQ(int r, int n, Set<Integer> cols, Set<Integer> d1, Set<Integer> d2) {\n        if (r == n) return 1;\n        int cnt = 0;\n        for (int c = 0; c < n; c++) {\n            if (cols.contains(c) || d1.contains(r + c) || d2.contains(r - c)) continue;\n            cols.add(c); d1.add(r + c); d2.add(r - c);\n            cnt += dfsQ(r + 1, n, cols, d1, d2);\n            cols.remove(c); d1.remove(r + c); d2.remove(r - c);\n        }\n        return cnt;\n    }\n    public int count_n_queens(int n) {\n        Set<Integer> cols = new HashSet<>();\n        Set<Integer> d1 = new HashSet<>();\n        Set<Integer> d2 = new HashSet<>();\n        return dfsQ(0, n, cols, d1, d2);\n    }\n}",
+    "go": "func dfsQueens(r, n int, cols, d1, d2 map[int]bool) int {\n    if r == n {\n        return 1\n    }\n    cnt := 0\n    for c := 0; c < n; c++ {\n        if cols[c] || d1[r+c] || d2[r-c] {\n            continue\n        }\n        cols[c] = true\n        d1[r+c] = true\n        d2[r-c] = true\n        cnt += dfsQueens(r+1, n, cols, d1, d2)\n        delete(cols, c)\n        delete(d1, r+c)\n        delete(d2, r-c)\n    }\n    return cnt\n}\nfunc count_n_queens(n int) int {\n    return dfsQueens(0, n, make(map[int]bool), make(map[int]bool), make(map[int]bool))\n}"
+  },
+  "userCode": "def count_n_queens(n: int) -> int:\n    \"\"\"Return total valid non-attacking placements of n queens.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "nq-1",
+      "input": [
+        4
+      ],
+      "expected": 2,
+      "label": "4x4 classic board"
+    },
+    {
+      "id": "nq-2",
+      "input": [
+        1
+      ],
+      "expected": 1,
+      "label": "1x1 single square"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "nq-h1",
+      "input": [
+        2
+      ],
+      "expected": 0,
+      "label": "Impossible 2x2"
+    },
+    {
+      "id": "nq-h2",
+      "input": [
+        3
+      ],
+      "expected": 0,
+      "label": "Impossible 3x3"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "nq-u1",
+      "input": [
+        5
+      ],
+      "expected": 10,
+      "label": "5x5 has 10 valid boards"
+    },
+    {
+      "id": "nq-u2",
+      "input": [
+        6
+      ],
+      "expected": 4,
+      "label": "6x6 has 4 valid boards"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "nq-rooks-only",
+      "name": "Robot A (Col-Only Rooks Bug)",
+      "misconceptionSummary": "Guards only `cols` ignoring diagonal rays (`returns n!`).",
+      "buggyPython": "def count_n_queens(n):\n    res = 1\n    for i in range(1, n + 1):\n        res *= i\n    return res",
+      "whyCaughtPlain": "Outputs `24` for `n = 4` (counting invalid diagonal collisions) instead of `2`!",
+      "whyCaughtStory": "Placed Rooks instead of Queens and counted diagonal crashes as legal.",
+      "violatedRuleId": "nq-both-diags"
+    },
+    {
+      "id": "nq-one-diag-only",
+      "name": "Robot B (Single Diagonal Ray Bug)",
+      "misconceptionSummary": "Checks `r + c` ascending diagonals only, ignoring `r - c` descending diagonals.",
+      "buggyPython": "def count_n_queens(n):\n    cols, d1 = set(), set()\n    def dfs(r):\n        if r == n: return 1\n        c_sum = 0\n        for c in range(n):\n            if c in cols or (r + c) in d1: continue\n            cols.add(c); d1.add(r + c)\n            c_sum += dfs(r + 1)\n            cols.remove(c); d1.remove(r + c)\n        return c_sum\n    return dfs(0)",
+      "whyCaughtPlain": "Allows descending diagonal collisions on `n = 4`, overcounting `2`.",
+      "whyCaughtStory": "Only guarded bottom-left to top-right laser beams.",
+      "violatedRuleId": "nq-both-diags"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "import itertools\n\ndef count_n_queens(n: int) -> int:\n    total = 0\n    for perm in itertools.permutations(range(n)):\n        pos_diag = set()\n        neg_diag = set()\n        for r, c in enumerate(perm):\n            pos_diag.add(r + c)\n            neg_diag.add(r - c)\n        if len(pos_diag) == n and len(neg_diag) == n:\n            total += 1\n    return total",
+      "subgoals": [
+        {
+          "label": "1. Generate all column permutations",
+          "startLine": 4,
+          "endLine": 5,
+          "plainWhy": "Assign one distinct column per row automatically satisfying row/column uniqueness.",
+          "storyWhy": "Try every rook arrangement first before checking diagonal rays."
+        },
+        {
+          "label": "2. Verify all n queens sit on distinct diagonals",
+          "startLine": 6,
+          "endLine": 13,
+          "plainWhy": "Count unique r+c and r-c values; if both equal n, zero diagonal conflicts occur.",
+          "storyWhy": "Check whether every queen sits on her own private slash and backslash diagonal."
+        }
+      ],
+      "complexity": {
+        "time": "O(N! * N)",
+        "space": "O(N)",
+        "plain": "Tests all N! rook permutations completely without pruning early diagonal conflicts.",
+        "story": "Builds full boards first before catching diagonal crashes at the end."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_n_queens(n: int) -> int:\n    placed: list[int] = []\n    def dfs(r: int) -> int:\n        if r == n:\n            return 1\n        cnt = 0\n        for c in range(n):\n            safe = True\n            for pr, pc in enumerate(placed):\n                if pc == c or abs(pr - r) == abs(pc - c):\n                    safe = False\n                    break\n            if safe:\n                placed.append(c)\n                cnt += dfs(r + 1)\n                placed.pop()\n        return cnt\n    return dfs(0)",
+      "subgoals": [
+        {
+          "label": "1. Base hit when row r == n",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Every row 0..n-1 holds a valid queen, so score 1 complete solution.",
+          "storyWhy": "Once row n is reached safely, count +1 valid board."
+        },
+        {
+          "label": "2. Scan placed queens for column/diagonal clash",
+          "startLine": 7,
+          "endLine": 12,
+          "plainWhy": "Loop over prior rows in O(N) checking pc == c or abs(pr - r) == abs(pc - c).",
+          "storyWhy": "Check every earlier queen one by one for shared column or 45-degree diagonal."
+        },
+        {
+          "label": "3. Place, recurse, and pop column choice",
+          "startLine": 13,
+          "endLine": 18,
+          "plainWhy": "Prune invalid columns immediately and pop cleanly after exploring row r + 1.",
+          "storyWhy": "Step onto safe squares, explore deeper rows, and pick the queen back up afterward."
+        }
+      ],
+      "complexity": {
+        "time": "O(N! * N)",
+        "space": "O(N)",
+        "plain": "Prunes dead branches early row-by-row, though each candidate cell scans prior queens in O(N).",
+        "story": "Stops bad paths immediately, though checking prior queens still takes linear work per cell."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_n_queens(n: int) -> int:\n    cols = set()\n    diag_pos = set()\n    diag_neg = set()\n    def dfs(r: int) -> int:\n        if r == n:\n            return 1\n        cnt = 0\n        for c in range(n):\n            if c in cols or (r + c) in diag_pos or (r - c) in diag_neg:\n                continue\n            cols.add(c)\n            diag_pos.add(r + c)\n            diag_neg.add(r - c)\n            cnt += dfs(r + 1)\n            cols.remove(c)\n            diag_pos.remove(r + c)\n            diag_neg.remove(r - c)\n        return cnt\n    return dfs(0)",
+      "subgoals": [
+        {
+          "label": "1. Guard columns & dual diagonal sets",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Maintain O(1) membership sets for occupied columns, r+c diagonals, and r-c diagonals.",
+          "storyWhy": "Keep three laser-guard sets for vertical, upward-slash, and downward-slash lines."
+        },
+        {
+          "label": "2. Score complete board & skip attacked cells",
+          "startLine": 5,
+          "endLine": 11,
+          "plainWhy": "Return 1 at row n; skip any column c already blocked in O(1).",
+          "storyWhy": "Count 1 when reaching row n; skip any guarded square instantly."
+        },
+        {
+          "label": "3. Claim, explore, and unmark sets cleanly",
+          "startLine": 12,
+          "endLine": 20,
+          "plainWhy": "Add all three ray signatures before recursing and remove them symmetrically on unwind.",
+          "storyWhy": "Lock all three sightlines, recurse to row r+1, and wipe footprints before trying next c."
+        }
+      ],
+      "complexity": {
+        "time": "O(N!)",
+        "space": "O(N)",
+        "plain": "Early backtracking with O(1) column and diagonal set lookups eliminates per-cell queen scans.",
+        "story": "Laser guard sets check safety in instant O(1) time per square."
+      }
+    }
+  ],
+  "followUps": [
+    "How can integer bitmasks (`cols`, `diag1`, `diag2`) replace hash sets to test and clear queen conflicts with bitwise operators?",
+    "How would you adapt this backtracking search to construct and return all distinct `N x N` board layouts instead of just the count?"
+  ],
+  "relatedProblemIds": [
+    "subset-combinations-dfs",
+    "combination-sum-backtrack"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

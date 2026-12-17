@@ -1,0 +1,271 @@
+{
+  "order": 3,
+  "id": "longest-unique-window",
+  "title": "Longest Unique Run Window",
+  "sourceRef": "CodeAtelier Canon · Sliding Window",
+  "patternId": "sliding-window",
+  "patternTag": "Sliding Window",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "longest_unique",
+  "oracleMode": "exact",
+  "oneLiner": "Slide an elastic window without ever counting characters before left.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(K)",
+  "rawStatement": "Inspect string `s` and compute the maximum span length across all contiguous slices containing zero duplicate characters. An empty input yields `0`; non-contiguous subsequences are excluded.",
+  "statement": {
+    "original": "Compute the maximum character span across all contiguous slices of `s` where every symbol appears at most once.",
+    "plain": "Find the length of the longest unbroken slice of `s` where every character appears at most once.",
+    "story": "Stretch a rubber band (`left` to `right`) over letters on a rail. Whenever the right end touches a repeat already inside the band, slide `left` past the earlier copy—never backward!",
+    "breaks": "Sliding `left` requires storing each letter's last index and taking `max(left, last[ch] + 1)`, because stale indices outside the current band must never pull `left` backward."
+  },
+  "asked": {
+    "inputShape": "s: str",
+    "outputShape": "int (length of longest contiguous unique substring)",
+    "hiddenRules": [
+      {
+        "id": "rule-substring",
+        "clause": "contiguous substring, not subsequence",
+        "highlightExampleTokens": [
+          "'pwwkew'",
+          "3",
+          "'pwke'"
+        ],
+        "plainExplain": "`'wke'` (length 3) is contiguous; `'pwke'` skips a `w` so it is NOT a substring.",
+        "storyExplain": "No skipping characters—the band must stay one solid piece."
+      },
+      {
+        "id": "rule-no-backtrack",
+        "clause": "left pointer must never jump backward",
+        "highlightExampleTokens": [
+          "'abba'",
+          "2"
+        ],
+        "plainExplain": "On `'abba'`, the second `'a'` sees `last['a'] = 0`, which is already behind `left = 2`.",
+        "storyExplain": "Once the left clip moved past `'b'`, old memories of `'a'` at index `0` cannot pull it left again."
+      }
+    ],
+    "glossaryWords": [
+      "substring",
+      "contiguous"
+    ]
+  },
+  "starterCode": "def longest_unique(s: str) -> int:\n    \"\"\"Return the length of the longest contiguous substring with all distinct characters.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def longest_unique(s: str) -> int:\n    \"\"\"Return the length of the longest contiguous substring with all distinct characters.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def longest_unique(s: str) -> int:\n    \"\"\"Return the length of the longest contiguous substring with all distinct characters.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function longest_unique(s) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function longest_unique(s: string): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int longest_unique(string s) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int longest_unique(String s) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func longest_unique(s string) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def longest_unique(s: str) -> int:\n    last_seen: dict[str, int] = {}\n    left = 0\n    best = 0\n    for right, ch in enumerate(s):\n        if ch in last_seen:\n            left = max(left, last_seen[ch] + 1)\n        last_seen[ch] = right\n        best = max(best, right - left + 1)\n    return best",
+    "javascript": "function longest_unique(s) {\n  const lastSeen = new Map();\n  let left = 0;\n  let best = 0;\n  for (let right = 0; right < s.length; right++) {\n    const ch = s[right];\n    if (lastSeen.has(ch)) left = Math.max(left, lastSeen.get(ch) + 1);\n    lastSeen.set(ch, right);\n    best = Math.max(best, right - left + 1);\n  }\n  return best;\n}",
+    "typescript": "function longest_unique(s: string): number {\n  const lastSeen = new Map<string, number>();\n  let left: number = 0;\n  let best: number = 0;\n  for (let right = 0; right < s.length; right++) {\n    const ch: string = s[right];\n    if (lastSeen.has(ch)) left = Math.max(left, lastSeen.get(ch)! + 1);\n    lastSeen.set(ch, right);\n    best = Math.max(best, right - left + 1);\n  }\n  return best;\n}",
+    "cpp": "class Solution {\npublic:\n    int longest_unique(string s) {\n        unordered_map<char, int> lastSeen;\n        int left = 0, best = 0;\n        for (int right = 0; right < s.size(); right++) {\n            auto ch = s[right];\n            if (lastSeen.count(ch) && lastSeen[ch] >= left) {\n                left = lastSeen[ch] + 1;\n            }\n            lastSeen[ch] = right;\n            if (right - left + 1 > best) best = right - left + 1;\n        }\n        return best;\n    }\n};",
+    "java": "class Solution {\n    public int longest_unique(String s) {\n        Map<String, Integer> lastSeen = new HashMap<>();\n        int left = 0, best = 0;\n        for (int right = 0; right < s.length(); right++) {\n            String ch = s.substring(right, right + 1);\n            if (lastSeen.containsKey(ch) && lastSeen.get(ch) >= left) {\n                left = lastSeen.get(ch) + 1;\n            }\n            lastSeen.put(ch, right);\n            if (right - left + 1 > best) best = right - left + 1;\n        }\n        return best;\n    }\n}",
+    "go": "func longest_unique(s string) int {\n    lastSeen := make(map[string]int)\n    left := 0\n    best := 0\n    for right, ch := range s {\n        if prev, ok := lastSeen[ch]; ok && prev >= left {\n            left = prev + 1\n        }\n        lastSeen[ch] = right\n        if right-left+1 > best {\n            best = right - left + 1\n        }\n    }\n    return best\n}"
+  },
+  "userCode": "def longest_unique(s: str) -> int:\n    \"\"\"Return the length of the longest contiguous substring with all distinct characters.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "sw-1",
+      "label": "Standard repeat",
+      "input": [
+        "abcabcbb"
+      ],
+      "expected": 3
+    },
+    {
+      "id": "sw-2",
+      "label": "Palindrome trap 'abba'",
+      "input": [
+        "abba"
+      ],
+      "expected": 2
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "sw-h1",
+      "label": "Empty string",
+      "input": [
+        ""
+      ],
+      "expected": 0
+    },
+    {
+      "id": "sw-h2",
+      "label": "Substring vs subsequence 'pwwkew'",
+      "input": [
+        "pwwkew"
+      ],
+      "expected": 3
+    },
+    {
+      "id": "sw-h3",
+      "label": "All same chars",
+      "input": [
+        "bbbb"
+      ],
+      "expected": 1
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "sw-d3",
+      "label": "Day-3 Unseen: nested repeats",
+      "input": [
+        "dvdf"
+      ],
+      "expected": 3
+    },
+    {
+      "id": "sw-d3-2",
+      "label": "Day-3 Unseen: left clamp trap",
+      "input": [
+        "tmmzuxt"
+      ],
+      "expected": 5
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "chaff-left-backtrack",
+      "name": "Robot A (Backward-Jump Bug)",
+      "misconceptionSummary": "Sets `left = last_seen[ch] + 1` without `max(left, ...)`, pulling `left` backward on `'abba'`!",
+      "buggyPython": "def longest_unique(s):\n    last_seen = {}\n    left = 0\n    best = 0\n    for right, ch in enumerate(s):\n        if ch in last_seen:\n            left = last_seen[ch] + 1\n        last_seen[ch] = right\n        best = max(best, right - left + 1)\n    return best",
+      "whyCaughtPlain": "Caught! On `'abba'`, `left` jumped backward to index `1` on the second `'a'`, counting duplicate `'bb'` inside the window!",
+      "whyCaughtStory": "Caught! Robot A dragged the left clip backward into old `'bb'` duplicates!",
+      "violatedRuleId": "rule-no-backtrack"
+    },
+    {
+      "id": "chaff-reset-right",
+      "name": "Robot B (Full-Reset Bug)",
+      "misconceptionSummary": "Resets window completely to `right` (`dvdf` gives `2` instead of `3`).",
+      "buggyPython": "def longest_unique(s):\n    seen = set()\n    best = 0\n    for ch in s:\n        if ch in seen:\n            seen.clear()\n        seen.add(ch)\n        best = max(best, len(seen))\n    return best",
+      "whyCaughtPlain": "Caught! On `'dvdf'`, clearing the whole window drops `'v'` when the second `'d'` arrives, missing `'vdf'` (length 3).",
+      "whyCaughtStory": "Caught! Robot B threw away the whole window instead of keeping the non-repeating tail.",
+      "violatedRuleId": "rule-substring"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def longest_unique(s: str) -> int:\n    best = 0\n    n = len(s)\n    for start in range(n):\n        seen = set()\n        for end in range(start, n):\n            if s[end] in seen:\n                break\n            seen.add(s[end])\n            best = max(best, end - start + 1)\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Initialize max length & bound",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Track the longest unique span found across all start indices.",
+          "storyWhy": "Set record ruler to zero before testing starting spots."
+        },
+        {
+          "label": "2. Reset set per starting slot",
+          "startLine": 4,
+          "endLine": 5,
+          "plainWhy": "Try extending a fresh unique slice beginning at each `start`.",
+          "storyWhy": "Begin a fresh clipboard at every starting letter."
+        },
+        {
+          "label": "3. Expand right until duplicate hits",
+          "startLine": 6,
+          "endLine": 11,
+          "plainWhy": "Stop expanding as soon as `s[end]` repeats inside the slice.",
+          "storyWhy": "Stretch rightward until you hit a repeat, then record the best width."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(min(n, k))",
+        "plain": "Restarts window expansion from every index, costing quadratic steps in worst-case distinct runs.",
+        "story": "Rebuilds the window from scratch for every starting letter."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def longest_unique(s: str) -> int:\n    window = set()\n    left = 0\n    best = 0\n    for right, ch in enumerate(s):\n        while ch in window:\n            window.remove(s[left])\n            left += 1\n        window.add(ch)\n        best = max(best, right - left + 1)\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Init window set & bounds",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Track active characters currently inside `[left, right]`.",
+          "storyWhy": "Set up an active-tile bag and elastic clip borders."
+        },
+        {
+          "label": "2. Shrink left step-by-step on clash",
+          "startLine": 5,
+          "endLine": 8,
+          "plainWhy": "Evict characters from the left until the colliding letter exits `window`.",
+          "storyWhy": "Slide the left clip forward one tile at a time until the repeat falls out."
+        },
+        {
+          "label": "3. Admit right char & update best",
+          "startLine": 9,
+          "endLine": 11,
+          "plainWhy": "Add `ch` once valid and measure current window width.",
+          "storyWhy": "Include the new tile and measure if this span breaks the record."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(k)",
+        "plain": "Each character enters and leaves `window` at most once (up to 2n operations).",
+        "story": "Two clips glide forward only, touching every letter at most twice."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def longest_unique(s: str) -> int:\n    last_seen: dict[str, int] = {}\n    left = 0\n    best = 0\n    for right, ch in enumerate(s):\n        if ch in last_seen:\n            left = max(left, last_seen[ch] + 1)\n        last_seen[ch] = right\n        best = max(best, right - left + 1)\n    return best",
+      "subgoals": [
+        {
+          "label": "1. Track last index + left clip",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Maintain window boundaries and latest seen position for each character.",
+          "storyWhy": "Set up index notebook and left clip."
+        },
+        {
+          "label": "2. Advance left monotonically",
+          "startLine": 6,
+          "endLine": 7,
+          "plainWhy": "`max(left, ...)` stops stale characters before `left` from pulling `left` backward.",
+          "storyWhy": "Jump the left clip past duplicates—never backward."
+        },
+        {
+          "label": "3. Record index & max width",
+          "startLine": 8,
+          "endLine": 10,
+          "plainWhy": "Update `last_seen[ch]` and maximize `(right - left + 1)`.",
+          "storyWhy": "Record the latest position and update the longest stretch."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(k)",
+        "plain": "Single pass jumping `left` directly in O(1) without an inner `while` eviction loop.",
+        "story": "One sweep forward with instant left-clip jumps."
+      }
+    }
+  ],
+  "followUps": [
+    "How would you return the actual longest substring itself (handling ties deterministically) rather than only its length?",
+    "How does this invariant adapt if at most `k` distinct characters are allowed inside the sliding window?",
+    "Why can ASCII inputs replace `last_seen: dict` with a fixed 128-slot integer array initialized to `-1`?"
+  ],
+  "relatedProblemIds": [
+    "min-window-substring-hard",
+    "best-time-stock-window",
+    "valid-anagram-counts"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

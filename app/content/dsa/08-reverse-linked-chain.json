@@ -1,0 +1,287 @@
+{
+  "order": 8,
+  "id": "reverse-linked-chain",
+  "title": "Rewire Linked Node Chain",
+  "sourceRef": "14-Pattern Canon (Linked List Pointers)",
+  "patternId": "linked-list",
+  "patternTag": "Linked List Pointers",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "reverse_list",
+  "oracleMode": "exact",
+  "oneLiner": "Save the lookahead ref before reversing each heap node's next link.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1) aux",
+  "rawStatement": "Build a linked chain of node dicts from `values`, iteratively reverse `next` links in O(1) aux space, and return values.",
+  "statement": {
+    "original": "Build a linked chain of node dicts from `values`, iteratively reverse `next` links in O(1) aux space, and return values.",
+    "plain": "Save `nxt = cur['next']` first, rewire `cur['next'] = prev`, then shift `prev = cur` and `cur = nxt`.",
+    "story": "Grab the next train car's handle with `nxt` BEFORE uncoupling `cur['next']` backward onto `prev`.",
+    "breaks": "Breaks immediately if you omit `nxt` and advance via `cur = cur['next']` after overwriting it with `prev` (walks backward onto None/prev and drops tail)."
+  },
+  "asked": {
+    "inputShape": "`values: list[int]`",
+    "outputShape": "`list[int]` collected from reversed heap `next` chain",
+    "hiddenRules": [
+      {
+        "id": "save-nxt",
+        "clause": "capture `nxt = cur['next']` before mutating `cur['next']`",
+        "highlightExampleTokens": [
+          "nxt = cur[\"next\"]",
+          "cur[\"next\"] = prev"
+        ],
+        "plainExplain": "Rewiring `cur['next']` first erases the only reference to remaining downstream nodes.",
+        "storyExplain": "Hold onto the trailing train before flipping coupling hooks."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def reverse_list(values: list[int]) -> list[int]:\n    \"\"\"Construct a linked node chain from values, reverse it, and return the resulting values.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def reverse_list(values: list[int]) -> list[int]:\n    \"\"\"Construct a linked node chain from values, reverse it, and return the resulting values.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def reverse_list(values: list[int]) -> list[int]:\n    \"\"\"Construct a linked node chain from values, reverse it, and return the resulting values.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function reverse_list(values) {\n  // TODO\n  return [];\n}",
+    "typescript": "function reverse_list(values: number[]): number[] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> reverse_list(vector<int>& values) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> reverse_list(int[] values) {\n        // TODO\n        return new ArrayList<>();\n    }\n}",
+    "go": "func reverse_list(values []int) []int {\n    // TODO\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def reverse_list(values):\n    head = None\n    for val in reversed(values):\n        head = {\"val\": val, \"next\": head}\n    prev = None\n    cur = head\n    while cur is not None:\n        nxt = cur[\"next\"]\n        cur[\"next\"] = prev\n        prev = cur\n        cur = nxt\n    out = []\n    while prev is not None:\n        out.append(prev[\"val\"])\n        prev = prev[\"next\"]\n    return out\n",
+    "javascript": "function reverse_list(values) {\n  let head = null;\n  for (let i = values.length - 1; i >= 0; i--) {\n    head = { val: values[i], next: head };\n  }\n  let prev = null, cur = head;\n  while (cur !== null) {\n    const nxt = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = nxt;\n  }\n  const out = [];\n  while (prev !== null) {\n    out.push(prev.val);\n    prev = prev.next;\n  }\n  return out;\n}",
+    "typescript": "function reverse_list(values: number[]): number[] {\n  let head: { val: number; next: unknown } | null = null;\n  for (let i = values.length - 1; i >= 0; i--) {\n    head = { val: values[i], next: head };\n  }\n  let prev: any = null, cur: any = head;\n  while (cur !== null) {\n    const nxt = cur.next;\n    cur.next = prev;\n    prev = cur;\n    cur = nxt;\n  }\n  const out: number[] = [];\n  while (prev !== null) {\n    out.push(prev.val);\n    prev = prev.next;\n  }\n  return out;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> reverse_list(vector<int>& values) {\n        int n = values.size();\n        vector<int> nextIdx(n, -1);\n        for (int i = 0; i + 1 < n; i++) nextIdx[i] = i + 1;\n        int prev = -1, cur = n > 0 ? 0 : -1;\n        while (cur != -1) {\n            int nxt = nextIdx[cur];\n            nextIdx[cur] = prev;\n            prev = cur;\n            cur = nxt;\n        }\n        vector<int> out;\n        while (prev != -1) {\n            out.push_back(values[prev]);\n            prev = nextIdx[prev];\n        }\n        return out;\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> reverse_list(int[] values) {\n        int n = values.length;\n        int[] nextIdx = new int[n];\n        for (int i = 0; i < n; i++) nextIdx[i] = (i + 1 < n) ? i + 1 : -1;\n        int prev = -1, cur = n > 0 ? 0 : -1;\n        while (cur != -1) {\n            int nxt = nextIdx[cur];\n            nextIdx[cur] = prev;\n            prev = cur;\n            cur = nxt;\n        }\n        List<Integer> out = new ArrayList<>();\n        while (prev != -1) {\n            out.add(values[prev]);\n            prev = nextIdx[prev];\n        }\n        return out;\n    }\n}",
+    "go": "func reverse_list(values []int) []int {\n    n := len(values)\n    nextIdx := make([]int, n)\n    for i := 0; i < n; i++ {\n        if i+1 < n {\n            nextIdx[i] = i + 1\n        } else {\n            nextIdx[i] = -1\n        }\n    }\n    prev := -1\n    cur := -1\n    if n > 0 {\n        cur = 0\n    }\n    for cur != -1 {\n        nxt := nextIdx[cur]\n        nextIdx[cur] = prev\n        prev = cur\n        cur = nxt\n    }\n    out := []int{}\n    for prev != -1 {\n        out = append(out, values[prev])\n        prev = nextIdx[prev]\n    }\n    return out\n}"
+  },
+  "userCode": "def reverse_list(values: list[int]) -> list[int]:\n    \"\"\"Construct a linked node chain from values, reverse it, and return the resulting values.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ll-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            10,
+            20,
+            30,
+            40
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          40,
+          30,
+          20,
+          10
+        ]
+      },
+      "label": "4-node chain"
+    },
+    {
+      "id": "ll-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Empty chain"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ll-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            10
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          10,
+          5
+        ]
+      },
+      "label": "2-node swap"
+    },
+    {
+      "id": "ll-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            -1,
+            3,
+            9
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          9,
+          3,
+          -1,
+          3
+        ]
+      },
+      "label": "Negatives & duplicates"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ll-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            99
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          99
+        ]
+      },
+      "label": "Single node"
+    },
+    {
+      "id": "ll-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          3,
+          2,
+          1
+        ]
+      },
+      "label": "Odd node chain"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "overwrite-before-save",
+      "name": "Chaff A: Overwrites `cur['next']` without saving `nxt`",
+      "misconceptionSummary": "Advances along overwritten backward link.",
+      "buggyPython": "def reverse_list(values):\n    head = None\n    for val in reversed(values):\n        head = {\"val\": val, \"next\": head}\n    prev = None\n    cur = head\n    while cur is not None:\n        cur[\"next\"] = prev\n        prev = cur\n        cur = cur[\"next\"]\n    out = []\n    while prev is not None:\n        out.append(prev[\"val\"])\n        prev = prev[\"next\"]\n    return out\n",
+      "whyCaughtPlain": "Loses tail after node 1 when `len(values) >= 2`.",
+      "whyCaughtStory": "Drops the rest of the train after detaching car 1.",
+      "violatedRuleId": "save-nxt"
+    },
+    {
+      "id": "drop-tail-bug",
+      "name": "Chaff B: Drops last element after reversing",
+      "misconceptionSummary": "Off-by-one stop condition.",
+      "buggyPython": "def reverse_list(values):\n    return list(reversed(values[:-1])) if values else []\n",
+      "whyCaughtPlain": "Drops original last item whenever non-empty.",
+      "whyCaughtStory": "Leaves the caboose unlinked."
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def reverse_list(values):\n    head = None\n    for val in reversed(values):\n        head = {\"val\": val, \"next\": head}\n    buf = []\n    cur = head\n    while cur is not None:\n        buf.append(cur[\"val\"])\n        cur = cur[\"next\"]\n    rev_head = None\n    for val in buf:\n        rev_head = {\"val\": val, \"next\": rev_head}\n    out = []\n    node = rev_head\n    while node is not None:\n        out.append(node[\"val\"])\n        node = node[\"next\"]\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Build initial linked chain",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Materialize the heap node sequence matching input `values`.",
+          "storyWhy": "Couple the original train cars together in order."
+        },
+        {
+          "label": "2. Copy values & rebuild reversed nodes",
+          "startLine": 5,
+          "endLine": 12,
+          "plainWhy": "Buffer node values in O(N) auxiliary storage and prepend a brand-new reversed chain.",
+          "storyWhy": "Unload all cargo onto a dock and build a separate train in reverse."
+        },
+        {
+          "label": "3. Read out reversed chain",
+          "startLine": 13,
+          "endLine": 18,
+          "plainWhy": "Walk `rev_head` collecting node values into the output list.",
+          "storyWhy": "Read car labels down the new reversed train."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N) aux",
+        "plain": "Allocates an extra buffer list and duplicate reversed nodes instead of rewiring links in place.",
+        "story": "Builds an extra train instead of flipping couplings on the existing cars."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def reverse_list(values):\n    head = None\n    for val in reversed(values):\n        head = {\"val\": val, \"next\": head}\n    prev = None\n    cur = head\n    while cur is not None:\n        nxt = cur[\"next\"]\n        cur[\"next\"] = prev\n        prev = cur\n        cur = nxt\n    out = []\n    while prev is not None:\n        out.append(prev[\"val\"])\n        prev = prev[\"next\"]\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Construct heap node chain",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Build singly linked node dicts from `values`.",
+          "storyWhy": "Assemble the train cars in forward order."
+        },
+        {
+          "label": "2. Rewire pointers in-place",
+          "startLine": 5,
+          "endLine": 11,
+          "plainWhy": "Save `nxt = cur['next']` before pointing `cur['next'] = prev` so downstream nodes aren't lost.",
+          "storyWhy": "Grip the next car handle `nxt` before flipping each coupling hook onto `prev`."
+        },
+        {
+          "label": "3. Collect reversed node values",
+          "startLine": 12,
+          "endLine": 16,
+          "plainWhy": "Traverse from new head `prev` to verify the reversed sequence.",
+          "storyWhy": "Walk from the new front engine reading every car label."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(1) aux",
+        "plain": "Reverses every `next` link in a single pass using three pointer variables (`prev`, `cur`, `nxt`).",
+        "story": "Flips every coupling in place without building a second train."
+      }
+    }
+  ],
+  "followUps": [
+    "How would you reverse only the slice from position `left` to `right` in one pass?",
+    "What are the trade-offs between iterative O(1)-space pointer reversal and recursive reversal using O(N) stack frames?"
+  ],
+  "relatedProblemIds": [
+    "merge-sorted-chains",
+    "merge-k-sorted-streams-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

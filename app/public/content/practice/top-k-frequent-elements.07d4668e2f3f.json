@@ -1,0 +1,356 @@
+{
+  "id": "top-k-frequent-elements",
+  "title": "Top K Frequent Values",
+  "sourceRef": "CodeAtelier Mastery · Heap / Priority Queue",
+  "patternId": "heap",
+  "patternTag": "Heap / Priority Queue",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "top_k_frequent",
+  "oracleMode": "unordered_multiset",
+  "oneLiner": "Group integers into frequency-indexed buckets and collect downward to k.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "07d4668e2f3f",
+  "rawStatement": "Return the `k` most frequent elements in `nums` (better than `O(n log n)` full sorting).",
+  "statement": {
+    "original": "Return the `k` most frequent elements in `nums` (better than `O(n log n)` full sorting).",
+    "plain": "Tally frequencies into a map, place values into frequency-indexed buckets `[0..n]`, and harvest downward.",
+    "story": "Count votes first, then hang candidates onto frequency pegs `1..N`; walk backward from the highest peg picking the top `k`.",
+    "breaks": "Frequency bucket array achieves true `O(n)` worst-case linear selection whenever max frequency <= `n`."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`, `k: int`",
+    "outputShape": "`list[int]` of `k` highest-frequency distinct integers",
+    "hiddenRules": [
+      {
+        "id": "tkf-freq-not-val",
+        "clause": "rank by occurrence frequency count, NOT numeric element magnitude",
+        "highlightExampleTokens": [
+          "buckets[freq].append(val)"
+        ],
+        "plainExplain": "Common small items outrank rare large numbers.",
+        "storyExplain": "Popularity beats shoe size: three `1`s beat one `99`."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the k most frequent integers in nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the k most frequent integers in nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the k most frequent integers in nums.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function top_k_frequent(nums, k) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function top_k_frequent(nums: number[], k: number): number[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> top_k_frequent(vector<int>& nums, int k) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> top_k_frequent(int[] nums, int k) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func top_k_frequent(nums []int, k int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    counts: dict[int, int] = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    buckets: list[list[int]] = [[] for _ in range(len(nums) + 1)]\n    for val, freq in counts.items():\n        buckets[freq].append(val)\n    res: list[int] = []\n    for f in range(len(buckets) - 1, 0, -1):\n        for val in buckets[f]:\n            res.append(val)\n            if len(res) == k:\n                return res\n    return res",
+    "javascript": "function top_k_frequent(nums, k) {\n  const counts = new Map();\n  for (const x of nums) counts.set(x, (counts.get(x) ?? 0) + 1);\n  return Array.from(counts.entries())\n    .sort((a, b) => b[1] - a[1])\n    .slice(0, k)\n    .map((e) => e[0]);\n}",
+    "typescript": "function top_k_frequent(nums: number[], k: number): number[] {\n  const counts = new Map<number, number>();\n  for (const x of nums) counts.set(x, (counts.get(x) ?? 0) + 1);\n  return Array.from(counts.entries())\n    .sort((a, b) => b[1] - a[1])\n    .slice(0, k)\n    .map((e) => e[0]);\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> top_k_frequent(vector<int>& nums, int k) {\n        unordered_map<int, int> counts;\n        for (int x : nums) counts[x] = counts[x] + 1;\n        vector<vector<int>> buckets;\n        for (int i = 0; i <= nums.size(); i++) buckets.push_back({});\n        for (auto val : counts.keys()) {\n            int f = counts[val];\n            buckets[f].push_back(val);\n        }\n        vector<int> res;\n        for (int f = nums.size(); f >= 1 && res.size() < k; f--) {\n            for (int v : buckets[f]) {\n                res.push_back(v);\n                if (res.size() == k) return res;\n            }\n        }\n        return res;\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> top_k_frequent(int[] nums, int k) {\n        Map<Integer, Integer> counts = new HashMap<>();\n        for (int x : nums) counts.put(x, counts.getOrDefault(x, 0) + 1);\n        List<Integer> keys = counts.keys();\n        keys.sort((a, b) -> counts.get(b) - counts.get(a));\n        return keys.slice(0, k);\n    }\n}",
+    "go": "func top_k_frequent(nums []int, k int) []int {\n    counts := make(map[int]int)\n    for _, x := range nums {\n        counts[x] = counts[x] + 1\n    }\n    keys := counts.keys()\n    keys.sort(func(a, b int) int {\n        return counts[b] - counts[a]\n    })\n    return keys[:k]\n}"
+  },
+  "userCode": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the k most frequent integers in nums.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "tk-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            1,
+            1,
+            2,
+            2,
+            3
+          ]
+        },
+        2
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2
+        ]
+      },
+      "label": "Top 2 counts"
+    },
+    {
+      "id": "tk-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            4,
+            1,
+            -1,
+            2,
+            -1,
+            2,
+            3
+          ]
+        },
+        2
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          -1,
+          2
+        ]
+      },
+      "label": "Unsorted negative & positive winners"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "tk-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1
+          ]
+        },
+        1
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1
+        ]
+      },
+      "label": "Single item"
+    },
+    {
+      "id": "tk-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        },
+        3
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2,
+          3
+        ]
+      },
+      "label": "All distinct elements k == len"
+    },
+    {
+      "id": "tk-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            5,
+            5,
+            5
+          ]
+        },
+        1
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          5
+        ]
+      },
+      "label": "Single repeated winner"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "tk-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -1,
+            -1,
+            4,
+            4,
+            4,
+            2
+          ]
+        },
+        2
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          -1,
+          4
+        ]
+      },
+      "label": "Negative top frequency"
+    },
+    {
+      "id": "tk-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            7,
+            8,
+            8,
+            9,
+            9,
+            9
+          ]
+        },
+        1
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          9
+        ]
+      },
+      "label": "Top-1 late cluster"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "tkf-max-val-bug",
+      "name": "Robot A (Top-K Largest Bug)",
+      "misconceptionSummary": "Returns `k` largest distinct integers instead of highest counts.",
+      "buggyPython": "def top_k_frequent(nums, k):\n    return sorted(list(set(nums)), reverse=True)[:k]",
+      "whyCaughtPlain": "On `[1, 1, 1, 2, 2, 3], k=2`, returns `[3, 2]` instead of `[1, 2]`!",
+      "whyCaughtStory": "Picked the biggest tag number instead of most frequent guest.",
+      "violatedRuleId": "tkf-freq-not-val"
+    },
+    {
+      "id": "tkf-no-dedup",
+      "name": "Robot B (Takes Top Slice of Unsorted Raw Input)",
+      "misconceptionSummary": "Slices `nums[:k]` without tallying frequency counts.",
+      "buggyPython": "def top_k_frequent(nums, k):\n    return nums[:k]",
+      "whyCaughtPlain": "Duplicates repeated items `[1, 1]` instead of `k` distinct top elements!",
+      "whyCaughtStory": "Handed back repeated copies of one winner instead of `k` champions.",
+      "violatedRuleId": "tkf-freq-not-val"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    counts: dict[int, int] = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    ordered = sorted(counts.items(), key=lambda pair: pair[1], reverse=True)\n    return [pair[0] for pair in ordered[:k]]",
+      "subgoals": [
+        {
+          "label": "1. Count frequency of each element",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Accumulate occurrences of every integer inside a frequency dictionary.",
+          "storyWhy": "Tally how many votes each number received."
+        },
+        {
+          "label": "2. Full-sort entries by count & slice k",
+          "startLine": 5,
+          "endLine": 6,
+          "plainWhy": "Sort all unique pairs descending by frequency and return the top k keys.",
+          "storyWhy": "Sort the entire leaderboard from highest to lowest and pick the top k."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "plain": "Sorting every unique value costs O(U log U) even when k is tiny.",
+        "story": "Ranks the whole ballot box just to find the top k winners."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "import heapq\n\ndef top_k_frequent(nums: list[int], k: int) -> list[int]:\n    counts: dict[int, int] = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    heap: list[tuple[int, int]] = []\n    for val, freq in counts.items():\n        heapq.heappush(heap, (freq, val))\n        if len(heap) > k:\n            heapq.heappop(heap)\n    return [val for _, val in heap]",
+      "subgoals": [
+        {
+          "label": "1. Tally occurrences in frequency map",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Aggregate element counts before filtering top candidates.",
+          "storyWhy": "Count votes per candidate first."
+        },
+        {
+          "label": "2. Maintain bounded size-k min-heap",
+          "startLine": 7,
+          "endLine": 11,
+          "plainWhy": "Evict the lowest-frequency element whenever heap size exceeds k.",
+          "storyWhy": "Keep a VIP podium of size k, kicking off the lowest vote-getter on overflow."
+        },
+        {
+          "label": "3. Return surviving k elements",
+          "startLine": 12,
+          "endLine": 12,
+          "plainWhy": "The k remaining entries in the min-heap are the k highest-frequency values.",
+          "storyWhy": "Read off the k survivors left standing on the podium."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log k)",
+        "space": "O(n)",
+        "plain": "Maintains a heap of size k rather than sorting all unique items.",
+        "story": "Only tracks k finalists at a time instead of sorting the entire roster."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def top_k_frequent(nums: list[int], k: int) -> list[int]:\n    counts: dict[int, int] = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    buckets: list[list[int]] = [[] for _ in range(len(nums) + 1)]\n    for val, freq in counts.items():\n        buckets[freq].append(val)\n    res: list[int] = []\n    for f in range(len(buckets) - 1, 0, -1):\n        for val in buckets[f]:\n            res.append(val)\n            if len(res) == k:\n                return res\n    return res",
+      "subgoals": [
+        {
+          "label": "1. Count element frequencies",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Map each distinct value to its exact occurrence count.",
+          "storyWhy": "Tally every candidate's vote count."
+        },
+        {
+          "label": "2. Group values into frequency buckets",
+          "startLine": 5,
+          "endLine": 7,
+          "plainWhy": "Frequency never exceeds len(nums), enabling direct O(1) bucket placement.",
+          "storyWhy": "Hang each number on peg #freq along a wall numbered 1..N."
+        },
+        {
+          "label": "3. Collect top k downward from highest peg",
+          "startLine": 8,
+          "endLine": 14,
+          "plainWhy": "Walk buckets from N down to 1 and stop immediately once res hits length k.",
+          "storyWhy": "Walk down from peg N picking winners until your basket holds k items."
+        }
+      ],
+      "complexity": {
+        "time": "O(n)",
+        "space": "O(n)",
+        "plain": "Bucket indexing eliminates all comparison-sorting overhead in linear worst-case time.",
+        "story": "Uses vote counts directly as peg indices so no sorting step is ever needed."
+      }
+    }
+  ],
+  "followUps": [
+    "When is a size-`k` min-heap (`O(N log k)`) preferable to bucket sort (`O(N)`), e.g., in unbounded streams or distributed MapReduce counts?",
+    "If two numbers tie in frequency and ties must break by smaller numeric value first, how do you adjust both heap and bucket orderings?"
+  ],
+  "relatedProblemIds": [
+    "kth-largest-heap",
+    "group-anagrams-buckets",
+    "valid-anagram-counts"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

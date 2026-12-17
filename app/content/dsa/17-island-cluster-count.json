@@ -1,0 +1,369 @@
+{
+  "order": 17,
+  "id": "island-cluster-count",
+  "title": "Connected Land Clusters",
+  "sourceRef": "14-Pattern Canon (Grid BFS / DFS)",
+  "patternId": "graphs",
+  "patternTag": "Grid BFS / DFS",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "count_islands",
+  "oracleMode": "exact",
+  "oneLiner": "Flood-fill adjacent land cells orthogonally with out-of-bounds guards.",
+  "timeTarget": "O(R*C)",
+  "spaceTarget": "O(R*C)",
+  "rawStatement": "Given a 2D binary grid of `'1'`s (land) and `'0'`s (water), count total islands connected orthogonally (4 directions).",
+  "statement": {
+    "original": "Given a 2D binary grid of `'1'`s (land) and `'0'`s (water), count total islands connected orthogonally (4 directions).",
+    "plain": "Scan every cell; when hitting unvisited `'1'`, increment count and flood-fill all orthogonal neighbors before continuing.",
+    "story": "Step across a surveyor grid; every untouched land beacon claims one island, then floods water borders outward across 4 directions so its neighbors aren't double-counted.",
+    "breaks": "Breaks if you count unflooded `'1'`s individually, scan diagonals, or forget `(r, c) in seen` causing infinite cycles."
+  },
+  "asked": {
+    "inputShape": "`grid: list[list[str]]` of `'1'` (land) and `'0'` (water)",
+    "outputShape": "`int` count of orthogonally connected islands",
+    "hiddenRules": [
+      {
+        "id": "orthogonal-4-dirs",
+        "clause": "traverse strictly 4 orthogonal neighbors (up/down/left/right), not diagonals",
+        "highlightExampleTokens": [
+          "(1, 0)",
+          "(-1, 0)",
+          "dfs(r + 1, c)"
+        ],
+        "plainExplain": "Diagonal corners do not bridge land unless touching horizontally or vertically.",
+        "storyExplain": "Islands only connect across flat wall edges, never kitty-corner tips."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def count_islands(grid: list[list[str]]) -> int:\n    \"\"\"Count orthogonally connected islands of '1' cells inside 2D binary grid.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_islands(grid: list[list[str]]) -> int:\n    \"\"\"Count orthogonally connected islands of '1' cells inside 2D binary grid.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_islands(grid: list[list[str]]) -> int:\n    \"\"\"Count orthogonally connected islands of '1' cells inside 2D binary grid.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_islands(grid) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function count_islands(grid: string[][]): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_islands(vector<vector<string>>& grid) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int count_islands(String[][] grid) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func count_islands(grid [][]string) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_islands(grid):\n    if not grid:\n        return 0\n    rows, cols = len(grid), len(grid[0])\n    visited = set()\n    total = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == \"1\" and (r, c) not in visited:\n                total += 1\n                stack = [(r, c)]\n                visited.add((r, c))\n                while stack:\n                    cr, cc = stack.pop()\n                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                        nr, nc = cr + dr, cc + dc\n                        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == \"1\" and (nr, nc) not in visited:\n                            visited.add((nr, nc))\n                            stack.append((nr, nc))\n    return total\n",
+    "javascript": "function count_islands(grid) {\n  if (!grid.length || !grid[0].length) return 0;\n  const rows = grid.length, cols = grid[0].length;\n  const seen = new Set();\n  function dfs(r, c) {\n    if (r < 0 || r >= rows || c < 0 || c >= cols) return;\n    const key = r + \",\" + c;\n    if (grid[r][c] !== \"1\" || seen.has(key)) return;\n    seen.add(key);\n    dfs(r + 1, c); dfs(r - 1, c); dfs(r, c + 1); dfs(r, c - 1);\n  }\n  let count = 0;\n  for (let r = 0; r < rows; r++) {\n    for (let c = 0; c < cols; c++) {\n      if (grid[r][c] === \"1\" && !seen.has(r + \",\" + c)) {\n        count++;\n        dfs(r, c);\n      }\n    }\n  }\n  return count;\n}",
+    "typescript": "function count_islands(grid: string[][]): number {\n  if (!grid.length || !grid[0].length) return 0;\n  const rows: number = grid.length, cols: number = grid[0].length;\n  const seen = new Set<string>();\n  function dfs(r: number, c: number): void {\n    if (r < 0 || r >= rows || c < 0 || c >= cols) return;\n    const key: string = r + \",\" + c;\n    if (grid[r][c] !== \"1\" || seen.has(key)) return;\n    seen.add(key);\n    dfs(r + 1, c); dfs(r - 1, c); dfs(r, c + 1); dfs(r, c - 1);\n  }\n  let count: number = 0;\n  for (let r = 0; r < rows; r++) {\n    for (let c = 0; c < cols; c++) {\n      if (grid[r][c] === \"1\" && !seen.has(r + \",\" + c)) {\n        count++;\n        dfs(r, c);\n      }\n    }\n  }\n  return count;\n}",
+    "cpp": "class Solution {\npublic:\n    void dfsIsland(vector<vector<string>>& grid, int r, int c, int rows, int cols, unordered_set<string>& seen) {\n        if (r < 0 || r >= rows || c < 0 || c >= cols) return;\n        string key = r + \",\" + c;\n        if (grid[r][c] != \"1\" || seen.count(key)) return;\n        seen.insert(key);\n        dfsIsland(grid, r + 1, c, rows, cols, seen);\n        dfsIsland(grid, r - 1, c, rows, cols, seen);\n        dfsIsland(grid, r, c + 1, rows, cols, seen);\n        dfsIsland(grid, r, c - 1, rows, cols, seen);\n    }\n    int count_islands(vector<vector<string>>& grid) {\n        if (grid.empty() || grid[0].empty()) return 0;\n        int rows = grid.size(), cols = grid[0].size();\n        unordered_set<string> seen;\n        int total = 0;\n        for (int r = 0; r < rows; r++) {\n            for (int c = 0; c < cols; c++) {\n                string key = r + \",\" + c;\n                if (grid[r][c] == \"1\" && !seen.count(key)) {\n                    total++;\n                    dfsIsland(grid, r, c, rows, cols, seen);\n                }\n            }\n        }\n        return total;\n    }\n};",
+    "java": "class Solution {\n    public void dfsIsland(String[][] grid, int r, int c, int rows, int cols, Set<String> seen) {\n        if (r < 0 || r >= rows || c < 0 || c >= cols) return;\n        String key = r + \",\" + c;\n        if (!grid[r][c].equals(\"1\") || seen.contains(key)) return;\n        seen.add(key);\n        dfsIsland(grid, r + 1, c, rows, cols, seen);\n        dfsIsland(grid, r - 1, c, rows, cols, seen);\n        dfsIsland(grid, r, c + 1, rows, cols, seen);\n        dfsIsland(grid, r, c - 1, rows, cols, seen);\n    }\n    public int count_islands(String[][] grid) {\n        if (grid.length == 0 || grid[0].length == 0) return 0;\n        int rows = grid.length, cols = grid[0].length;\n        Set<String> seen = new HashSet<>();\n        int total = 0;\n        for (int r = 0; r < rows; r++) {\n            for (int c = 0; c < cols; c++) {\n                String key = r + \",\" + c;\n                if (grid[r][c].equals(\"1\") && !seen.contains(key)) {\n                    total++;\n                    dfsIsland(grid, r, c, rows, cols, seen);\n                }\n            }\n        }\n        return total;\n    }\n}",
+    "go": "func floodIsland(grid [][]string, r, c, rows, cols int, seen map[string]bool) {\n    if r < 0 || r >= rows || c < 0 || c >= cols {\n        return\n    }\n    key := r + \",\" + c\n    if grid[r][c] != \"1\" || seen[key] {\n        return\n    }\n    seen[key] = true\n    floodIsland(grid, r+1, c, rows, cols, seen)\n    floodIsland(grid, r-1, c, rows, cols, seen)\n    floodIsland(grid, r, c+1, rows, cols, seen)\n    floodIsland(grid, r, c-1, rows, cols, seen)\n}\nfunc count_islands(grid [][]string) int {\n    if len(grid) == 0 || len(grid[0]) == 0 {\n        return 0\n    }\n    rows := len(grid)\n    cols := len(grid[0])\n    seen := make(map[string]bool)\n    total := 0\n    for r := 0; r < rows; r++ {\n        for c := 0; c < cols; c++ {\n            key := r + \",\" + c\n            if grid[r][c] == \"1\" && !seen[key] {\n                total++\n                floodIsland(grid, r, c, rows, cols, seen)\n            }\n        }\n    }\n    return total\n}"
+  },
+  "userCode": "def count_islands(grid: list[list[str]]) -> int:\n    \"\"\"Count orthogonally connected islands of '1' cells inside 2D binary grid.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "is-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "1",
+                "0"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "0",
+                "0"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "0",
+                "0",
+                "1"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Two clusters"
+    },
+    {
+      "id": "is-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "1",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "1",
+                "0",
+                "0",
+                "0"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "0",
+                "0",
+                "1",
+                "0",
+                "0"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "0",
+                "0",
+                "0",
+                "1",
+                "1"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": 3,
+      "label": "Three separated islands"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "is-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "0"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "0",
+                "1"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Diagonal separated islands"
+    },
+    {
+      "id": "is-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": 0,
+      "label": "Empty grid"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "is-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                "0",
+                "0"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": 0,
+      "label": "All water"
+    },
+    {
+      "id": "is-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "1"
+              ]
+            },
+            {
+              "__pyType": "list",
+              "items": [
+                "1",
+                "1"
+              ]
+            }
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "Single 2x2 block"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "count-raw-ones-bug",
+      "name": "Chaff A: Counts every `'1'` cell without flood-filling clusters",
+      "misconceptionSummary": "Counts land tiles instead of merged connected islands.",
+      "buggyPython": "def count_islands(grid):\n    return sum(1 for row in grid for cell in row if cell == \"1\")\n",
+      "whyCaughtPlain": "Counts 9 for a single `3x3` square island instead of `1`.",
+      "whyCaughtStory": "Counts every brick rather than whole buildings."
+    },
+    {
+      "id": "diagonal-connect-bug",
+      "name": "Chaff B: Merges diagonal neighbors illegally",
+      "misconceptionSummary": "Uses 8-way flood fill instead of 4-way.",
+      "buggyPython": "def count_islands(grid):\n    if not grid:\n        return 0\n    rows, cols = len(grid), len(grid[0])\n    seen = set()\n    def dfs(r, c):\n        if not (0 <= r < rows and 0 <= c < cols) or grid[r][c] != \"1\" or (r, c) in seen:\n            return\n        seen.add((r, c))\n        for dr in (-1, 0, 1):\n            for dc in (-1, 0, 1):\n                dfs(r + dr, c + dc)\n    n = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == \"1\" and (r, c) not in seen:\n                n += 1\n                dfs(r, c)\n    return n\n",
+      "whyCaughtPlain": "Merges diagonal `[ ['1','0'], ['0','1'] ]` into `1` instead of `2`.",
+      "whyCaughtStory": "Lets walkers leap across kitty-corner water.",
+      "violatedRuleId": "orthogonal-4-dirs"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def count_islands(grid):\n    if not grid or not grid[0]:\n        return 0\n    rows, cols = len(grid), len(grid[0])\n    labels = [[0] * cols for _ in range(rows)]\n    next_id = 1\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == \"1\":\n                labels[r][c] = next_id\n                next_id += 1\n    changed = True\n    while changed:\n        changed = False\n        for r in range(rows):\n            for c in range(cols):\n                if labels[r][c] > 0:\n                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                        nr, nc = r + dr, c + dc\n                        if 0 <= nr < rows and 0 <= nc < cols and 0 < labels[nr][nc] < labels[r][c]:\n                            labels[r][c] = labels[nr][nc]\n                            changed = True\n    return len({labels[r][c] for r in range(rows) for c in range(cols) if labels[r][c] > 0})",
+      "subgoals": [
+        {
+          "label": "1. Seed unique ID per land cell",
+          "startLine": 2,
+          "endLine": 11,
+          "plainWhy": "Assign each `'1'` cell its own temporary component identifier.",
+          "storyWhy": "Stamp every single land tile with its own separate island number."
+        },
+        {
+          "label": "2. Propagate minimum neighbor labels",
+          "startLine": 12,
+          "endLine": 22,
+          "plainWhy": "Repeatedly merge orthogonal neighbors to the lowest shared ID until convergence.",
+          "storyWhy": "Sweep the grid until neighboring land tiles agree on one shared island ID."
+        },
+        {
+          "label": "3. Count surviving unique IDs",
+          "startLine": 23,
+          "endLine": 23,
+          "plainWhy": "Distinct non-zero labels equal total orthogonal connected components.",
+          "storyWhy": "Count how many unique island numbers survive."
+        }
+      ],
+      "complexity": {
+        "time": "O((R*C)^2)",
+        "space": "O(R*C)",
+        "plain": "Repeatedly sweeps the entire grid to propagate component labels without graph traversal.",
+        "story": "Rescans the whole map repeatedly instead of flooding each island once."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_islands(grid):\n    if not grid or not grid[0]:\n        return 0\n    rows, cols = len(grid), len(grid[0])\n    seen = set()\n    def dfs(r, c):\n        if r < 0 or r >= rows or c < 0 or c >= cols:\n            return\n        if grid[r][c] != \"1\" or (r, c) in seen:\n            return\n        seen.add((r, c))\n        dfs(r + 1, c)\n        dfs(r - 1, c)\n        dfs(r, c + 1)\n        dfs(r, c - 1)\n    islands = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == \"1\" and (r, c) not in seen:\n                islands += 1\n                dfs(r, c)\n    return islands",
+      "subgoals": [
+        {
+          "label": "1. Guard grid bounds & init visited",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Handle empty inputs and track visited coordinates without mutating `grid`.",
+          "storyWhy": "Check map dimensions and open a visited-tiles log."
+        },
+        {
+          "label": "2. Recursive 4-way DFS flood-fill",
+          "startLine": 6,
+          "endLine": 15,
+          "plainWhy": "Return on out-of-bounds, water, or visited cells; explore strictly orthogonal directions.",
+          "storyWhy": "Walk north, south, east, west—never kitty-corner—marking connected land."
+        },
+        {
+          "label": "3. Count unvisited land discoveries",
+          "startLine": 16,
+          "endLine": 22,
+          "plainWhy": "Increment `islands` once per new root land cell and flood its component.",
+          "storyWhy": "Each untouched `'1'` marks a brand-new island before flooding its shores."
+        }
+      ],
+      "complexity": {
+        "time": "O(R*C)",
+        "space": "O(R*C)",
+        "plain": "Visits each cell at most once via recursion; stack depth can grow to R*C on winding land.",
+        "story": "Floods every island once via recursive footsteps."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_islands(grid):\n    if not grid:\n        return 0\n    rows, cols = len(grid), len(grid[0])\n    visited = set()\n    total = 0\n    for r in range(rows):\n        for c in range(cols):\n            if grid[r][c] == \"1\" and (r, c) not in visited:\n                total += 1\n                stack = [(r, c)]\n                visited.add((r, c))\n                while stack:\n                    cr, cc = stack.pop()\n                    for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n                        nr, nc = cr + dr, cc + dc\n                        if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == \"1\" and (nr, nc) not in visited:\n                            visited.add((nr, nc))\n                            stack.append((nr, nc))\n    return total",
+      "subgoals": [
+        {
+          "label": "1. Guard empty grid & track visited",
+          "startLine": 2,
+          "endLine": 6,
+          "plainWhy": "Validate grid shape and allocate a visited set before scanning rows.",
+          "storyWhy": "Check map bounds and prepare your surveyor log."
+        },
+        {
+          "label": "2. Claim new island & seed stack",
+          "startLine": 7,
+          "endLine": 12,
+          "plainWhy": "Mark `(r, c)` visited on enqueue so the same cell is never pushed twice.",
+          "storyWhy": "Claim a newly spotted island and place its starting coordinate on your work stack."
+        },
+        {
+          "label": "3. Iteratively flood 4 orthogonal neighbors",
+          "startLine": 13,
+          "endLine": 20,
+          "plainWhy": "Pop cells and expand strictly up/down/left/right without Python recursion stack overflow risk.",
+          "storyWhy": "Flood outward across flat edges using an explicit stack until the whole island is mapped."
+        }
+      ],
+      "complexity": {
+        "time": "O(R*C)",
+        "space": "O(R*C)",
+        "plain": "Iterative flood-fill visits every cell once in O(R*C) without call-stack recursion limits.",
+        "story": "Explicit stack traversal safely handles huge winding islands."
+      }
+    }
+  ],
+  "followUps": [
+    "Can you reduce extra space by mutating visited `'1'` cells in-place to `'0'`, and when is that unsafe?",
+    "How would you return the maximum island *area* or distinct island shapes (normalized by top-left offset)?"
+  ],
+  "relatedProblemIds": [
+    "word-ladder-bfs-hard",
+    "course-schedule-cycle"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

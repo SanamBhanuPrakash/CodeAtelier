@@ -117,15 +117,23 @@ export const ReferenceSolutionSchema = z.object({
   }),
 });
 
+export const LanguageKeySchema = z.enum(["python", "javascript", "typescript", "cpp", "java", "go"]);
+export type SchemaSupportedLanguage = z.infer<typeof LanguageKeySchema>;
+
 export const WorkbenchProblemSchema = z.object({
   id: SafeSlugSchema,
   title: z.string().min(1).max(140),
   sourceRef: z.string().max(120).default("Custom BYOP"),
+  patternId: z.string().max(64).optional(),
   patternTag: z.string().max(80).default("Custom / General"),
   difficulty: z.enum(["easy", "medium", "hard"]).default("easy"),
   mode: z.enum(["function", "script"]).default("function"),
   entryFunction: PyIdentifierSchema.optional(),
   oracleMode: z.enum(["exact", "unordered_multiset", "unordered_nested", "float_close"]).default("exact"),
+  oneLiner: z.string().max(240).optional(),
+  timeTarget: z.string().max(64).optional(),
+  spaceTarget: z.string().max(64).optional(),
+  contentHash: z.string().max(64).optional(),
   rawStatement: z.string().min(1).max(20_000),
   statement: VoiceCopySchema.optional(),
   asked: z
@@ -137,12 +145,17 @@ export const WorkbenchProblemSchema = z.object({
     })
     .optional(),
   starterCode: z.string().max(50_000),
+  starterStub: z.string().max(50_000).optional(),
+  starterStubs: z.record(LanguageKeySchema, z.string().max(50_000)).optional(),
+  languageSolutions: z.record(LanguageKeySchema, z.string().max(50_000)).optional(),
   userCode: z.string().max(50_000),
   examples: z.array(TestCaseSchema).max(12).default([]),
   hiddenTests: z.array(TestCaseSchema).max(20).default([]),
   unseenDay3Tests: z.array(TestCaseSchema).max(12).default([]),
   chaffs: z.array(ChaffRobotSchema).max(4).default([]),
   solutions: z.array(ReferenceSolutionSchema).max(3).default([]),
+  followUps: z.array(z.string().max(320)).max(6).optional(),
+  relatedProblemIds: z.array(SafeSlugSchema).max(6).optional(),
   solutionRevealed: z.boolean().default(false),
   solvedUnaided: z.boolean().default(false),
   explainBackTier: z.enum(["none", "missing", "partial", "clear"]).default("none"),
@@ -154,6 +167,33 @@ export const WorkbenchProblemSchema = z.object({
 });
 
 export type WorkbenchProblem = z.infer<typeof WorkbenchProblemSchema>;
+
+export const CatalogEntrySchema = z.object({
+  id: SafeSlugSchema,
+  title: z.string().min(1).max(140),
+  patternId: z.string().min(1).max(64),
+  patternTag: z.string().min(1).max(80),
+  difficulty: z.enum(["easy", "medium", "hard"]),
+  mode: z.enum(["function", "script"]),
+  entryFunction: PyIdentifierSchema.optional(),
+  oneLiner: z.string().min(1).max(240),
+  timeTarget: z.string().min(1).max(64),
+  spaceTarget: z.string().min(1).max(64),
+  chaffCount: z.number().int().nonnegative(),
+  hiddenTestCount: z.number().int().nonnegative(),
+  unseenDay3Count: z.number().int().nonnegative().default(0),
+  tierCount: z.number().int().positive().default(1),
+  contentHash: z.string().min(8).max(64),
+  practicePath: z.string().min(1).max(200),
+});
+
+export type CatalogEntry = z.infer<typeof CatalogEntrySchema>;
+
+export const CatalogManifestSchema = z.object({
+  generatedAt: z.string(),
+  totalProblems: z.number().int().nonnegative(),
+  entries: z.array(CatalogEntrySchema),
+});
 
 export const TraceExprSchema = z.object({
   span: z.tuple([z.number().int(), z.number().int(), z.number().int(), z.number().int()]),

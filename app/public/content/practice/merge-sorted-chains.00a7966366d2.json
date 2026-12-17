@@ -1,0 +1,324 @@
+{
+  "id": "merge-sorted-chains",
+  "title": "Merge Two Sorted Lists",
+  "sourceRef": "CodeAtelier Mastery · Linked List Pointers",
+  "patternId": "linked-list",
+  "patternTag": "Linked List Pointers",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "merge_sorted_lists",
+  "oracleMode": "exact",
+  "oneLiner": "Zipper-merge dual front cursors and drain remaining tail nodes intact.",
+  "timeTarget": "O(N + M)",
+  "spaceTarget": "O(N + M)",
+  "contentHash": "00a7966366d2",
+  "rawStatement": "Merge two already-sorted lists/linked streams `a` and `b` in linear `O(n + m)` time preserving duplicates.",
+  "statement": {
+    "original": "Merge two already-sorted lists/linked streams `a` and `b` in linear `O(n + m)` time preserving duplicates.",
+    "plain": "Advance whichever front pointer `a[i]` or `b[j]` holds the smaller value, then drain any leftover tail.",
+    "story": "Zipper-merge two sorted train tracks front-to-back, then attach whichever tail still has cars left.",
+    "breaks": "Skipping the tail-drain loop silently truncates uneven-length lists."
+  },
+  "asked": {
+    "inputShape": "`a: list[int]`, `b: list[int]` sorted streams",
+    "outputShape": "`list[int]` merged non-decreasing sequence",
+    "hiddenRules": [
+      {
+        "id": "msl-tail-drain",
+        "clause": "preserve equal duplicates and attach remaining tail once one pointer reaches the end",
+        "highlightExampleTokens": [
+          "while i < len(a)",
+          "while j < len(b)"
+        ],
+        "plainExplain": "Only one stream finishes first inside the `and` loop; the survivor tail still needs appending.",
+        "storyExplain": "Don't leave the remaining rail cars behind after the shorter track finishes!"
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"Merge two non-decreasing lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"Merge two non-decreasing lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"Merge two non-decreasing lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function merge_sorted_lists(a, b) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function merge_sorted_lists(a: number[], b: number[]): number[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> merge_sorted_lists(vector<int>& a, vector<int>& b) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> merge_sorted_lists(int[] a, int[] b) {\n        // TODO: implement\n        return new ArrayList<>();\n    }\n}",
+    "go": "func merge_sorted_lists(a, b []int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    i, j = 0, 0\n    out: list[int] = []\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    while i < len(a):\n        out.append(a[i])\n        i += 1\n    while j < len(b):\n        out.append(b[j])\n        j += 1\n    return out",
+    "javascript": "function merge_sorted_lists(a, b) {\n  let i = 0, j = 0;\n  const out = [];\n  while (i < a.length && j < b.length) {\n    if (a[i] <= b[j]) out.push(a[i++]);\n    else out.push(b[j++]);\n  }\n  while (i < a.length) out.push(a[i++]);\n  while (j < b.length) out.push(b[j++]);\n  return out;\n}",
+    "typescript": "function merge_sorted_lists(a: number[], b: number[]): number[] {\n  let i: number = 0, j: number = 0;\n  const out: number[] = [];\n  while (i < a.length && j < b.length) {\n    if (a[i] <= b[j]) out.push(a[i++]);\n    else out.push(b[j++]);\n  }\n  while (i < a.length) out.push(a[i++]);\n  while (j < b.length) out.push(b[j++]);\n  return out;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> merge_sorted_lists(vector<int>& a, vector<int>& b) {\n        int i = 0, j = 0;\n        vector<int> out;\n        while (i < a.size() && j < b.size()) {\n            if (a[i] <= b[j]) out.push_back(a[i++]);\n            else out.push_back(b[j++]);\n        }\n        while (i < a.size()) out.push_back(a[i++]);\n        while (j < b.size()) out.push_back(b[j++]);\n        return out;\n    }\n};",
+    "java": "class Solution {\n    public List<Integer> merge_sorted_lists(int[] a, int[] b) {\n        int i = 0, j = 0;\n        List<Integer> out = new ArrayList<>();\n        while (i < a.length && j < b.length) {\n            if (a[i] <= b[j]) out.add(a[i++]);\n            else out.add(b[j++]);\n        }\n        while (i < a.length) out.add(a[i++]);\n        while (j < b.length) out.add(b[j++]);\n        return out;\n    }\n}",
+    "go": "func merge_sorted_lists(a, b []int) []int {\n    i := 0\n    j := 0\n    out := []int{}\n    for i < len(a) && j < len(b) {\n        if a[i] <= b[j] {\n            out = append(out, a[i])\n            i++\n        } else {\n            out = append(out, b[j])\n            j++\n        }\n    }\n    for i < len(a) {\n        out = append(out, a[i])\n        i++\n    }\n    for j < len(b) {\n        out = append(out, b[j])\n        j++\n    }\n    return out\n}"
+  },
+  "userCode": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    \"\"\"Merge two non-decreasing lists into one sorted list.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ms-1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            4
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            3,
+            4
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          1,
+          2,
+          3,
+          4,
+          4
+        ]
+      },
+      "label": "Equal + interleaved"
+    },
+    {
+      "id": "ms-2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -5,
+            2
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            -3,
+            4
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          -5,
+          -3,
+          2,
+          4
+        ]
+      },
+      "label": "Negative interleaved values"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ms-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          0,
+          5
+        ]
+      },
+      "label": "One empty stream"
+    },
+    {
+      "id": "ms-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "Both streams empty"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ms-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "label": "Uneven lengths"
+    },
+    {
+      "id": "ms-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            2
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            2
+          ]
+        }
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          2,
+          2,
+          2,
+          2
+        ]
+      },
+      "label": "All duplicates preserved"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "msl-drop-tail",
+      "name": "Robot A (Forgets Remaining Tail)",
+      "misconceptionSummary": "Returns right after `while i < len(a) and j < len(b)` without draining leftovers.",
+      "buggyPython": "def merge_sorted_lists(a, b):\n    i, j, out = 0, 0, []\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i]); i += 1\n        else:\n            out.append(b[j]); j += 1\n    return out",
+      "whyCaughtPlain": "Drops tail items `[4, 5]` on `[1, 2], [3, 4, 5]`.",
+      "whyCaughtStory": "Shut the zipper before reaching the end of the longer side.",
+      "violatedRuleId": "msl-tail-drain"
+    },
+    {
+      "id": "msl-dedup-bug",
+      "name": "Robot B (Skips Equal Values)",
+      "misconceptionSummary": "Advances BOTH pointers on `a[i] == b[j]`, deleting duplicates.",
+      "buggyPython": "def merge_sorted_lists(a, b):\n    i, j, out = 0, 0, []\n    while i < len(a) and j < len(b):\n        if a[i] == b[j]: out.append(a[i]); i += 1; j += 1\n        elif a[i] < b[j]: out.append(a[i]); i += 1\n        else: out.append(b[j]); j += 1\n    return out + a[i:] + b[j:]",
+      "whyCaughtPlain": "Loses second duplicate `1` and `4` on `[1, 2, 4], [1, 3, 4]`.",
+      "whyCaughtStory": "Threw away twin items when both queues matched.",
+      "violatedRuleId": "msl-tail-drain"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    out = a + b\n    out.sort()\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Concatenate both input streams",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Append all elements from a and b into a single combined buffer.",
+          "storyWhy": "Couple both trains end-to-end without checking order first."
+        },
+        {
+          "label": "2. Re-sort combined list",
+          "startLine": 3,
+          "endLine": 4,
+          "plainWhy": "Sort the combined list in O((n+m) log(n+m)), ignoring prior order.",
+          "storyWhy": "Sort all cars from scratch instead of zipper-merging."
+        }
+      ],
+      "complexity": {
+        "time": "O((n+m) log(n+m))",
+        "space": "O(n+m)",
+        "plain": "Ignores that both inputs are already sorted, paying an extra log factor.",
+        "story": "Throws away existing track order and re-sorts everything."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def merge_sorted_lists(a: list[int], b: list[int]) -> list[int]:\n    i, j = 0, 0\n    out: list[int] = []\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            out.append(a[i])\n            i += 1\n        else:\n            out.append(b[j])\n            j += 1\n    while i < len(a):\n        out.append(a[i])\n        i += 1\n    while j < len(b):\n        out.append(b[j])\n        j += 1\n    return out",
+      "subgoals": [
+        {
+          "label": "1. Initialize read cursors & output",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Track front positions i and j for streams a and b starting at 0.",
+          "storyWhy": "Stand inspectors at the front of both sorted tracks."
+        },
+        {
+          "label": "2. Zipper-merge smaller front element",
+          "startLine": 4,
+          "endLine": 10,
+          "plainWhy": "Compare a[i] <= b[j] so equal duplicates are preserved and advance only the picked cursor.",
+          "storyWhy": "Send the smaller front car onto the merged track (keeping ties too)."
+        },
+        {
+          "label": "3. Drain remaining tail intact",
+          "startLine": 11,
+          "endLine": 17,
+          "plainWhy": "Append whichever stream still has unvisited elements after the shorter one ends.",
+          "storyWhy": "Attach all leftover cars from the longer train once the shorter one finishes."
+        }
+      ],
+      "complexity": {
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "plain": "Each element is inspected and appended exactly once in linear time.",
+        "story": "One smooth zipper pass from front to tail."
+      }
+    }
+  ],
+  "followUps": [
+    "How would you merge two sorted singly-linked `ListNode` chains in-place using a dummy sentinel node in O(1) auxiliary space?",
+    "How does this 2-way merge become the building block for merging k sorted streams in O(N log k) time?"
+  ],
+  "relatedProblemIds": [
+    "merge-k-sorted-streams-hard",
+    "reverse-linked-chain",
+    "median-two-sorted-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

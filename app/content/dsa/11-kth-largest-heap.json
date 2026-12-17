@@ -1,0 +1,313 @@
+{
+  "order": 11,
+  "id": "kth-largest-heap",
+  "title": "Top-K Telemetry Gauge",
+  "sourceRef": "14-Pattern Canon (Heap / Priority Queue)",
+  "patternId": "heap",
+  "patternTag": "Heap / Priority Queue",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "kth_largest",
+  "oracleMode": "exact",
+  "oneLiner": "Maintain a bounded size-k min-heap floor rather than full O(N log N) sort.",
+  "timeTarget": "O(N log K)",
+  "spaceTarget": "O(K)",
+  "rawStatement": "Return the `k`th largest element in `nums` (counting duplicates in sorted order) using a size-`k` min-heap.",
+  "statement": {
+    "original": "Return the `k`th largest element in `nums` (counting duplicates in sorted order) using a size-`k` min-heap.",
+    "plain": "Maintain a `k`-element `heapq` min-heap so smallest overflows pop off; when complete, `min_heap[0]` is the `k`th largest.",
+    "story": "A VIP podium holds the top `k` tallest items, evicting the shortest whenever size crosses `k`—the `k`th winner stands at gate `[0]`.",
+    "breaks": "Breaks if you use `set(nums)` (discards valid duplicate rankings) or pop when `len >= k`."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`, `k: int` (`1 <= k <= len(nums)`)",
+    "outputShape": "`int` kth largest element",
+    "hiddenRules": [
+      {
+        "id": "size-k-gate",
+        "clause": "keep heap length capped at `k` via `> k` pop guard",
+        "highlightExampleTokens": [
+          "len(min_heap) > k",
+          "heappop"
+        ],
+        "plainExplain": "The `k` largest values survive in `min_heap`, putting the minimum of those `k` right at index 0.",
+        "storyExplain": "Keep exactly `k` heavyweights inside the gate."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "import heapq\n\ndef kth_largest(nums: list[int], k: int) -> int:\n    \"\"\"Return the kth largest integer in nums (counting duplicates) using a min-heap.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "import heapq\n\ndef kth_largest(nums: list[int], k: int) -> int:\n    \"\"\"Return the kth largest integer in nums (counting duplicates) using a min-heap.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "import heapq\n\ndef kth_largest(nums: list[int], k: int) -> int:\n    \"\"\"Return the kth largest integer in nums (counting duplicates) using a min-heap.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function kth_largest(nums, k) {\n  // TODO\n  return 0;\n}",
+    "typescript": "function kth_largest(nums: number[], k: number): number {\n  // TODO\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int kth_largest(vector<int>& nums, int k) {\n        // TODO\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int kth_largest(int[] nums, int k) {\n        // TODO\n        return 0;\n    }\n}",
+    "go": "func kth_largest(nums []int, k int) int {\n    // TODO\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "import heapq\n\ndef kth_largest(nums, k):\n    h = []\n    for x in nums:\n        heapq.heappush(h, x)\n        if len(h) > k:\n            heapq.heappop(h)\n    return h[0]\n",
+    "javascript": "function kth_largest(nums, k) {\n  const heap = [];\n  for (const x of nums) {\n    heap.push(x);\n    heap.sort((a, b) => a - b);\n    if (heap.length > k) heap.shift();\n  }\n  return heap[0];\n}",
+    "typescript": "function kth_largest(nums: number[], k: number): number {\n  const heap: number[] = [];\n  for (const x of nums) {\n    heap.push(x);\n    heap.sort((a, b) => a - b);\n    if (heap.length > k) heap.shift();\n  }\n  return heap[0];\n}",
+    "cpp": "class Solution {\npublic:\n    int kth_largest(vector<int>& nums, int k) {\n        vector<int> h;\n        for (int x : nums) {\n            h.push_back(x);\n            sort(h.begin(), h.end());\n            if (h.size() > k) h.shift();\n        }\n        return h[0];\n    }\n};",
+    "java": "class Solution {\n    public int kth_largest(int[] nums, int k) {\n        List<Integer> h = new ArrayList<>();\n        for (int x : nums) {\n            h.add(x);\n            Collections.sort(h);\n            if (h.size() > k) h.shift();\n        }\n        return h.get(0);\n    }\n}",
+    "go": "func kth_largest(nums []int, k int) int {\n    arr := append([]int{}, nums...)\n    sort(arr)\n    return arr[len(arr)-k]\n}"
+  },
+  "userCode": "import heapq\n\ndef kth_largest(nums: list[int], k: int) -> int:\n    \"\"\"Return the kth largest integer in nums (counting duplicates) using a min-heap.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "hp-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            2,
+            1,
+            5,
+            6,
+            4
+          ]
+        },
+        2
+      ],
+      "expected": 5,
+      "label": "Distinct array"
+    },
+    {
+      "id": "hp-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            2,
+            3,
+            1,
+            2,
+            4,
+            5,
+            5,
+            6
+          ]
+        },
+        4
+      ],
+      "expected": 4,
+      "label": "Duplicate 5s"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "hp-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            5,
+            5
+          ]
+        },
+        2
+      ],
+      "expected": 5,
+      "label": "All equal items"
+    },
+    {
+      "id": "hp-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -5,
+            4,
+            -5,
+            2,
+            0
+          ]
+        },
+        5
+      ],
+      "expected": -5,
+      "label": "k equals length (minimum)"
+    },
+    {
+      "id": "hp-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -10,
+            -3,
+            -20,
+            -3
+          ]
+        },
+        1
+      ],
+      "expected": -3,
+      "label": "All negatives (k = 1)"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "hp-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            9
+          ]
+        },
+        1
+      ],
+      "expected": 9,
+      "label": "Single item"
+    },
+    {
+      "id": "hp-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -2,
+            -1,
+            0
+          ]
+        },
+        2
+      ],
+      "expected": -1,
+      "label": "Negatives"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "dedup-set-bug",
+      "name": "Chaff A: Uses `set(nums)` removing duplicates",
+      "misconceptionSummary": "Deduplicates values before selecting kth rank.",
+      "buggyPython": "def kth_largest(nums, k):\n    return sorted(set(nums))[-k]\n",
+      "whyCaughtPlain": "Fails on `[3, 2, 3, 1, 2, 4, 5, 5, 6], k = 4`.",
+      "whyCaughtStory": "Throws out twin scores that count toward kth placement."
+    },
+    {
+      "id": "k-minus-1-evict",
+      "name": "Chaff B: Pops at `>= k` leaving size `k - 1`",
+      "misconceptionSummary": "Off-by-one eviction threshold.",
+      "buggyPython": "import heapq\n\ndef kth_largest(nums, k):\n    h = []\n    for x in nums:\n        heapq.heappush(h, x)\n        if len(h) >= k and len(h) > 1:\n            heapq.heappop(h)\n    return h[0]\n",
+      "whyCaughtPlain": "Evicts valid candidates leaving fewer than `k` values.",
+      "whyCaughtStory": "Evicts podium guests before `k` seats are full.",
+      "violatedRuleId": "size-k-gate"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def kth_largest(nums, k):\n    pool = list(nums)\n    ans = pool[0]\n    for _ in range(k):\n        best_idx = 0\n        for i in range(1, len(pool)):\n            if pool[i] > pool[best_idx]:\n                best_idx = i\n        ans = pool.pop(best_idx)\n    return ans",
+      "subgoals": [
+        {
+          "label": "1. Clone input pool",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Avoid mutating the caller's list when popping successive maxima.",
+          "storyWhy": "Duplicate the score list onto a scratch clipboard."
+        },
+        {
+          "label": "2. Repeatedly extract maximum k times",
+          "startLine": 4,
+          "endLine": 9,
+          "plainWhy": "Each pass finds and removes the largest remaining item without skipping duplicates.",
+          "storyWhy": "Hand out gold, silver, bronze medals one scan at a time until rank `k`."
+        },
+        {
+          "label": "3. Return kth extracted value",
+          "startLine": 10,
+          "endLine": 10,
+          "plainWhy": "The `k`th popped maximum is the `k`th largest element.",
+          "storyWhy": "Report the winner seated in the `k`th spot."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * K)",
+        "space": "O(N)",
+        "plain": "Scans the remaining array `k` separate times, reaching O(N^2) when `k ~ N`.",
+        "story": "Re-scans the crowd from scratch for every podium seat."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def kth_largest(nums, k):\n    ordered = sorted(nums)\n    return ordered[-k]",
+      "subgoals": [
+        {
+          "label": "1. Sort full array ascending",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Order all elements while retaining every duplicate occurrence.",
+          "storyWhy": "Line up every contestant from smallest to tallest."
+        },
+        {
+          "label": "2. Index kth from the right",
+          "startLine": 3,
+          "endLine": 3,
+          "plainWhy": "`ordered[-k]` yields the `k`th largest item directly.",
+          "storyWhy": "Count `k` spots backward from the tallest person."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N)",
+        "space": "O(N)",
+        "plain": "Full sorting orders all `N` values even when only the top `k` matter.",
+        "story": "Sorts the whole crowd just to identify the `k`th place winner."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "import heapq\n\ndef kth_largest(nums, k):\n    h = []\n    for x in nums:\n        heapq.heappush(h, x)\n        if len(h) > k:\n            heapq.heappop(h)\n    return h[0]",
+      "subgoals": [
+        {
+          "label": "1. Initialize bounded min-heap",
+          "startLine": 3,
+          "endLine": 4,
+          "plainWhy": "Maintain a min-heap holding at most the `k` largest numbers seen.",
+          "storyWhy": "Open a VIP podium with exactly `k` seats."
+        },
+        {
+          "label": "2. Push candidate & evict > k overflow",
+          "startLine": 5,
+          "endLine": 8,
+          "plainWhy": "Whenever size exceeds `k`, pop the smallest item so top `k` survive.",
+          "storyWhy": "Admit each newcomer and usher out the shortest guest whenever capacity crosses `k`."
+        },
+        {
+          "label": "3. Read kth largest at heap root",
+          "startLine": 9,
+          "endLine": 9,
+          "plainWhy": "The minimum among the top `k` elements sits at `h[0]`.",
+          "storyWhy": "The shortest of the top `k` VIPs standing at gate `[0]` is rank `k`."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log K)",
+        "space": "O(K)",
+        "plain": "Each push/pop touches only a size-k heap, cutting both time and memory when `K << N`.",
+        "story": "Only maintains `k` podium spots instead of sorting all `N` candidates."
+      }
+    }
+  ],
+  "followUps": [
+    "How can Quickselect find the kth largest element in O(N) expected time without extra heap space?",
+    "If numbers arrive continuously in a live stream, why is a size-k min-heap ideal for maintaining the running kth largest?"
+  ],
+  "relatedProblemIds": [
+    "top-k-frequent-elements",
+    "merge-k-sorted-streams-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

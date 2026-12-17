@@ -1,0 +1,333 @@
+{
+  "id": "two-sum-sorted-pointers",
+  "title": "Sorted Locker Converging Pair",
+  "sourceRef": "14-Pattern Canon (Two Pointers)",
+  "patternId": "two-pointers",
+  "patternTag": "Two Pointers",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "two_sum_sorted",
+  "oracleMode": "exact",
+  "oneLiner": "Converge left and right calipers inward on sorted ascending values.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "contentHash": "0ae7904a00e9",
+  "rawStatement": "Given a 1-indexed sorted ascending array `nums`, return two indices `[i1, i2]` (`i1 < i2`) whose values add up to `target`.",
+  "statement": {
+    "original": "Given a 1-indexed sorted ascending array `nums`, return two indices `[i1, i2]` (`i1 < i2`) whose values add up to `target`.",
+    "plain": "Place pointers at opposite ends (`left = 0`, `right = n - 1`). Move `left` right when sum is too small, `right` left when too large, and return 1-based `[left + 1, right + 1]`.",
+    "story": "Two calibrator calipers start at opposite doors of a sorted corridor and glide monotonically inward until their sum matches `target`.",
+    "breaks": "Breaks if you return 0-indexed `[left, right]`, or use `left <= right` on an array containing `target / 2` once (reusing one slot twice)."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]` (sorted ascending), `target: int`",
+    "outputShape": "`list[int]` of 1-based positions `[i1, i2]`",
+    "hiddenRules": [
+      {
+        "id": "one-indexed",
+        "clause": "return 1-based positions `[left + 1, right + 1]`",
+        "highlightExampleTokens": [
+          "+ 1"
+        ],
+        "plainExplain": "Sorted two-sum specs number positions starting at 1 rather than 0.",
+        "storyExplain": "Lockers are labeled Locker #1, Locker #2... starting from 1."
+      },
+      {
+        "id": "strict-distinct",
+        "clause": "`left < right` forbids self-pairing",
+        "highlightExampleTokens": [
+          "left < right"
+        ],
+        "plainExplain": "Stopping before pointers overlap prevents pairing an element with itself.",
+        "storyExplain": "Two inspectors cannot stand on the same tile simultaneously."
+      }
+    ],
+    "glossaryWords": []
+  },
+  "starterCode": "def two_sum_sorted(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return 1-based [i1, i2] (i1 < i2) in sorted nums summing to target.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def two_sum_sorted(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return 1-based [i1, i2] (i1 < i2) in sorted nums summing to target.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def two_sum_sorted(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return 1-based [i1, i2] (i1 < i2) in sorted nums summing to target.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function two_sum_sorted(nums, target) {\n  // TODO\n  return [];\n}",
+    "typescript": "function two_sum_sorted(nums: number[], target: number): number[] {\n  // TODO\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> two_sum_sorted(vector<int>& nums, int target) {\n        // TODO\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public int[] two_sum_sorted(int[] nums, int target) {\n        // TODO\n        return new int[] {};\n    }\n}",
+    "go": "func two_sum_sorted(nums []int, target int) []int {\n    // TODO\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def two_sum_sorted(nums, target):\n    left, right = 0, len(nums) - 1\n    while left < right:\n        s = nums[left] + nums[right]\n        if s == target:\n            return [left + 1, right + 1]\n        if s < target:\n            left += 1\n        else:\n            right -= 1\n    return []\n",
+    "javascript": "function two_sum_sorted(nums, target) {\n  let l = 0, r = nums.length - 1;\n  while (l < r) {\n    const sum = nums[l] + nums[r];\n    if (sum === target) return [l + 1, r + 1];\n    if (sum < target) l++;\n    else r--;\n  }\n  return [];\n}",
+    "typescript": "function two_sum_sorted(nums: number[], target: number): number[] {\n  let l: number = 0, r: number = nums.length - 1;\n  while (l < r) {\n    const sum: number = nums[l] + nums[r];\n    if (sum === target) return [l + 1, r + 1];\n    if (sum < target) l++;\n    else r--;\n  }\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> two_sum_sorted(vector<int>& nums, int target) {\n        int l = 0, r = nums.size() - 1;\n        while (l < r) {\n            int s = nums[l] + nums[r];\n            if (s == target) return {l + 1, r + 1};\n            if (s < target) l++;\n            else r--;\n        }\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public int[] two_sum_sorted(int[] nums, int target) {\n        int l = 0, r = nums.length - 1;\n        while (l < r) {\n            int s = nums[l] + nums[r];\n            if (s == target) return new int[] { l + 1, r + 1 };\n            if (s < target) l++;\n            else r--;\n        }\n        return new int[] {};\n    }\n}",
+    "go": "func two_sum_sorted(nums []int, target int) []int {\n    l := 0\n    r := len(nums) - 1\n    for l < r {\n        s := nums[l] + nums[r]\n        if s == target {\n            return []int{l + 1, r + 1}\n        }\n        if s < target {\n            l++\n        } else {\n            r--\n        }\n    }\n    return []int{}\n}"
+  },
+  "userCode": "def two_sum_sorted(nums: list[int], target: int) -> list[int]:\n    \"\"\"Return 1-based [i1, i2] (i1 < i2) in sorted nums summing to target.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ts-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            7,
+            11,
+            15
+          ]
+        },
+        9
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2
+        ]
+      },
+      "label": "Front pair"
+    },
+    {
+      "id": "ts-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3,
+            4
+          ]
+        },
+        6
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          3
+        ]
+      },
+      "label": "Outer pair"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ts-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            5,
+            10
+          ]
+        },
+        10
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": []
+      },
+      "label": "No self-pair"
+    },
+    {
+      "id": "ts-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            2,
+            5
+          ]
+        },
+        4
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          2
+        ]
+      },
+      "label": "Duplicate pair"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ts-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            4,
+            5,
+            9
+          ]
+        },
+        10
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          4
+        ]
+      },
+      "label": "Skip middle"
+    },
+    {
+      "id": "ts-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -3,
+            0,
+            3,
+            5
+          ]
+        },
+        0
+      ],
+      "expected": {
+        "__pyType": "list",
+        "items": [
+          1,
+          3
+        ]
+      },
+      "label": "Negative zeros"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "zero-indexed-return",
+      "name": "Chaff A: Returns 0-indexed offsets",
+      "misconceptionSummary": "Forgets +1 for 1-based numbering.",
+      "buggyPython": "def two_sum_sorted(nums, target):\n    left, right = 0, len(nums) - 1\n    while left < right:\n        s = nums[left] + nums[right]\n        if s == target:\n            return [left, right]\n        if s < target:\n            left += 1\n        else:\n            right -= 1\n    return []\n",
+      "whyCaughtPlain": "Any valid pair exposes `[0, 1]` instead of `[1, 2]`.",
+      "whyCaughtStory": "Reports zero-based slots instead of 1-based corridor doors.",
+      "violatedRuleId": "one-indexed"
+    },
+    {
+      "id": "allow-same-index",
+      "name": "Chaff B: Allows `left <= right` self-pairing",
+      "misconceptionSummary": "Lets both pointers land on the same index.",
+      "buggyPython": "def two_sum_sorted(nums, target):\n    left, right = 0, len(nums) - 1\n    while left <= right:\n        s = nums[left] + nums[right]\n        if s == target:\n            return [left + 1, right + 1]\n        if s < target:\n            left += 1\n        else:\n            right -= 1\n    return []\n",
+      "whyCaughtPlain": "Fails when `nums = [2, 5, 10], target = 10` (`5 + 5`).",
+      "whyCaughtStory": "Clamps both caliper jaws onto one single slot.",
+      "violatedRuleId": "strict-distinct"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def two_sum_sorted(nums: list[int], target: int) -> list[int]:\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if nums[i] + nums[j] == target:\n                return [i + 1, j + 1]\n    return []",
+      "subgoals": [
+        {
+          "label": "1. Anchor left slot i",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Iterate every valid starting index while ignoring sorted order.",
+          "storyWhy": "Visit each locker from left to right."
+        },
+        {
+          "label": "2. Scan j > i & return 1-based",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "Check all later positions `j` and shift both indices by `+ 1` on match.",
+          "storyWhy": "Inspect every corridor door ahead and report 1-based door numbers."
+        }
+      ],
+      "complexity": {
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "plain": "Exhaustive pair check ignores sorted monotonicity, taking quadratic comparisons.",
+        "story": "Walks every remaining door per locker instead of using sorted order."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def two_sum_sorted(nums: list[int], target: int) -> list[int]:\n    n = len(nums)\n    for i in range(n):\n        need = target - nums[i]\n        lo, hi = i + 1, n - 1\n        while lo <= hi:\n            mid = (lo + hi) // 2\n            if nums[mid] == need:\n                return [i + 1, mid + 1]\n            if nums[mid] < need:\n                lo = mid + 1\n            else:\n                hi = mid - 1\n    return []",
+      "subgoals": [
+        {
+          "label": "1. Fix left element & compute partner",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "For each index `i`, search strictly to the right `[i + 1, n - 1]`.",
+          "storyWhy": "Stand at locker `i` and calculate the exact partner value needed ahead."
+        },
+        {
+          "label": "2. Binary-search right suffix",
+          "startLine": 6,
+          "endLine": 13,
+          "plainWhy": "Exploit ascending order to test `need` in O(log n) per element.",
+          "storyWhy": "Halve the remaining corridor doors until finding `need` or crossing bounds."
+        },
+        {
+          "label": "3. Return fallback if absent",
+          "startLine": 14,
+          "endLine": 14,
+          "plainWhy": "Return `[]` when no valid pair satisfies `target`.",
+          "storyWhy": "Report empty if no matching corridor pair exists."
+        }
+      ],
+      "complexity": {
+        "time": "O(n log n)",
+        "space": "O(1)",
+        "plain": "Runs binary search for each anchor in O(n log n) time with O(1) memory.",
+        "story": "Halves the search for every anchor instead of linear scanning."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def two_sum_sorted(nums, target):\n    left, right = 0, len(nums) - 1\n    while left < right:\n        s = nums[left] + nums[right]\n        if s == target:\n            return [left + 1, right + 1]\n        if s < target:\n            left += 1\n        else:\n            right -= 1\n    return []",
+      "subgoals": [
+        {
+          "label": "1. Initialize outer converging calipers",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Span the full array with `left < right` preventing self-pairing.",
+          "storyWhy": "Position two inspectors at opposite doors of the corridor."
+        },
+        {
+          "label": "2. Check sum & emit 1-based indices",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "When `nums[left] + nums[right] == target`, add `1` to both 0-based indices.",
+          "storyWhy": "If both tags match `target`, report their 1-based door labels."
+        },
+        {
+          "label": "3. Step narrower bound inward",
+          "startLine": 7,
+          "endLine": 11,
+          "plainWhy": "Move `left` right when sum is too small or `right` left when too large.",
+          "storyWhy": "Raise the lower price or lower the higher price until they meet."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(1)",
+        "plain": "Each step eliminates an entire row/column of pairs in O(N) time and O(1) space.",
+        "story": "Two calipers glide inward once across the sorted hallway."
+      }
+    }
+  ],
+  "followUps": [
+    "Why does moving `left += 1` when `s < target` never skip a valid partner for `nums[left]`?",
+    "How does this two-pointer pass serve as the inner loop of O(N^2) 3Sum and k-Sum?"
+  ],
+  "relatedProblemIds": [
+    "two-sum-index-lookup",
+    "container-most-water",
+    "valid-palindrome-clean"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}
