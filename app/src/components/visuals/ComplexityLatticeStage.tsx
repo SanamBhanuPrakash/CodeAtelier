@@ -82,7 +82,7 @@ export function ComplexityLatticeStage({
   return (
     <div
       className="flex h-full flex-col gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-panel)] p-3"
-      data-engine="complexity_landscape"
+      data-engine="complexity_probe"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-2.5">
         <div>

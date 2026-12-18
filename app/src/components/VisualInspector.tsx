@@ -22,10 +22,12 @@ import {
   TrendingUp,
   Zap,
 } from "lucide-react";
+import { RichCodeProse } from "@/components/ui/RichCodeProse";
 import { formatTaggedPyValue } from "@/lib/py-format";
 import type { CompiledEventsArtifact, ComplexityProbeResult, WorkbenchProblem } from "@/lib/schemas";
 import type { StepperStore } from "@/lib/stepper-store";
 import { deriveBackgroundPipelineModel, extractStepSceneModel } from "@/lib/trace-narration";
+import { SEMANTIC_MARKERS } from "@/lib/viz-tokens";
 import { ComplexityLatticeStage } from "./visuals/ComplexityLatticeStage";
 import { IsometricPipelineNetwork } from "./visuals/IsometricPipelineNetwork";
 import { MemoryFlowStage } from "./visuals/MemoryFlowStage";
@@ -66,7 +68,8 @@ export interface VisualInspectorProps {
 }
 
 const TRUNCATION_LABELS: Record<Exclude<CompiledEventsArtifact["truncatedReason"], "none">, string> = {
-  step_cap: "Trace stopped cleanly at 5,000 steps (infinite-loop protection). You can still inspect every step recorded up to the limit.",
+  step_cap:
+    "Trace stopped cleanly at 5,000 steps (infinite-loop protection). You can still inspect every step recorded up to the limit.",
   time_cap: "Execution hit the 5.0-second wall limit inside the isolated sandbox.",
   memory_cap: "Python heap allocation exceeded the 128 MB sandbox guardrail.",
   byte_cap: "Serialized trace size reached the payload limit.",
@@ -159,221 +162,234 @@ export function VisualInspector({
   ];
 
   return (
-    <section aria-label="Visual Execution Theater" className={embeddedStage ? "h-full flex flex-col" : "bezel-outer h-full flex flex-col"}>
-      <div className={embeddedStage ? "flex-1 flex flex-col overflow-hidden" : "bezel-inner flex-1 flex flex-col overflow-hidden"}>
+    <section
+      aria-label="Visual Execution Theater"
+      className={
+        embeddedStage
+          ? "flex h-full flex-col overflow-hidden"
+          : "flex h-full flex-col overflow-hidden rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
+      }
+    >
+      <div className="flex flex-1 flex-col overflow-hidden">
         {!embeddedStage ? (
           <>
-        {/* Compact Unified Playback Strip */}
-        <div className="border-b border-[var(--line)] bg-[var(--surface-2)] px-3 py-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Trace playback controls">
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  store.seek(0);
-                }}
-                disabled={totalSteps === 0 || currentIndex === 0}
-                aria-label="First step"
-                className="btn-tactile rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] disabled:opacity-40 hover:border-[var(--ember)]"
-              >
-                <ChevronFirst className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  store.seek(currentIndex - 1);
-                }}
-                disabled={totalSteps === 0 || currentIndex === 0}
-                aria-label="Previous step"
-                className="btn-tactile rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] disabled:opacity-40 hover:border-[var(--ember)]"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (totalSteps === 0) return;
-                  if (currentIndex >= totalSteps - 1) store.seek(0);
-                  setIsPlaying((p) => !p);
-                }}
-                disabled={totalSteps === 0}
-                aria-label={isPlaying ? "Pause trace" : "Play trace"}
-                className="btn-tactile inline-flex items-center gap-1 rounded-full bg-[var(--ember-btn)] px-2.5 py-1 text-xs font-semibold text-white disabled:opacity-40"
-              >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{isPlaying ? "Pause" : "Step Play"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (totalSteps === 0) return;
-                  store.seek(0);
-                  setIsPlaying(true);
-                }}
-                disabled={totalSteps === 0}
-                aria-label="Replay from step 1"
-                title="Replay animation from step 1"
-                className="btn-tactile rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] disabled:opacity-40 hover:border-[var(--ember)]"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  store.seek(currentIndex + 1);
-                }}
-                disabled={totalSteps === 0 || currentIndex >= totalSteps - 1}
-                aria-label="Next step"
-                className="btn-tactile rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] disabled:opacity-40 hover:border-[var(--ember)]"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsPlaying(false);
-                  store.seek(totalSteps - 1);
-                }}
-                disabled={totalSteps === 0 || currentIndex >= totalSteps - 1}
-                aria-label="Last step"
-                className="btn-tactile rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] disabled:opacity-40 hover:border-[var(--ember)]"
-              >
-                <ChevronLast className="h-4 w-4" />
-              </button>
-
-              <div className="hidden sm:inline-flex rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-0.5 ml-1">
-                {([0.5, 1, 1.5, 2] as const).map((sp) => (
+            {/* Compact Unified Playback Strip */}
+            <div className="border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Trace playback controls">
                   <button
-                    key={sp}
                     type="button"
-                    onClick={() => setSpeed(sp)}
-                    className={`rounded px-1.5 py-0.2 font-mono-code text-[10px] font-semibold ${
-                      speed === sp ? "bg-[#1D4ED8] text-white" : "text-[var(--ink-2)] hover:text-[var(--ink)]"
-                    }`}
+                    onClick={() => {
+                      setIsPlaying(false);
+                      store.seek(0);
+                    }}
+                    disabled={totalSteps === 0 || currentIndex === 0}
+                    aria-label="First step"
+                    className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40"
                   >
-                    {sp}×
+                    <ChevronFirst className="h-4 w-4" />
                   </button>
-                ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPlaying(false);
+                      store.seek(currentIndex - 1);
+                    }}
+                    disabled={totalSteps === 0 || currentIndex === 0}
+                    aria-label="Previous step"
+                    className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (totalSteps === 0) return;
+                      if (currentIndex >= totalSteps - 1) store.seek(0);
+                      setIsPlaying((p) => !p);
+                    }}
+                    disabled={totalSteps === 0}
+                    aria-label={isPlaying ? "Pause trace" : "Play trace"}
+                    className="btn-tactile inline-flex items-center gap-1 rounded-full bg-[var(--accent-primary)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary-ink)] disabled:opacity-40"
+                  >
+                    {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                    <span>{isPlaying ? "Pause" : "Step Play"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (totalSteps === 0) return;
+                      store.seek(0);
+                      setIsPlaying(true);
+                    }}
+                    disabled={totalSteps === 0}
+                    aria-label="Replay from step 1"
+                    title={`${SEMANTIC_MARKERS.retry.glyph} Replay animation from step 1`}
+                    className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPlaying(false);
+                      store.seek(currentIndex + 1);
+                    }}
+                    disabled={totalSteps === 0 || currentIndex >= totalSteps - 1}
+                    aria-label="Next step"
+                    className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsPlaying(false);
+                      store.seek(totalSteps - 1);
+                    }}
+                    disabled={totalSteps === 0 || currentIndex >= totalSteps - 1}
+                    aria-label="Last step"
+                    className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-primary)] hover:border-[var(--accent-primary)] disabled:opacity-40"
+                  >
+                    <ChevronLast className="h-4 w-4" />
+                  </button>
+
+                  <div className="ml-1 hidden rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5 sm:inline-flex">
+                    {([0.5, 1, 1.5, 2] as const).map((sp) => (
+                      <button
+                        key={sp}
+                        type="button"
+                        onClick={() => setSpeed(sp)}
+                        className={`rounded px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
+                          speed === sp
+                            ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
+                            : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                        }`}
+                      >
+                        {sp}×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <div className="font-mono-code tabular-nums text-xs text-[var(--ink-secondary)]" data-testid="step-counter">
+                    {totalSteps > 0 ? (
+                      <span>
+                        Step <strong className="text-[var(--ink-primary)]">{currentIndex + 1}</strong> / {totalSteps}
+                        {snapshot ? ` · L${snapshot.cleanLine}` : ""}
+                      </span>
+                    ) : (
+                      <span>Ready to trace</span>
+                    )}
+                  </div>
+                  {onToggleTheater ? (
+                    <button
+                      type="button"
+                      onClick={onToggleTheater}
+                      aria-label={theaterExpanded ? "Restore Visual Theater" : "Maximize Visual Theater"}
+                      title={theaterExpanded ? "Restore windows (Esc)" : "Full screen Visual Theater"}
+                      className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
+                    >
+                      {theaterExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+
+              <div className="mt-1">
+                <input
+                  type="range"
+                  aria-label="Step scrubber"
+                  min={0}
+                  max={Math.max(0, totalSteps - 1)}
+                  value={totalSteps > 0 ? currentIndex : 0}
+                  disabled={totalSteps <= 1}
+                  onChange={(e) => {
+                    setIsPlaying(false);
+                    store.seek(Number(e.target.value));
+                  }}
+                  className="h-1.5 w-full cursor-pointer accent-[var(--accent-primary)] disabled:opacity-40"
+                />
+              </div>
+              <div className="sr-only" aria-live="polite" aria-atomic="true">
+                {liveAnnouncement}
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="font-mono-code tabular-nums text-xs text-[var(--ink-2)]" data-testid="step-counter">
-                {totalSteps > 0 ? (
-                  <span>
-                    Step <strong className="text-[var(--ink)]">{currentIndex + 1}</strong> / {totalSteps}
-                    {snapshot ? ` · L${snapshot.cleanLine}` : ""}
-                  </span>
-                ) : (
-                  <span>Ready to trace</span>
-                )}
+            {/* Clean 5-Perspective Strip */}
+            <div
+              className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-1.5"
+              role="tablist"
+              aria-label="Inspector perspectives"
+            >
+              {tabs.map((tab) => {
+                const active = pinnedView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => onChangeView(tab.id)}
+                    className={`btn-tactile inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ${
+                      active
+                        ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)] shadow-xs"
+                        : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] hover:border-[var(--border-control)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    {tab.icon}
+                    <span>{tab.label}</span>
+                    {tab.count ? (
+                      <span
+                        className={`inline-flex items-center rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
+                          tab.count === "!"
+                            ? "bg-[var(--accent-danger)] text-white"
+                            : active
+                              ? "bg-white/20 text-white"
+                              : "bg-[var(--bg-inset)] text-[var(--ink-primary)]"
+                        }`}
+                      >
+                        {tab.count}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Guardrail Banners */}
+            {artifact && artifact.truncatedReason !== "none" ? (
+              <div className="mx-3 mt-2 rounded-lg border border-[var(--accent-compare)]/50 bg-[var(--bg-inset)] px-3 py-1.5 text-xs text-[var(--ink-primary)]">
+                <strong className="text-[var(--accent-compare-ink)]">Safety Cap Reached:</strong>{" "}
+                <RichCodeProse text={TRUNCATION_LABELS[artifact.truncatedReason]} />
               </div>
-              {onToggleTheater ? (
+            ) : null}
+
+            {staticWarnings.length > 0 && pinnedView !== "autopsy" ? (
+              <div className="mx-3 mt-2 flex items-start justify-between gap-2 rounded-lg border border-[var(--accent-compare)]/50 bg-[var(--bg-inset)] px-3 py-1.5 text-xs text-[var(--ink-primary)]">
+                <div>
+                  <strong className="text-[var(--accent-compare-ink)]">
+                    Line {staticWarnings[0]?.line} static warning:
+                  </strong>{" "}
+                  <RichCodeProse
+                    text={(voice === "story" ? staticWarnings[0]?.story : staticWarnings[0]?.plain) ?? ""}
+                  />
+                </div>
                 <button
                   type="button"
-                  onClick={onToggleTheater}
-                  aria-label={theaterExpanded ? "Restore Visual Theater" : "Maximize Visual Theater"}
-                  title={theaterExpanded ? "Restore windows (Esc)" : "Full screen Visual Theater"}
-                  className="btn-tactile rounded-md border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] hover:border-[var(--ember)]"
+                  onClick={() => onChangeView("autopsy")}
+                  className="shrink-0 font-semibold text-[var(--accent-primary)] underline"
                 >
-                  {theaterExpanded ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                  Details
                 </button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="mt-1">
-            <input
-              type="range"
-              aria-label="Step scrubber"
-              min={0}
-              max={Math.max(0, totalSteps - 1)}
-              value={totalSteps > 0 ? currentIndex : 0}
-              disabled={totalSteps <= 1}
-              onChange={(e) => {
-                setIsPlaying(false);
-                store.seek(Number(e.target.value));
-              }}
-              className="w-full h-1.5 accent-[var(--ember)] disabled:opacity-40 cursor-pointer"
-            />
-          </div>
-          <div className="sr-only" aria-live="polite" aria-atomic="true">
-            {liveAnnouncement}
-          </div>
-        </div>
-
-        {/* Clean 5-Perspective Strip */}
-        <div
-          className="flex flex-wrap items-center gap-1.5 border-b border-[var(--line)] bg-[var(--bg)] px-3 py-1.5"
-          role="tablist"
-          aria-label="Inspector perspectives"
-        >
-          {tabs.map((tab) => {
-            const active = pinnedView === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => onChangeView(tab.id)}
-                className={`btn-tactile inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold whitespace-nowrap ${
-                  active
-                    ? "bg-[#1D4ED8] text-white shadow-xs"
-                    : "bg-[var(--surface)] border border-[var(--line)] text-[var(--ink-2)] hover:text-[var(--ink)] hover:border-[var(--line-control)]"
-                }`}
-              >
-                {tab.icon}
-                <span>{tab.label}</span>
-                {tab.count ? (
-                  <span
-                    className={`inline-flex items-center rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
-                      tab.count === "!"
-                        ? "bg-[var(--viz-error-btn)] text-white"
-                        : active
-                          ? "bg-white/20 text-white"
-                          : "bg-[var(--surface-2)] text-[var(--ink)]"
-                    }`}
-                  >
-                    {tab.count}
-                  </span>
-                ) : null}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Guardrail Banners */}
-        {artifact && artifact.truncatedReason !== "none" ? (
-          <div className="mx-3 mt-2 rounded-lg border border-[var(--viz-compare)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)]">
-            <strong className="text-[var(--viz-compare)]">Safety Cap Reached:</strong>{" "}
-            {TRUNCATION_LABELS[artifact.truncatedReason]}
-          </div>
-        ) : null}
-
-        {staticWarnings.length > 0 && pinnedView !== "autopsy" ? (
-          <div className="mx-3 mt-2 rounded-lg border border-[var(--viz-compare)] bg-[var(--surface-2)] px-3 py-1.5 text-xs text-[var(--ink)] flex items-start justify-between gap-2">
-            <div>
-              <strong className="text-[var(--viz-compare)]">Line {staticWarnings[0]?.line} static warning:</strong>{" "}
-              {voice === "story" ? staticWarnings[0]?.story : staticWarnings[0]?.plain}
-            </div>
-            <button
-              type="button"
-              onClick={() => onChangeView("autopsy")}
-              className="shrink-0 underline font-semibold text-[var(--ember)]"
-            >
-              Details
-            </button>
-          </div>
-        ) : null}
+              </div>
+            ) : null}
           </>
         ) : null}
 
         {/* Active Stage Viewport */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-3">
+        <div className="flex-1 space-y-3 overflow-y-auto p-3">
           {pinnedView === "memory_flow" ? (
             <>
               {embeddedStage ? (
@@ -403,33 +419,33 @@ export function VisualInspector({
                 />
               )}
 
-              {/* Inline Sub-Expressions + Stdout Deck (no hunting across separate tabs!) */}
+              {/* Inline Sub-Expressions + Stdout Deck */}
               {snapshot ? (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
                   <div
                     data-testid="expr-zoom-view"
-                    className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 space-y-1.5"
+                    className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       <span className="inline-flex items-center gap-1">
-                        <Zap className="h-3.5 w-3.5 text-[var(--viz-compare)]" />
-                        Line {snapshot.cleanLine} Sub-Expressions
+                        <Zap className="h-3.5 w-3.5 text-[var(--accent-compare)]" aria-hidden="true" />
+                        <span>Line {snapshot.cleanLine} Sub-Expressions</span>
                       </span>
-                      <span className="font-normal">Hover to underline</span>
+                      <span className="font-normal normal-case">Hover to underline</span>
                     </div>
                     {snapshot.exprs.length === 0 ? (
-                      <p className="text-xs text-[var(--ink-2)]">No compound sub-expressions on this line.</p>
+                      <p className="text-xs text-[var(--ink-secondary)]">No compound sub-expressions on this line.</p>
                     ) : (
-                      <div className="space-y-1 max-h-[120px] overflow-y-auto">
+                      <div className="max-h-[120px] space-y-1 overflow-y-auto">
                         {snapshot.exprs.map((ex, i) => (
                           <div
                             key={`${ex.span.join("-")}-${i}`}
                             onMouseEnter={() => onHoverExprSpan(ex.span)}
                             onMouseLeave={() => onHoverExprSpan(undefined)}
-                            className="flex items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--bg)] px-2.5 py-1 text-xs hover:border-[var(--viz-compare)]"
+                            className="flex items-center justify-between gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1 text-xs hover:border-[var(--accent-compare)]"
                           >
-                            <code className="font-mono-code text-[var(--ink)] truncate">{ex.source}</code>
-                            <span className="font-mono-code font-bold text-[var(--viz-done)] shrink-0">
+                            <code className="truncate font-mono-code text-[var(--ink-primary)]">{ex.source}</code>
+                            <span className="shrink-0 font-mono-code font-bold text-[var(--accent-success)]">
                               = {formatTaggedPyValue(ex.value, snapshot.heap)}
                             </span>
                           </div>
@@ -440,24 +456,24 @@ export function VisualInspector({
 
                   <div
                     data-testid="stdout-view"
-                    className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-2.5 space-y-1.5"
+                    className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5"
                   >
-                    <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                    <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
                       <span className="inline-flex items-center gap-1">
-                        <Terminal className="h-3.5 w-3.5 text-[var(--viz-done)]" />
-                        Console Output (Step {snapshot.step + 1})
+                        <Terminal className="h-3.5 w-3.5 text-[var(--accent-success)]" aria-hidden="true" />
+                        <span>Console Output (Step {snapshot.step + 1})</span>
                       </span>
                       {artifact && snapshot.stdoutSoFar !== artifact.stdout && currentIndex < totalSteps - 1 ? (
                         <button
                           type="button"
                           onClick={() => store.seek(totalSteps - 1)}
-                          className="normal-case text-[11px] font-semibold text-[var(--ember)] hover:underline"
+                          className="text-[11px] font-semibold normal-case text-[var(--accent-primary)] hover:underline"
                         >
                           Jump to final
                         </button>
                       ) : null}
                     </div>
-                    <pre className="min-h-[60px] max-h-[120px] overflow-y-auto rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-2 font-mono-code text-xs text-[var(--ink)] whitespace-pre-wrap">
+                    <pre className="min-h-[60px] max-h-[120px] overflow-y-auto whitespace-pre-wrap rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 font-mono-code text-xs text-[var(--ink-primary)]">
                       {snapshot.stdoutSoFar || "(no printed output up to this step)"}
                     </pre>
                   </div>
@@ -499,16 +515,23 @@ export function VisualInspector({
           {pinnedView === "autopsy" ? (
             <div className="space-y-3" data-testid="autopsy-view">
               {artifact?.autopsy ? (
-                <div className="rounded-xl border-2 border-[var(--viz-error)] bg-[var(--bg)] p-4 space-y-3.5">
+                <div className="space-y-3.5 rounded-lg border border-[var(--accent-danger)]/60 bg-[var(--bg-surface)] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-start gap-2.5">
-                      <AlertTriangle className="h-5 w-5 shrink-0 text-[var(--viz-error)] mt-0.5" />
+                      <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-danger)]" aria-hidden="true" />
                       <div>
-                        <div className="text-xs font-mono-code font-bold text-[var(--viz-error)]">
-                          {artifact.autopsy.exceptionType} · Line {artifact.autopsy.line} · {artifact.autopsy.ruleId}
+                        <div className="flex flex-wrap items-center gap-1.5 font-mono-code text-xs font-bold text-[var(--accent-danger-ink)]">
+                          <span className="rounded border border-[var(--accent-danger)]/40 bg-[var(--accent-danger)]/10 px-1.5 py-0.5 text-[10px]">
+                            {SEMANTIC_MARKERS.error.glyph} {SEMANTIC_MARKERS.error.badge}
+                          </span>
+                          <span>
+                            {artifact.autopsy.exceptionType} · Line {artifact.autopsy.line} · {artifact.autopsy.ruleId}
+                          </span>
                         </div>
-                        <h3 className="text-base font-bold text-[var(--ink)]">
-                          {voice === "story" ? artifact.autopsy.titleStory : artifact.autopsy.titlePlain}
+                        <h3 className="mt-1 text-base font-bold text-[var(--ink-primary)]">
+                          <RichCodeProse
+                            text={voice === "story" ? artifact.autopsy.titleStory : artifact.autopsy.titlePlain}
+                          />
                         </h3>
                       </div>
                     </div>
@@ -516,54 +539,68 @@ export function VisualInspector({
                     <button
                       type="button"
                       onClick={() => onChangeView("background")}
-                      className="btn-tactile inline-flex items-center gap-1.5 rounded-full bg-[var(--ember-btn)] px-3 py-1 text-xs font-semibold text-white"
+                      className="btn-tactile inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-primary)] px-3 py-1 text-xs font-semibold text-[var(--accent-primary-ink)]"
                     >
-                      <Cpu className="h-3.5 w-3.5" />
+                      <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Inspect Blocking VM Stage</span>
                     </button>
                   </div>
 
                   {artifact.autopsy.failingExpr ? (
-                    <div className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-3 py-1.5 font-mono-code text-xs text-[var(--ink)]">
+                    <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-1.5 font-mono-code text-xs text-[var(--ink-primary)]">
                       Failing expression: <strong>{artifact.autopsy.failingExpr}</strong>
                     </div>
                   ) : null}
 
-                  <div className="space-y-2 text-sm text-[var(--ink)] prose-comfort">
+                  <div className="prose-comfort font-reading space-y-2 text-sm text-[var(--ink-primary)]">
                     <p>
                       <strong>What happened: </strong>
-                      {voice === "story" ? artifact.autopsy.whatStory : artifact.autopsy.whatPlain}
+                      <RichCodeProse
+                        text={voice === "story" ? artifact.autopsy.whatStory : artifact.autopsy.whatPlain}
+                      />
                     </p>
                     {artifact.autopsy.whyWrongPlain || artifact.autopsy.whyWrongStory ? (
-                      <div className="rounded-lg border border-[var(--viz-compare)] bg-[var(--surface-2)] p-3 text-xs space-y-1">
-                        <strong className="text-[var(--viz-compare)] uppercase tracking-wider text-[11px]">
+                      <div className="space-y-1 rounded-lg border border-[var(--accent-compare)]/45 bg-[var(--bg-inset)] p-3 text-xs">
+                        <strong className="text-[11px] uppercase tracking-wider text-[var(--accent-compare-ink)]">
                           Why Python rejects this:
                         </strong>
-                        <p className="text-[var(--ink)] text-sm">
-                          {voice === "story"
-                            ? artifact.autopsy.whyWrongStory ?? artifact.autopsy.whyWrongPlain
-                            : artifact.autopsy.whyWrongPlain ?? artifact.autopsy.whyWrongStory}
+                        <p className="text-sm text-[var(--ink-primary)]">
+                          <RichCodeProse
+                            text={
+                              voice === "story"
+                                ? artifact.autopsy.whyWrongStory ?? artifact.autopsy.whyWrongPlain ?? ""
+                                : artifact.autopsy.whyWrongPlain ?? artifact.autopsy.whyWrongStory ?? ""
+                            }
+                          />
                         </p>
                       </div>
                     ) : null}
                     <p>
                       <strong>How to fix: </strong>
-                      {voice === "story" ? artifact.autopsy.fixStory : artifact.autopsy.fixPlain}
+                      <RichCodeProse
+                        text={voice === "story" ? artifact.autopsy.fixStory : artifact.autopsy.fixPlain}
+                      />
                     </p>
                   </div>
 
                   {artifact.autopsy.allIssues && artifact.autopsy.allIssues.length > 0 ? (
-                    <div className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-3 space-y-2 text-xs">
-                      <div className="font-bold uppercase tracking-wider text-[var(--viz-error)]">
-                        All Issues Found Across Your Snippet ({artifact.autopsy.allIssues.length})
+                    <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3 text-xs">
+                      <div className="font-bold uppercase tracking-wider text-[var(--accent-danger-ink)]">
+                        {SEMANTIC_MARKERS.error.glyph} All Issues Found Across Your Snippet (
+                        {artifact.autopsy.allIssues.length})
                       </div>
                       <ul className="space-y-1.5">
                         {artifact.autopsy.allIssues.map((iss, idx) => (
-                          <li key={idx} className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-2">
-                            <div className="font-semibold text-[var(--ink)]">
-                              Line {iss.line}: {iss.issue}
+                          <li
+                            key={idx}
+                            className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2"
+                          >
+                            <div className="font-semibold text-[var(--ink-primary)]">
+                              Line {iss.line}: <RichCodeProse text={iss.issue} />
                             </div>
-                            <div className="text-[var(--viz-done)] font-medium mt-0.5">Fix: {iss.fix}</div>
+                            <div className="mt-0.5 font-medium text-[var(--accent-success)]">
+                              {SEMANTIC_MARKERS.success.glyph} Fix: <RichCodeProse text={iss.fix} />
+                            </div>
                           </li>
                         ))}
                       </ul>
@@ -572,28 +609,33 @@ export function VisualInspector({
 
                   {artifact.autopsy.alternatives && artifact.autopsy.alternatives.length > 0 ? (
                     <div className="space-y-2.5" data-testid="autopsy-alternatives">
-                      <div className="text-xs font-bold uppercase tracking-wider text-[var(--viz-done)]">
-                        What Else Is Right (Valid Working Python Versions)
+                      <div className="text-xs font-bold uppercase tracking-wider text-[var(--accent-success)]">
+                        {SEMANTIC_MARKERS.success.glyph} {SEMANTIC_MARKERS.success.badge} Valid Working Python Versions
                       </div>
                       {artifact.autopsy.alternatives.map((alt, idx) => (
-                        <div key={idx} className="rounded-xl border border-[var(--viz-done)] bg-[var(--surface)] p-3 space-y-2 text-xs">
+                        <div
+                          key={idx}
+                          className="space-y-2 rounded-lg border border-[var(--accent-success)]/45 bg-[var(--bg-surface)] p-3 text-xs"
+                        >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-bold text-[var(--viz-done)] inline-flex items-center gap-1">
-                              <CheckCircle2 className="h-3.5 w-3.5" />
-                              {alt.label}
+                            <span className="inline-flex items-center gap-1 font-bold text-[var(--accent-success)]">
+                              <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{alt.label}</span>
                             </span>
                             {onLoadAlternativeCode ? (
                               <button
                                 type="button"
                                 onClick={() => onLoadAlternativeCode(alt.code)}
-                                className="btn-tactile rounded-full bg-[var(--viz-done-btn)] px-3 py-1 text-[11px] font-semibold text-white"
+                                className="btn-tactile rounded-full bg-[var(--accent-success-cta)] px-3 py-1 text-[11px] font-semibold text-white"
                               >
-                                Load &amp; Animate Right Way
+                                {SEMANTIC_MARKERS.retry.glyph} Load &amp; Animate Right Way
                               </button>
                             ) : null}
                           </div>
-                          <p className="text-[var(--ink-2)]">{alt.explanation}</p>
-                          <pre className="rounded-lg bg-[var(--surface-2)] border border-[var(--line)] p-2.5 font-mono-code text-[11px] text-[var(--ink)] overflow-x-auto">
+                          <p className="text-[var(--ink-secondary)]">
+                            <RichCodeProse text={alt.explanation} />
+                          </p>
+                          <pre className="overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 font-mono-code text-[11px] text-[var(--ink-primary)]">
                             {alt.code}
                           </pre>
                         </div>
@@ -602,25 +644,29 @@ export function VisualInspector({
                   ) : null}
 
                   {artifact.autopsy.badExample && artifact.autopsy.goodExample ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono-code">
-                      <div className="rounded-lg border border-[var(--viz-error)] bg-[var(--surface)] p-2.5">
-                        <div className="font-sans font-bold text-[var(--viz-error)] mb-1">✕ Pitfall</div>
-                        <pre className="whitespace-pre-wrap">{artifact.autopsy.badExample}</pre>
+                    <div className="grid grid-cols-1 gap-2 font-mono-code text-xs sm:grid-cols-2">
+                      <div className="rounded-lg border border-[var(--accent-danger)]/50 bg-[var(--bg-inset)] p-2.5">
+                        <div className="mb-1 font-sans font-bold text-[var(--accent-danger-ink)]">
+                          {SEMANTIC_MARKERS.error.glyph} {SEMANTIC_MARKERS.error.badge} Pitfall
+                        </div>
+                        <pre className="whitespace-pre-wrap text-[var(--ink-primary)]">{artifact.autopsy.badExample}</pre>
                       </div>
-                      <div className="rounded-lg border border-[var(--viz-done)] bg-[var(--surface)] p-2.5">
-                        <div className="font-sans font-bold text-[var(--viz-done)] mb-1">✓ Fix pattern</div>
-                        <pre className="whitespace-pre-wrap">{artifact.autopsy.goodExample}</pre>
+                      <div className="rounded-lg border border-[var(--accent-success)]/50 bg-[var(--bg-inset)] p-2.5">
+                        <div className="mb-1 font-sans font-bold text-[var(--accent-success)]">
+                          {SEMANTIC_MARKERS.success.glyph} {SEMANTIC_MARKERS.success.badge} Fix pattern
+                        </div>
+                        <pre className="whitespace-pre-wrap text-[var(--ink-primary)]">{artifact.autopsy.goodExample}</pre>
                       </div>
                     </div>
                   ) : null}
 
-                  <details className="text-xs text-[var(--ink-2)]">
+                  <details className="text-xs text-[var(--ink-secondary)]">
                     <summary className="cursor-pointer font-semibold">Raw Python traceback &amp; locals</summary>
-                    <pre className="mt-1.5 rounded-lg bg-[var(--surface-2)] p-2.5 font-mono-code whitespace-pre-wrap">
+                    <pre className="mt-1.5 whitespace-pre-wrap rounded bg-[var(--bg-inset)] p-2.5 font-mono-code text-[var(--ink-primary)]">
                       {artifact.autopsy.rawMessage}
                     </pre>
                     {artifact.autopsy.localsAtError.length > 0 ? (
-                      <ul className="mt-1.5 font-mono-code space-y-0.5">
+                      <ul className="mt-1.5 space-y-0.5 font-mono-code">
                         {artifact.autopsy.localsAtError.map(([k, v]) => (
                           <li key={k}>
                             {k} = {formatTaggedPyValue(v)}
@@ -631,26 +677,34 @@ export function VisualInspector({
                   </details>
                 </div>
               ) : (
-                <div className="rounded-xl border border-dashed border-[var(--line-control)] p-5 text-center text-xs text-[var(--ink-2)] space-y-1">
-                  <Sparkles className="h-5 w-5 mx-auto text-[var(--viz-done)]" />
-                  <p className="font-semibold text-[var(--ink)]">No runtime fault on the active trace</p>
+                <div className="space-y-1 rounded-lg border border-dashed border-[var(--border-control)] p-5 text-center text-xs text-[var(--ink-secondary)]">
+                  <Sparkles className="mx-auto h-5 w-5 text-[var(--accent-success)]" aria-hidden="true" />
+                  <p className="font-semibold text-[var(--ink-primary)]">
+                    {SEMANTIC_MARKERS.success.glyph} {SEMANTIC_MARKERS.success.badge} No runtime fault on the active trace
+                  </p>
                   <p>
-                    When Python hits an error, root cause, blocking VM pipeline stage, multi-line fixes, and runnable working alternatives appear here automatically.
+                    When execution hits an error, root cause, blocking VM pipeline stage, multi-line fixes, and
+                    runnable alternatives appear here automatically.
                   </p>
                 </div>
               )}
 
               {staticWarnings.length > 0 ? (
                 <div className="space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                     Static DSA Pitfall Checks
                   </h4>
                   {staticWarnings.map((w) => (
-                    <div key={`${w.id}-${w.line}`} className="rounded-xl border border-[var(--viz-compare)] bg-[var(--surface-2)] p-3 text-xs">
-                      <div className="font-mono-code font-bold text-[var(--viz-compare)] mb-1">
+                    <div
+                      key={`${w.id}-${w.line}`}
+                      className="rounded-lg border border-[var(--accent-compare)]/50 bg-[var(--bg-inset)] p-3 text-xs"
+                    >
+                      <div className="mb-1 font-mono-code font-bold text-[var(--accent-compare-ink)]">
                         Line {w.line} · {w.id}
                       </div>
-                      <p className="text-[var(--ink)]">{voice === "story" ? w.story : w.plain}</p>
+                      <p className="text-[var(--ink-primary)]">
+                        <RichCodeProse text={voice === "story" ? w.story : w.plain} />
+                      </p>
                     </div>
                   ))}
                 </div>

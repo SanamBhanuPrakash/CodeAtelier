@@ -3,7 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import Editor, { loader, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
-import { Code2, Command, IndentIncrease, Map as MapIcon, Search } from "lucide-react";
+import {
+  Code2,
+  Command,
+  IndentIncrease,
+  Map as MapIcon,
+  Maximize2,
+  Minimize2,
+  Search,
+} from "lucide-react";
 import type { LintItem } from "@/lib/sandbox-client";
 import { getLanguageMeta, type SupportedLanguage } from "@/lib/language-config";
 
@@ -26,6 +34,7 @@ export interface CodeEditorProps {
   value: string;
   onChange: (nextValue: string) => void;
   language?: SupportedLanguage | undefined;
+  entryFunction?: string | undefined;
   activeLine?: number | undefined;
   activeExprSpan?: [number, number, number, number] | undefined;
   inlineValues?: InlineValueBadge[] | undefined;
@@ -38,7 +47,18 @@ export interface CodeEditorProps {
   editorFocusRef?: React.MutableRefObject<(() => void) | null> | undefined;
   docKey?: string | undefined;
   ariaLabel?: string | undefined;
+  isMaximized?: boolean | undefined;
+  onToggleMaximize?: (() => void) | undefined;
 }
+
+const LANGUAGE_FILE_NAMES: Record<SupportedLanguage, string> = {
+  python: "solution.py",
+  javascript: "solution.js",
+  typescript: "solution.ts",
+  cpp: "solution.cpp",
+  java: "Solution.java",
+  go: "solution.go",
+};
 
 let monacoConfigured = false;
 
@@ -46,53 +66,55 @@ function ensureMonacoAtelierSetup(monaco: typeof Monaco): void {
   if (monacoConfigured) return;
   monacoConfigured = true;
 
+  // Blueprint Porcelain (light)
   monaco.editor.defineTheme("atelier-light", {
     base: "vs",
     inherit: true,
     rules: [
-      { token: "keyword", foreground: "B83D00", fontStyle: "bold" },
-      { token: "string", foreground: "126E58" },
-      { token: "number", foreground: "825100" },
-      { token: "comment", foreground: "6E695F", fontStyle: "italic" },
-      { token: "type", foreground: "1463C9" },
-      { token: "identifier", foreground: "1A1814" },
+      { token: "keyword", foreground: "2563EB", fontStyle: "bold" },
+      { token: "string", foreground: "047857" },
+      { token: "number", foreground: "B45309" },
+      { token: "comment", foreground: "526071", fontStyle: "italic" },
+      { token: "type", foreground: "0F766E" },
+      { token: "identifier", foreground: "0F172A" },
     ],
     colors: {
-      "editor.background": "#FFFDF8",
-      "editor.foreground": "#1A1814",
-      "editor.lineHighlightBackground": "#FAF3E6",
-      "editorLineNumber.foreground": "#7C7468",
-      "editorLineNumber.activeForeground": "#B83D00",
-      "editor.selectionBackground": "#B83D0024",
-      "editorCursor.foreground": "#B83D00",
-      "editorGutter.background": "#F6F0E4",
-      "editorIndentGuide.background1": "#E6DDD0",
-      "editorIndentGuide.activeBackground1": "#B83D0066",
+      "editor.background": "#FFFFFF",
+      "editor.foreground": "#0F172A",
+      "editor.lineHighlightBackground": "#F1F5F9",
+      "editorLineNumber.foreground": "#64748B",
+      "editorLineNumber.activeForeground": "#2563EB",
+      "editor.selectionBackground": "#2563EB24",
+      "editorCursor.foreground": "#2563EB",
+      "editorGutter.background": "#F8FAFC",
+      "editorIndentGuide.background1": "#E2E8F0",
+      "editorIndentGuide.activeBackground1": "#2563EB66",
     },
   });
 
+  // Nocturnal Obsidian (dark)
   monaco.editor.defineTheme("atelier-dark", {
     base: "vs-dark",
     inherit: true,
     rules: [
-      { token: "keyword", foreground: "F59E0B", fontStyle: "bold" },
+      { token: "keyword", foreground: "38BDF8", fontStyle: "bold" },
       { token: "string", foreground: "34D399" },
       { token: "number", foreground: "FBBF24" },
       { token: "comment", foreground: "94A3B8", fontStyle: "italic" },
-      { token: "type", foreground: "60A5FA" },
-      { token: "identifier", foreground: "F1F5F9" },
+      { token: "type", foreground: "2DD4BF" },
+      { token: "identifier", foreground: "F8FAFC" },
     ],
     colors: {
-      "editor.background": "#0B1120",
-      "editor.foreground": "#F1F5F9",
-      "editor.lineHighlightBackground": "#141D35",
+      "editor.background": "#0F1623",
+      "editor.foreground": "#F8FAFC",
+      "editor.lineHighlightBackground": "#151E2E",
       "editorLineNumber.foreground": "#64748B",
-      "editorLineNumber.activeForeground": "#F59E0B",
-      "editor.selectionBackground": "#F59E0B30",
-      "editorCursor.foreground": "#F59E0B",
-      "editorGutter.background": "#0F1629",
-      "editorIndentGuide.background1": "#1E2A45",
-      "editorIndentGuide.activeBackground1": "#F59E0B66",
+      "editorLineNumber.activeForeground": "#38BDF8",
+      "editor.selectionBackground": "#38BDF830",
+      "editorCursor.foreground": "#38BDF8",
+      "editorGutter.background": "#090D16",
+      "editorIndentGuide.background1": "#1E293B",
+      "editorIndentGuide.activeBackground1": "#38BDF866",
     },
   });
 
@@ -161,6 +183,7 @@ export function CodeEditor({
   value,
   onChange,
   language = "python",
+  entryFunction,
   activeLine,
   activeExprSpan,
   inlineValues,
@@ -173,9 +196,12 @@ export function CodeEditor({
   editorFocusRef,
   docKey,
   ariaLabel,
+  isMaximized = false,
+  onToggleMaximize,
 }: CodeEditorProps) {
   const langMeta = getLanguageMeta(language);
-  const [isDark, setIsDark] = useState<boolean>(() => detectDomDarkTheme());
+  const fileName = LANGUAGE_FILE_NAMES[language];
+  const [isDark, setIsDark] = useState<boolean>(false);
   const [isNarrowViewport, setIsNarrowViewport] = useState(false);
   const [showMinimap, setShowMinimap] = useState(false);
   const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
@@ -227,6 +253,12 @@ export function CodeEditor({
       mq?.removeEventListener("change", syncViewport);
     };
   }, []);
+
+  useEffect(() => {
+    const monaco = monacoRef.current;
+    if (!monaco) return;
+    monaco.editor.setTheme(isDark ? "atelier-dark" : "atelier-light");
+  }, [isDark]);
 
   const handleMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
@@ -427,36 +459,45 @@ export function CodeEditor({
   return (
     <div
       data-testid="monaco-editor-host"
-      className="flex h-full w-full flex-col overflow-hidden bg-[var(--surface)]"
+      className="flex h-full w-full flex-col overflow-hidden bg-[var(--bg-surface)]"
     >
-      {/* Slim VS Code IDE Action & Status Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1 text-[11px] text-[var(--ink-2)]">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded bg-[var(--surface)] px-1.5 py-0.5 font-mono font-semibold text-[var(--ink)] border border-[var(--line)]">
-            <Code2 className="h-3 w-3 text-[var(--ember)]" aria-hidden="true" />
-            {langMeta.shortLabel}
+      {/* Single Crisp <= 32px File Subbar */}
+      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[11px] text-[var(--ink-secondary)]">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono-code text-[11px] font-semibold text-[var(--ink-primary)]">
+            <Code2 className="h-3 w-3 text-[var(--accent-primary)]" aria-hidden="true" />
+            <span>{fileName}</span>
           </span>
-          <span className="hidden sm:inline text-[var(--ink-2)]">{langMeta.engineBadge}</span>
+          {entryFunction ? (
+            <span className="hidden truncate font-mono-code text-[10px] text-[var(--ink-muted)] xl:inline">
+              {entryFunction}(...)
+            </span>
+          ) : null}
+          <span className="hidden truncate text-[10px] text-[var(--ink-muted)] 2xl:inline">
+            · {langMeta.engineBadge}
+          </span>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <button
             type="button"
             onClick={handleFormatDocument}
             title="Auto-format & normalize indentation (Shift+Alt+F)"
-            className="btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+            aria-label="Format code"
+            className="btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
           >
             <IndentIncrease className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden md:inline">Format</span>
+            <span className="hidden sm:inline">Format</span>
           </button>
           <button
             type="button"
             onClick={() => editorRef.current?.getAction("actions.find")?.run()}
             title="Find & Replace (Ctrl+F)"
-            className="btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+            aria-label="Find in code"
+            className="btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
           >
             <Search className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden md:inline">Find</span>
+            <span className="hidden lg:inline">Find</span>
           </button>
           <button
             type="button"
@@ -465,10 +506,11 @@ export function CodeEditor({
               editorRef.current?.trigger("", "editor.action.quickCommand", null);
             }}
             title="VS Code Command Palette (F1)"
-            className="btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+            aria-label="Editor F1 Commands"
+            className="btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
           >
             <Command className="h-3 w-3" aria-hidden="true" />
-            <span className="hidden md:inline">F1</span>
+            <span className="hidden sm:inline">F1</span>
           </button>
           <button
             type="button"
@@ -477,23 +519,40 @@ export function CodeEditor({
             title="Toggle VS Code Minimap"
             className={`btn-tactile inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium ${
               showMinimap
-                ? "bg-[var(--ember-soft)] text-[var(--ember)]"
-                : "hover:bg-[var(--surface)] hover:text-[var(--ink)]"
+                ? "bg-[var(--ember-soft)] text-[var(--accent-primary-hover)] dark:text-[var(--accent-primary)]"
+                : "hover:bg-[var(--bg-surface)] hover:text-[var(--ink-primary)]"
             }`}
           >
             <MapIcon className="h-3 w-3" aria-hidden="true" />
             <span className="hidden lg:inline">Map</span>
+            <span className="sr-only"> (Toggle Minimap)</span>
           </button>
-          <span className="ml-1.5 border-l border-[var(--line)] pl-2 font-mono tabular-nums text-[10px]">
-            Ln {cursorPos.line}, Col {cursorPos.col} · Spc {langMeta.tabSize}
+          <span className="ml-1 border-l border-[var(--border-subtle)] pl-1.5 font-mono-code tabular-nums text-[10px] text-[var(--ink-muted)]">
+            <span className="sm:hidden">
+              {cursorPos.line}:{cursorPos.col}
+            </span>
+            <span className="hidden sm:inline">
+              Ln {cursorPos.line}, Col {cursorPos.col} · Spc {langMeta.tabSize}
+            </span>
           </span>
+          {onToggleMaximize ? (
+            <button
+              type="button"
+              onClick={onToggleMaximize}
+              aria-label={isMaximized ? "Restore Code Editor" : "Maximize Code Editor"}
+              title={isMaximized ? "Restore panes (Esc / F11)" : "Focus Code Editor (F11)"}
+              className="btn-tactile ml-1 inline-flex items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+            >
+              {isMaximized ? <Minimize2 className="h-3 w-3" /> : <Maximize2 className="h-3 w-3" />}
+            </button>
+          ) : null}
         </div>
       </div>
 
       {/* Compact Mobile Touch Symbol Bar (< 768px) */}
       <div
         data-testid="mobile-symbol-bar"
-        className="flex md:hidden items-center gap-1 overflow-x-auto border-b border-[var(--line)] bg-[var(--bg-inset)] px-2 py-1 font-mono text-xs"
+        className="flex md:hidden items-center gap-1 overflow-x-auto border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-1 font-mono-code text-xs"
       >
         {(
           [
@@ -509,7 +568,7 @@ export function CodeEditor({
             key={item.label}
             type="button"
             onClick={() => insertMobileSymbol(item.insert, item.back)}
-            className="shrink-0 rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)] active:bg-[var(--ember-soft)]"
+            className="shrink-0 rounded border border-[var(--border-control)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)] active:bg-[var(--ember-soft)]"
           >
             {item.label}
           </button>
@@ -526,7 +585,7 @@ export function CodeEditor({
           onChange={(val) => onChangeRef.current(val ?? "")}
           onMount={handleMount}
           loading={
-            <div className="h-full w-full p-4 font-mono text-xs text-[var(--ink-2)]">
+            <div className="h-full w-full bg-[var(--bg-surface)] p-4 font-mono-code text-xs text-[var(--ink-muted)]">
               Loading VS Code Monaco ({langMeta.label})...
             </div>
           }

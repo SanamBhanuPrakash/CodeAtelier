@@ -10,8 +10,20 @@ export const metadata: Metadata = {
 export default async function ProblemsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pattern?: string }>;
+  searchParams: Promise<{
+    pattern?: string;
+    goal?: string;
+    difficulty?: string;
+    q?: string;
+  }>;
 }) {
   const sp = await searchParams;
-  return <ProblemsHubClient initialPatternFilter={sp.pattern ?? "all"} />;
+  return (
+    <ProblemsHubClient
+      initialPatternFilter={sp.pattern ?? "all"}
+      initialGoalFilter={sp.goal ?? "all"}
+      initialDifficultyFilter={sp.difficulty ?? "all"}
+      initialQuery={sp.q ?? ""}
+    />
+  );
 }

@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { WorkbenchClient } from "@/components/WorkbenchClient";
-import { VISUAL_ENGINES, type VisualEngineId } from "@/components/visuals/EngineRegistry";
+import {
+  VISUAL_ENGINES,
+  normalizeVisualEngineId,
+  type VisualEngineId,
+} from "@/components/visuals/EngineRegistry";
 import { getStage1LocalToken } from "@/lib/local-auth-token";
 import { getCuratedProblemById } from "@/lib/curated-seed";
 
@@ -28,9 +32,18 @@ export default async function SolveProblemPage({
 }) {
   const { slug } = await params;
   const { engine } = await searchParams;
-  const validEngine = VISUAL_ENGINES.some((e) => e.id === engine)
-    ? (engine as VisualEngineId)
-    : undefined;
+  const LEGACY_KEYS = new Set([
+    "diorama_3d_metal",
+    "isometric_cad",
+    "verlet_physics",
+    "complexity_landscape",
+    "memory_wires",
+    "sequence_filmstrip",
+  ]);
+  const validEngine: VisualEngineId | undefined =
+    engine && (VISUAL_ENGINES.some((e) => e.id === engine) || LEGACY_KEYS.has(engine))
+      ? normalizeVisualEngineId(engine)
+      : undefined;
   const localToken = getStage1LocalToken();
   return <WorkbenchClient localToken={localToken} initialProblemId={slug} initialEngine={validEngine} />;
 }

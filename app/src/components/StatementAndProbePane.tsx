@@ -2,14 +2,27 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { BookOpen, Eye, FlaskConical, Lock, Maximize2, Minimize2, PlusCircle, ShieldAlert, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  Compass,
+  Eye,
+  FlaskConical,
+  Lock,
+  Maximize2,
+  Minimize2,
+  PlusCircle,
+  ShieldAlert,
+  Sparkles,
+  X,
+} from "lucide-react";
+import { RichCodeProse, stripProseMarkers } from "@/components/ui/RichCodeProse";
 import { GLOSSARY_ENTRIES } from "@/lib/dictionary";
 import { formatTaggedPyValue } from "@/lib/py-format";
 import type { ProbeRunResultSchema, WorkbenchProblem } from "@/lib/schemas";
+import { SEMANTIC_MARKERS } from "@/lib/viz-tokens";
 import type { z } from "zod";
 import type { SubgoalRange } from "./CodeEditor";
 import type { VoiceMode } from "./VisualInspector";
-import { ProblemExplainerStage } from "./ProblemExplainerStage";
 
 export type ProbeRunResult = z.infer<typeof ProbeRunResultSchema>;
 export type StatementRegister = "story" | "plain" | "original";
@@ -32,26 +45,32 @@ export interface StatementAndProbePaneProps {
   theme?: "light" | "dark" | undefined;
   isMaximized?: boolean | undefined;
   onToggleMaximize?: (() => void) | undefined;
+  onCloseSheet?: (() => void) | undefined;
 }
 
-function renderHighlightedText(text: string, tokens: string[]): React.ReactNode {
-  const cleanTokens = tokens.map((t) => t.trim()).filter((t) => t.length > 0);
-  if (cleanTokens.length === 0) return text;
-  const escaped = cleanTokens
-    .sort((a, b) => b.length - a.length)
-    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const re = new RegExp(`(${escaped.join("|")})`, "g");
-  const parts = text.split(re);
-  return parts.map((part, idx) =>
-    cleanTokens.includes(part) ? (
-      <mark key={idx} className="constraint-token-highlight">
-        {part}
-      </mark>
-    ) : (
-      <span key={idx}>{part}</span>
-    )
-  );
-}
+const DIFFICULTY_PILLS: Record<WorkbenchProblem["difficulty"], string> = {
+  easy: "border-[var(--accent-success)]/45 bg-[var(--accent-success)]/10 text-[var(--accent-success-cta)] dark:text-[var(--accent-success)]",
+  medium: "border-[var(--accent-compare)]/45 bg-[var(--accent-compare)]/10 text-[var(--accent-compare-ink)]",
+  hard: "border-[var(--accent-danger)]/45 bg-[var(--accent-danger)]/10 text-[var(--accent-danger-ink)]",
+};
+
+const SOLUTION_TIER_META: Record<
+  "brute" | "better" | "best",
+  { label: string; badgeClass: string }
+> = {
+  brute: {
+    label: "Brute Force",
+    badgeClass: "border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--ink-secondary)]",
+  },
+  better: {
+    label: "Better",
+    badgeClass: "border-[var(--accent-compare)]/45 bg-[var(--accent-compare)]/12 text-[var(--accent-compare-ink)]",
+  },
+  best: {
+    label: "Optimal",
+    badgeClass: "border-[var(--accent-success)]/45 bg-[var(--accent-success)]/12 text-[var(--accent-success)]",
+  },
+};
 
 export function StatementAndProbePane({
   problem,
@@ -68,9 +87,9 @@ export function StatementAndProbePane({
   byopBusy,
   byopStatusMsg,
   initialSubTab = "decode",
-  theme = "light",
   isMaximized = false,
   onToggleMaximize,
+  onCloseSheet,
 }: StatementAndProbePaneProps) {
   const [subTab, setSubTab] = useState<"decode" | "probe" | "solution" | "byop">(initialSubTab);
   const [hoveredRuleId, setHoveredRuleId] = useState<string | null>(null);
@@ -124,24 +143,40 @@ export function StatementAndProbePane({
     );
   }, [problem.asked]);
 
+  const intuitionSummary = useMemo(() => {
+    const bestSol = problem.solutions[problem.solutions.length - 1];
+    if (problem.oneLiner) return problem.oneLiner;
+    if (bestSol) {
+      return voice === "story" ? bestSol.complexity.story : bestSol.complexity.plain;
+    }
+    return problem.statement
+      ? voice === "story"
+        ? problem.statement.story
+        : problem.statement.plain
+      : problem.rawStatement.slice(0, 220);
+  }, [problem, voice]);
+
   return (
     <section
       aria-label="Statement Decoder and Comprehension Validation"
-      className="bezel-outer h-full flex flex-col"
+      className="flex h-full flex-col overflow-hidden rounded-[10px] border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
     >
-      <div className="bezel-inner flex-1 flex flex-col overflow-hidden">
-      {/* Navigation tabs inside Left Pane */}
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] bg-[var(--surface-2)] px-2 pt-1.5" role="tablist">
-        <div className="flex items-center gap-1 overflow-x-auto">
+      {/* Crisp 4-Tab Navigation Strip */}
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 pt-1.5">
+        <div
+          className="flex items-center gap-1 overflow-x-auto"
+          role="tablist"
+          aria-label="Problem pane sections"
+        >
           <button
             type="button"
             role="tab"
             aria-selected={subTab === "decode"}
             onClick={() => setSubTab("decode")}
-            className={`rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+            className={`whitespace-nowrap rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               subTab === "decode"
-                ? "border-[var(--line)] bg-[var(--surface)] text-[var(--ember)]"
-                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
             Decode
@@ -151,16 +186,16 @@ export function StatementAndProbePane({
             role="tab"
             aria-selected={subTab === "probe"}
             onClick={() => setSubTab("probe")}
-            className={`inline-flex items-center gap-1 rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               subTab === "probe"
-                ? "border-[var(--line)] bg-[var(--surface)] text-[var(--ember)]"
-                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            <FlaskConical className="h-3.5 w-3.5" />
+            <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Probe</span>
             {problem.chaffs.length > 0 ? (
-              <span className="rounded-full bg-[var(--bg)] border border-[var(--line)] px-1.5 text-[10px]">
+              <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 font-mono-code text-[10px] text-[var(--ink-secondary)]">
                 {problem.chaffs.length}
               </span>
             ) : null}
@@ -170,13 +205,17 @@ export function StatementAndProbePane({
             role="tab"
             aria-selected={subTab === "solution"}
             onClick={() => setSubTab("solution")}
-            className={`inline-flex items-center gap-1 rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               subTab === "solution"
-                ? "border-[var(--line)] bg-[var(--surface)] text-[var(--ember)]"
-                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            {!problem.solutionRevealed ? <Lock className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+            {!problem.solutionRevealed ? (
+              <Lock className="h-3 w-3" aria-hidden="true" />
+            ) : (
+              <Eye className="h-3 w-3" aria-hidden="true" />
+            )}
             <span>Solution</span>
           </button>
           <button
@@ -184,45 +223,64 @@ export function StatementAndProbePane({
             role="tab"
             aria-selected={subTab === "byop"}
             onClick={() => setSubTab("byop")}
-            className={`inline-flex items-center gap-1 rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap ${
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-t-md border border-b-0 px-2.5 py-1.5 text-xs font-semibold transition-colors ${
               subTab === "byop"
-                ? "border-[var(--line)] bg-[var(--surface)] text-[var(--ember)]"
-                : "border-transparent text-[var(--ink-2)] hover:text-[var(--ink)]"
+                ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--accent-primary)]"
+                : "border-transparent text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
             }`}
           >
-            <PlusCircle className="h-3.5 w-3.5" />
+            <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
             <span>BYOP</span>
           </button>
         </div>
-        {onToggleMaximize ? (
-          <button
-            type="button"
-            onClick={onToggleMaximize}
-            aria-label={isMaximized ? "Restore Problem Brief" : "Maximize Problem Brief"}
-            title={isMaximized ? "Restore windows (Esc)" : "Full screen Problem Brief"}
-            className="btn-tactile mb-1 rounded-lg border border-[var(--line-control)] bg-[var(--surface)] p-1 text-[var(--ink)] hover:border-[var(--ember)]"
-          >
-            {isMaximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-          </button>
-        ) : null}
+
+        <div className="mb-1 flex items-center gap-1">
+          {onToggleMaximize ? (
+            <button
+              type="button"
+              onClick={onToggleMaximize}
+              aria-label={isMaximized ? "Restore Problem Brief" : "Maximize Problem Brief"}
+              title={isMaximized ? "Restore windows (Esc)" : "Full screen Problem Brief"}
+              className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+            >
+              {isMaximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+            </button>
+          ) : null}
+          {onCloseSheet ? (
+            <button
+              type="button"
+              onClick={onCloseSheet}
+              aria-label="Close Problem Sheet"
+              className="btn-tactile rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 text-[var(--ink-secondary)] hover:border-[var(--accent-primary)] hover:text-[var(--ink-primary)]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+      <div className="flex-1 space-y-4 overflow-y-auto p-3.5">
         {subTab === "decode" ? (
           <>
-            {/* Problem Header + Story/Plain/Original Register */}
-            <div className="space-y-2">
+            {/* Problem Header + Story/Plain/Original Segmented Register */}
+            <div className="space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs text-[var(--ink-2)]">
-                  <span className="rounded bg-[var(--surface-2)] border border-[var(--line)] px-2 py-0.5 font-semibold text-[var(--ink)]">
+                <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--ink-secondary)]">
+                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 font-semibold text-[var(--ink-primary)]">
                     {problem.patternTag}
                   </span>
-                  <span className="uppercase font-semibold">{problem.difficulty}</span>
-                  <span>· {problem.sourceRef}</span>
+                  <span
+                    className={`rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${
+                      DIFFICULTY_PILLS[problem.difficulty]
+                    }`}
+                  >
+                    {problem.difficulty}
+                  </span>
+                  <span className="text-[var(--ink-muted)]">· {problem.sourceRef}</span>
                 </div>
 
                 <div
-                  className="inline-flex rounded-md border border-[var(--line-control)] bg-[var(--surface-2)] p-0.5 text-xs"
+                  className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-xs"
                   role="group"
                   aria-label="Statement voice register"
                 >
@@ -230,11 +288,12 @@ export function StatementAndProbePane({
                     <button
                       key={reg}
                       type="button"
+                      aria-pressed={register === reg}
                       onClick={() => onChangeRegister(reg)}
-                      className={`rounded px-2 py-1 font-semibold capitalize transition-colors ${
+                      className={`rounded px-2 py-1 text-[11px] font-semibold capitalize transition-colors ${
                         register === reg
-                          ? "bg-[var(--ember-btn)] text-white"
-                          : "text-[var(--ink-2)] hover:text-[var(--ink)]"
+                          ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
+                          : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
                       }`}
                     >
                       {reg}
@@ -243,44 +302,82 @@ export function StatementAndProbePane({
                 </div>
               </div>
 
-              <h2 className="font-display text-[22px] leading-snug font-semibold text-[var(--ink)]">
+              <h2 className="font-display text-[20px] leading-snug font-semibold text-[var(--ink-primary)]">
                 {problem.title}
               </h2>
 
-              <div className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 text-[15px] text-[var(--ink)] prose-comfort">
+              <div className="prose-comfort font-reading max-w-[65ch] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3 text-[14.5px] leading-relaxed text-[var(--ink-primary)]">
                 {register === "story" && problem.statement ? (
                   <div className="space-y-2.5">
-                    <p>{problem.statement.story}</p>
-                    <div className="rounded border border-[var(--viz-compare)] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--ink)]">
-                      <strong className="text-[var(--viz-compare)]">Where this analogy breaks: </strong>
-                      {problem.statement.breaks}
+                    <p>
+                      <RichCodeProse text={problem.statement.story} />
+                    </p>
+                    <div className="rounded-md border border-[var(--accent-compare)]/45 bg-[var(--bg-inset)] px-3 py-2 text-xs text-[var(--ink-primary)]">
+                      <strong className="text-[var(--accent-compare-ink)]">Where this analogy breaks: </strong>
+                      <RichCodeProse text={problem.statement.breaks} />
                     </div>
                   </div>
                 ) : register === "plain" && problem.statement ? (
-                  <p>{problem.statement.plain}</p>
+                  <p>
+                    <RichCodeProse text={problem.statement.plain} />
+                  </p>
                 ) : (
-                  <p className="whitespace-pre-wrap">{problem.rawStatement}</p>
+                  <div className="space-y-1.5 whitespace-pre-wrap">
+                    <RichCodeProse text={problem.rawStatement} />
+                  </div>
                 )}
               </div>
             </div>
 
-            {/* Embedded 6-Mode Visual Guide (2D / Particle / Paper-CAD / Packet Net / 3D / Video) */}
-            <ProblemExplainerStage key={problem.id} problem={problem} voice={voice} theme={theme} />
+            {/* Pattern Intuition Card (Lightweight — Heavy Visuals Live in Stage Pane) */}
+            <div
+              data-testid="pattern-intuition-card"
+              className="max-w-[65ch] space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  <Compass className="h-3.5 w-3.5 text-[var(--accent-primary)]" aria-hidden="true" />
+                  <span>Pattern Intuition</span>
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5 font-mono-code text-[11px]">
+                  {problem.timeTarget ? (
+                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[var(--accent-primary)]">
+                      Time: <RichCodeProse text={problem.timeTarget} />
+                    </span>
+                  ) : null}
+                  {problem.spaceTarget ? (
+                    <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[var(--accent-memory)]">
+                      Space: <RichCodeProse text={problem.spaceTarget} />
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <p className="prose-comfort font-reading text-xs leading-relaxed text-[var(--ink-primary)]">
+                <RichCodeProse text={intuitionSummary} />
+              </p>
+              <p className="text-[11px] text-[var(--ink-muted)]">
+                Switch between 2D Flow, Particle Field, Paper-CAD, Packet Net &amp; 3D Rigs in the Stage pane on the right.
+              </p>
+            </div>
 
             {/* Constraint X-Ray */}
             {problem.asked ? (
-              <div className="space-y-2.5" data-testid="constraint-xray">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-2)]">
-                  Constraint X-Ray (Hover a rule to highlight worked examples)
+              <div className="max-w-[65ch] space-y-2.5" data-testid="constraint-xray">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  Constraint X-Ray (Hover or click a rule to highlight worked examples)
                 </h3>
-                <div className="grid grid-cols-1 gap-1.5 rounded-md border border-[var(--line)] bg-[var(--surface-2)] p-2.5 text-xs">
+                <div className="grid grid-cols-1 gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 text-xs">
                   <div>
-                    <strong className="text-[var(--ink)]">In: </strong>
-                    <span className="font-mono-code text-[var(--ink-2)]">{problem.asked.inputShape}</span>
+                    <strong className="text-[var(--ink-primary)]">In: </strong>
+                    <span className="font-mono-code text-[var(--ink-secondary)]">
+                      <RichCodeProse text={problem.asked.inputShape} />
+                    </span>
                   </div>
                   <div>
-                    <strong className="text-[var(--ink)]">Out: </strong>
-                    <span className="font-mono-code text-[var(--ink-2)]">{problem.asked.outputShape}</span>
+                    <strong className="text-[var(--ink-primary)]">Out: </strong>
+                    <span className="font-mono-code text-[var(--ink-secondary)]">
+                      <RichCodeProse text={problem.asked.outputShape} />
+                    </span>
                   </div>
                 </div>
 
@@ -297,15 +394,20 @@ export function StatementAndProbePane({
                           onFocus={() => setHoveredRuleId(rule.id)}
                           onBlur={() => setHoveredRuleId(null)}
                           onClick={() => setPinnedRuleId((prev) => (prev === rule.id ? null : rule.id))}
-                          className={`w-full text-left rounded-md border p-2.5 text-xs transition-colors ${
+                          className={`w-full rounded-lg border p-2.5 text-left text-xs transition-colors ${
                             active
-                              ? "border-[var(--viz-compare)] bg-[var(--surface-2)]"
-                              : "border-[var(--line)] bg-[var(--bg)] hover:border-[var(--line-control)]"
+                              ? "border-[var(--accent-compare)] bg-[var(--bg-inset)]"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-canvas)] hover:border-[var(--border-control)]"
                           }`}
                         >
-                          <div className="font-semibold text-[var(--ink)]">“{rule.clause}”</div>
-                          <div className="mt-1 text-[var(--ink-2)]">
-                            {voice === "story" ? rule.storyExplain : rule.plainExplain}
+                          <div className="font-semibold text-[var(--ink-primary)]">
+                            &ldquo;<RichCodeProse text={rule.clause} highlightTokens={activeTokens} />&rdquo;
+                          </div>
+                          <div className="mt-1 text-[var(--ink-secondary)]">
+                            <RichCodeProse
+                              text={voice === "story" ? rule.storyExplain : rule.plainExplain}
+                              highlightTokens={activeTokens}
+                            />
                           </div>
                         </button>
                       );
@@ -317,26 +419,31 @@ export function StatementAndProbePane({
 
             {/* Worked Examples */}
             {problem.examples.length > 0 ? (
-              <div className="space-y-2" data-testid="worked-examples">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink-2)]">Worked Examples</h3>
+              <div className="max-w-[65ch] space-y-2" data-testid="worked-examples">
+                <h3 className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  Worked Examples
+                </h3>
                 <div className="space-y-2">
                   {problem.examples.map((ex, i) => {
                     const inputLine = ex.input.map((v) => formatTaggedPyValue(v)).join(", ");
                     const expectedLine = formatTaggedPyValue(ex.expected);
                     return (
-                      <div key={ex.id} className="rounded-md border border-[var(--line)] bg-[var(--bg)] p-2.5 text-xs space-y-1">
-                        <div className="font-semibold text-[var(--ink)]">
+                      <div
+                        key={ex.id}
+                        className="space-y-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2.5 text-xs"
+                      >
+                        <div className="font-semibold text-[var(--ink-primary)]">
                           Example {i + 1} {ex.label ? `· ${ex.label}` : ""}
                         </div>
-                        <div className="font-mono-code text-[var(--ink)]">
-                          Input: {renderHighlightedText(inputLine, activeTokens)}
+                        <div className="font-mono-code text-[var(--ink-primary)]">
+                          Input: <RichCodeProse text={inputLine} highlightTokens={activeTokens} />
                         </div>
-                        <div className="font-mono-code text-[var(--viz-done)] font-semibold">
-                          Output: {renderHighlightedText(expectedLine, activeTokens)}
+                        <div className="font-mono-code font-semibold text-[var(--accent-success)]">
+                          Output: <RichCodeProse text={expectedLine} highlightTokens={activeTokens} />
                         </div>
                         {ex.explanationPlain ? (
-                          <div className="text-[var(--ink-2)] pt-0.5">
-                            {renderHighlightedText(ex.explanationPlain, activeTokens)}
+                          <div className="pt-0.5 text-[var(--ink-secondary)]">
+                            <RichCodeProse text={ex.explanationPlain} highlightTokens={activeTokens} />
                           </div>
                         ) : null}
                       </div>
@@ -348,57 +455,112 @@ export function StatementAndProbePane({
 
             {/* Contextual Glossary */}
             {matchedGlossary.length > 0 ? (
-              <div className="space-y-2">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--ink-2)]">
-                  <BookOpen className="h-3.5 w-3.5" />
+              <div className="max-w-[65ch] space-y-2">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Plain-English Glossary</span>
                 </div>
                 <div className="space-y-1.5">
                   {matchedGlossary.map((g) => (
-                    <details key={g.term} className="rounded-md border border-[var(--line)] bg-[var(--bg)] p-2 text-xs">
-                      <summary className="cursor-pointer font-semibold text-[var(--ink)] capitalize">
+                    <details
+                      key={g.term}
+                      className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 text-xs"
+                    >
+                      <summary className="cursor-pointer font-semibold capitalize text-[var(--ink-primary)]">
                         {g.term}
                       </summary>
-                      <p className="mt-1.5 text-[var(--ink)]">
-                        {voice === "story" ? g.story : g.plain}
+                      <p className="mt-1.5 text-[var(--ink-primary)]">
+                        <RichCodeProse text={voice === "story" ? g.story : g.plain} />
                       </p>
-                      <p className="mt-1 font-mono-code text-[11px] text-[var(--ink-2)]">{g.example}</p>
+                      <p className="mt-1 font-mono-code text-[11px] text-[var(--ink-secondary)]">
+                        <RichCodeProse text={g.example} />
+                      </p>
                     </details>
                   ))}
                 </div>
+              </div>
+            ) : null}
+
+            {/* Concise Follow-Ups & Next Connected Problems */}
+            {(problem.followUps && problem.followUps.length > 0) ||
+            (problem.relatedProblemIds && problem.relatedProblemIds.length > 0) ? (
+              <div
+                data-testid="followups-panel"
+                className="max-w-[65ch] space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3"
+              >
+                {problem.relatedProblemIds && problem.relatedProblemIds.length > 0 ? (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      Next Connected Problems
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {problem.relatedProblemIds.map((relId) => (
+                        <Link
+                          key={relId}
+                          href={`/solve/${relId}`}
+                          className="rounded border border-[var(--border-control)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)]"
+                        >
+                          {relId}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+
+                {problem.followUps && problem.followUps.length > 0 ? (
+                  <div className="space-y-1 pt-0.5">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                      Interview Follow-Ups
+                    </div>
+                    <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--ink-primary)]">
+                      {problem.followUps.map((fq) => (
+                        <li key={fq}>
+                          <RichCodeProse text={fq} />
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </>
         ) : null}
 
         {subTab === "probe" ? (
-          <div className="space-y-3" data-testid="probe-panel">
-            <div>
-              <h3 className="text-sm font-bold text-[var(--ink)]">Probe-and-Catch Prompt Comprehension</h3>
-              <p className="mt-1 text-xs text-[var(--ink-2)]">
+          <div className="max-w-[65ch] space-y-3" data-testid="probe-panel">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-[var(--ink-primary)]">
+                  Probe-and-Catch Prompt Comprehension
+                </h3>
+                <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono-code text-[10px] text-[var(--ink-secondary)]">
+                  {problem.chaffs.length} mutants · {problem.hiddenTests.length} hidden cases
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-[var(--ink-secondary)]">
                 Send a custom input tuple (JSON array of arguments) to the true reference function and buggy Chaff
-                mutants inside Pyodide. Expose hidden prompt misreadings before you write a single line of code.
+                mutants inside Pyodide. Expose hidden prompt misreadings before writing code.
               </p>
             </div>
 
             {problem.chaffs.length === 0 ? (
-              <div className="rounded-md border border-dashed border-[var(--line-control)] p-4 text-xs text-[var(--ink-2)]">
-                This problem has no Chaff mutant robots attached yet (or runs as an interactive script). You can test your
-                understanding by tracing sample runs or adding hidden test assertions.
+              <div className="rounded-lg border border-dashed border-[var(--border-control)] p-4 text-xs text-[var(--ink-secondary)]">
+                This problem has no Chaff mutant robots attached yet (or runs as an interactive script). You can test
+                your understanding by tracing sample runs or running the full test suite.
               </div>
             ) : (
               <>
-                <div className="space-y-1.5">
-                  <label htmlFor="probe-args-input" className="block text-xs font-semibold text-[var(--ink)]">
+                <div className="space-y-2">
+                  <label htmlFor="probe-args-input" className="block text-xs font-semibold text-[var(--ink-primary)]">
                     Probe arguments (JSON array matching function parameters)
                   </label>
                   <div className="flex flex-wrap gap-1.5">
-                    {problem.examples.slice(0, 3).map((ex, i) => (
+                    {problem.examples.slice(0, 5).map((ex, i) => (
                       <button
                         key={ex.id}
                         type="button"
                         onClick={() => setProbeArgsInput(JSON.stringify(ex.input))}
-                        className="rounded border border-[var(--line-control)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink)] hover:border-[var(--ember)]"
+                        className="rounded border border-[var(--border-control)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-medium text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
                       >
                         Preset #{i + 1}: {ex.label ?? ex.id}
                       </button>
@@ -409,27 +571,29 @@ export function StatementAndProbePane({
                     rows={2}
                     value={probeArgsInput}
                     onChange={(e) => setProbeArgsInput(e.target.value)}
-                    className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] p-2 font-mono-code text-xs text-[var(--ink)]"
+                    className="w-full rounded-lg border border-[var(--border-control)] bg-[var(--bg-canvas)] p-2 font-mono-code text-xs text-[var(--ink-primary)]"
                   />
                   <button
                     type="button"
                     disabled={probeLoading}
                     onClick={() => void onRunProbe(probeArgsInput)}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ember-btn)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                    className="btn-tactile inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-ink)] disabled:opacity-50"
                   >
-                    <FlaskConical className="h-3.5 w-3.5" />
+                    <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{probeLoading ? "Probing mutants..." : "Run Probe on Mutant Robots"}</span>
                   </button>
                 </div>
 
                 {probeResult ? (
                   <div className="space-y-2" data-testid="probe-outcomes">
-                    <div className="rounded-md border border-[var(--line)] bg-[var(--surface-2)] p-2.5 text-xs">
-                      <strong>Reference (&ldquo;Wheat&rdquo;) Output: </strong>
+                    <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 text-xs">
+                      <strong className="text-[var(--ink-primary)]">Reference (&ldquo;Wheat&rdquo;) Output: </strong>
                       {probeResult.wheatError ? (
-                        <span className="text-[var(--viz-error)] font-mono-code">{probeResult.wheatError}</span>
+                        <span className="font-mono-code text-[var(--accent-danger-ink)]">
+                          {probeResult.wheatError}
+                        </span>
                       ) : (
-                        <span className="font-mono-code font-bold text-[var(--viz-done)]">
+                        <span className="font-mono-code font-bold text-[var(--accent-success)]">
                           {formatTaggedPyValue(probeResult.wheatOutput)}
                         </span>
                       )}
@@ -438,30 +602,36 @@ export function StatementAndProbePane({
                     {probeResult.chaffOutcomes.map((chaff) => (
                       <div
                         key={chaff.chaffId}
-                        className={`rounded-md border p-2.5 text-xs space-y-1 ${
-                          chaff.caught ? "border-[var(--viz-done)] bg-[var(--bg)]" : "border-[var(--line)] bg-[var(--bg)]"
+                        className={`space-y-1 rounded-lg border p-2.5 text-xs ${
+                          chaff.caught
+                            ? "border-[var(--accent-success)]/60 bg-[var(--bg-canvas)]"
+                            : "border-[var(--border-subtle)] bg-[var(--bg-canvas)]"
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-semibold text-[var(--ink)]">{chaff.name}</span>
+                          <span className="font-semibold text-[var(--ink-primary)]">{chaff.name}</span>
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
                               chaff.caught
-                                ? "bg-[var(--viz-done-btn)] text-white"
-                                : "bg-[var(--surface-2)] border border-[var(--line-control)] text-[var(--ink-2)]"
+                                ? "bg-[var(--accent-success-cta)] text-white"
+                                : "border border-[var(--border-control)] bg-[var(--bg-inset)] text-[var(--ink-secondary)]"
                             }`}
                           >
-                            {chaff.caught ? "✓ CAUGHT" : "Agreed with Wheat"}
+                            {chaff.caught
+                              ? `${SEMANTIC_MARKERS.success.glyph} ${SEMANTIC_MARKERS.success.badge} CAUGHT`
+                              : "Agreed with Wheat"}
                           </span>
                         </div>
-                        <div className="font-mono-code text-[11px] text-[var(--ink-2)]">
+                        <div className="font-mono-code text-[11px] text-[var(--ink-secondary)]">
                           {chaff.exceptionType
                             ? `Raised ${chaff.exceptionType}`
                             : `Returned ${formatTaggedPyValue(chaff.output)}`}
                         </div>
                         {chaff.caught ? (
-                          <p className="text-[var(--ink)]">
-                            {voice === "story" ? chaff.whyCaughtStory : chaff.whyCaughtPlain}
+                          <p className="text-[var(--ink-primary)]">
+                            <RichCodeProse
+                              text={voice === "story" ? chaff.whyCaughtStory : chaff.whyCaughtPlain}
+                            />
                           </p>
                         ) : null}
                       </div>
@@ -474,16 +644,16 @@ export function StatementAndProbePane({
         ) : null}
 
         {subTab === "solution" ? (
-          <div className="space-y-3" data-testid="solution-panel">
+          <div className="max-w-[65ch] space-y-3" data-testid="solution-panel">
             {!problem.solutionRevealed ? (
-              <div className="rounded-lg border border-[var(--line-control)] bg-[var(--surface-2)] p-4 space-y-3">
+              <div className="space-y-3 rounded-lg border border-[var(--border-control)] bg-[var(--bg-inset)] p-4">
                 <div className="flex items-start gap-2.5">
-                  <ShieldAlert className="h-5 w-5 shrink-0 text-[var(--viz-compare)] mt-0.5" />
+                  <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-compare)]" aria-hidden="true" />
                   <div>
-                    <h3 className="text-sm font-bold text-[var(--ink)]">Deliberate Solution Gate</h3>
-                    <p className="mt-1 text-xs text-[var(--ink-2)]">
-                      Inspecting the reference solution before attempting your own weakens recall on Day-3 unseen inputs.
-                      Confirm explicitly if you want to reveal reference approaches now.
+                    <h3 className="text-sm font-bold text-[var(--ink-primary)]">Deliberate Solution Gate</h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
+                      Inspecting the reference solution before attempting your own weakens recall on Day-3 unseen
+                      inputs. Confirm explicitly if you want to reveal reference approaches now.
                     </p>
                   </div>
                 </div>
@@ -492,26 +662,26 @@ export function StatementAndProbePane({
                   <button
                     type="button"
                     onClick={() => setConfirmUnlockModal(true)}
-                    className="rounded-md border border-[var(--line-control)] bg-[var(--surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:border-[var(--ember)]"
+                    className="btn-tactile rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
                   >
                     Reveal Reference Solution...
                   </button>
                 ) : (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => {
                         setConfirmUnlockModal(false);
                         onConfirmRevealSolution();
                       }}
-                      className="rounded-md bg-[var(--ember-btn)] px-3 py-1.5 text-xs font-semibold text-white"
+                      className="btn-tactile rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-ink)]"
                     >
                       Yes, unlock Reference Solution
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmUnlockModal(false)}
-                      className="rounded-md border border-[var(--line-control)] px-3 py-1.5 text-xs text-[var(--ink)]"
+                      className="btn-tactile rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs text-[var(--ink-primary)]"
                     >
                       Keep trying first
                     </button>
@@ -519,69 +689,90 @@ export function StatementAndProbePane({
                 )}
               </div>
             ) : problem.solutions.length === 0 ? (
-              <p className="text-xs text-[var(--ink-2)]">No curated reference solution attached to this custom BYOP problem.</p>
+              <p className="text-xs text-[var(--ink-secondary)]">
+                No curated reference solution attached to this custom BYOP problem.
+              </p>
             ) : (
               <div className="space-y-4">
-                {problem.solutions.map((sol, idx) => (
-                  <div key={`${sol.level}-${idx}`} className="rounded-lg border border-[var(--line)] bg-[var(--bg)] p-3 space-y-2.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="rounded bg-[var(--surface-2)] border border-[var(--line)] px-2 py-0.5 text-xs font-bold uppercase text-[var(--ember)]">
-                        {sol.level} Approach · {sol.complexity.time} time · {sol.complexity.space} space
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onLoadSolutionCode(sol.cleanCode)}
-                        className="rounded border border-[var(--line-control)] px-2 py-1 text-xs font-semibold text-[var(--ink)] hover:border-[var(--ember)]"
-                      >
-                        Load into Editor
-                      </button>
-                    </div>
-
-                    <p className="text-xs text-[var(--ink)]">
-                      {voice === "story" ? sol.complexity.story : sol.complexity.plain}
-                    </p>
-
-                    {sol.subgoals.length > 0 ? (
-                      <div className="space-y-1">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
-                          Subgoal Milestones (hover to highlight lines)
+                {problem.solutions.map((sol, idx) => {
+                  const tierMeta = SOLUTION_TIER_META[sol.level];
+                  return (
+                    <div
+                      key={`${sol.level}-${idx}`}
+                      className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`rounded border px-2 py-0.5 text-[11px] font-bold uppercase ${tierMeta.badgeClass}`}
+                          >
+                            {tierMeta.label}
+                          </span>
+                          <span className="font-mono-code text-[11px] text-[var(--ink-secondary)]">
+                            <RichCodeProse text={`${sol.complexity.time} time · ${sol.complexity.space} space`} />
+                          </span>
                         </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {sol.subgoals.map((sg) => (
-                            <span
-                              key={sg.label}
-                              onMouseEnter={() => onHoverSubgoalRange({ startLine: sg.startLine, endLine: sg.endLine })}
-                              onMouseLeave={() => onHoverSubgoalRange(undefined)}
-                              title={voice === "story" ? sg.storyWhy : sg.plainWhy}
-                              className="cursor-default rounded border border-[var(--viz-ptr-a)] bg-[var(--surface-2)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink)]"
-                            >
-                              L{sg.startLine}–L{sg.endLine}: {sg.label}
-                            </span>
-                          ))}
-                        </div>
+                        <button
+                          type="button"
+                          onClick={() => onLoadSolutionCode(sol.cleanCode)}
+                          className="btn-tactile rounded border border-[var(--border-control)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
+                        >
+                          Load into Editor
+                        </button>
                       </div>
-                    ) : null}
 
-                    <pre className="overflow-x-auto rounded border border-[var(--line)] bg-[var(--surface-2)] p-2.5 font-mono-code text-xs text-[var(--ink)]">
-                      {sol.cleanCode}
-                    </pre>
-                  </div>
-                ))}
+                      <p className="prose-comfort font-reading text-xs leading-relaxed text-[var(--ink-primary)]">
+                        <RichCodeProse
+                          text={voice === "story" ? sol.complexity.story : sol.complexity.plain}
+                        />
+                      </p>
+
+                      {sol.subgoals.length > 0 ? (
+                        <div className="space-y-1">
+                          <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+                            Subgoal Milestones (hover to highlight lines)
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {sol.subgoals.map((sg) => (
+                              <span
+                                key={sg.label}
+                                onMouseEnter={() =>
+                                  onHoverSubgoalRange({ startLine: sg.startLine, endLine: sg.endLine })
+                                }
+                                onMouseLeave={() => onHoverSubgoalRange(undefined)}
+                                title={stripProseMarkers(voice === "story" ? sg.storyWhy : sg.plainWhy)}
+                                className="cursor-default rounded border border-[var(--accent-primary)]/45 bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] font-semibold text-[var(--ink-primary)]"
+                              >
+                                L{sg.startLine}–L{sg.endLine}: {sg.label}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      ) : null}
+
+                      <pre className="overflow-x-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 font-mono-code text-xs text-[var(--ink-primary)]">
+                        {sol.cleanCode}
+                      </pre>
+                    </div>
+                  );
+                })}
 
                 {(problem.followUps && problem.followUps.length > 0) ||
                 (problem.relatedProblemIds && problem.relatedProblemIds.length > 0) ? (
                   <div
                     data-testid="followups-panel"
-                    className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-3 space-y-2"
+                    className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3"
                   >
                     {problem.followUps && problem.followUps.length > 0 ? (
                       <div className="space-y-1">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                           Interview Follow-Ups
                         </div>
-                        <ul className="list-disc pl-4 space-y-1 text-xs text-[var(--ink)]">
+                        <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--ink-primary)]">
                           {problem.followUps.map((fq) => (
-                            <li key={fq}>{fq}</li>
+                            <li key={fq}>
+                              <RichCodeProse text={fq} />
+                            </li>
                           ))}
                         </ul>
                       </div>
@@ -589,7 +780,7 @@ export function StatementAndProbePane({
 
                     {problem.relatedProblemIds && problem.relatedProblemIds.length > 0 ? (
                       <div className="space-y-1 pt-1">
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-2)]">
+                        <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
                           Next Connected Problems
                         </div>
                         <div className="flex flex-wrap gap-1.5">
@@ -597,7 +788,7 @@ export function StatementAndProbePane({
                             <Link
                               key={relId}
                               href={`/solve/${relId}`}
-                              className="rounded border border-[var(--line-control)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--viz-ptr-a)] hover:border-[var(--ember)]"
+                              className="rounded border border-[var(--border-control)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)]"
                             >
                               {relId}
                             </Link>
@@ -613,10 +804,10 @@ export function StatementAndProbePane({
         ) : null}
 
         {subTab === "byop" ? (
-          <div className="space-y-3" data-testid="byop-panel">
+          <div className="max-w-[65ch] space-y-3" data-testid="byop-panel">
             <div>
-              <h3 className="text-sm font-bold text-[var(--ink)]">Bring Your Own Problem (BYOP)</h3>
-              <p className="mt-1 text-xs text-[var(--ink-2)]">
+              <h3 className="text-sm font-bold text-[var(--ink-primary)]">Bring Your Own Problem (BYOP)</h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--ink-secondary)]">
                 Paste any LeetCode, textbook, or interview problem statement plus optional Python starter signature.
                 Uses local Claude decoding when configured or deterministic offline parsing otherwise.
               </p>
@@ -624,7 +815,7 @@ export function StatementAndProbePane({
 
             <div className="space-y-2.5 text-xs">
               <div>
-                <label htmlFor="byop-title" className="block font-semibold text-[var(--ink)] mb-1">
+                <label htmlFor="byop-title" className="mb-1 block font-semibold text-[var(--ink-primary)]">
                   Title
                 </label>
                 <input
@@ -634,12 +825,12 @@ export function StatementAndProbePane({
                   defaultValue={byopTitle}
                   onChange={(e) => setByopTitle(e.target.value)}
                   placeholder="e.g., Contains Duplicate"
-                  className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] px-2.5 py-1.5 text-[var(--ink)]"
+                  className="w-full rounded-md border border-[var(--border-control)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-[var(--ink-primary)]"
                 />
               </div>
 
               <div>
-                <label htmlFor="byop-statement" className="block font-semibold text-[var(--ink)] mb-1">
+                <label htmlFor="byop-statement" className="mb-1 block font-semibold text-[var(--ink-primary)]">
                   Raw Problem Statement
                 </label>
                 <textarea
@@ -649,13 +840,17 @@ export function StatementAndProbePane({
                   defaultValue={byopStatement}
                   onChange={(e) => setByopStatement(e.target.value)}
                   placeholder="Paste the full problem statement here..."
-                  className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] p-2.5 text-[var(--ink)]"
+                  className="w-full rounded-md border border-[var(--border-control)] bg-[var(--bg-canvas)] p-2.5 text-[var(--ink-primary)]"
                 />
               </div>
 
               <div>
-                <label htmlFor="byop-starter" className="block font-semibold text-[var(--ink)] mb-1">
-                  Starter Code / `class Solution:` (optional)
+                <label htmlFor="byop-starter" className="mb-1 block font-semibold text-[var(--ink-primary)]">
+                  Starter Code /{" "}
+                  <code className="rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1 py-0.5 font-mono-code text-[11px]">
+                    class Solution:
+                  </code>{" "}
+                  (optional)
                 </label>
                 <textarea
                   id="byop-starter"
@@ -664,7 +859,7 @@ export function StatementAndProbePane({
                   defaultValue={byopStarter}
                   onChange={(e) => setByopStarter(e.target.value)}
                   placeholder={"def solve(nums: list[int]) -> bool:\n    pass"}
-                  className="w-full rounded-md border border-[var(--line-control)] bg-[var(--bg)] p-2.5 font-mono-code text-[var(--ink)]"
+                  className="w-full rounded-md border border-[var(--border-control)] bg-[var(--bg-canvas)] p-2.5 font-mono-code text-[var(--ink-primary)]"
                 />
               </div>
 
@@ -682,21 +877,20 @@ export function StatementAndProbePane({
                   });
                   setSubTab("decode");
                 }}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--ember-btn)] px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+                className="btn-tactile inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-primary-ink)] disabled:opacity-50"
               >
-                <Sparkles className="h-3.5 w-3.5" />
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{byopBusy ? "Decoding & creating..." : "Decode & Load Problem"}</span>
               </button>
 
               {byopStatusMsg ? (
-                <p className="rounded border border-[var(--line)] bg-[var(--surface-2)] px-2.5 py-1.5 text-xs text-[var(--ink-2)]">
-                  {byopStatusMsg}
+                <p className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs text-[var(--ink-secondary)]">
+                  <RichCodeProse text={byopStatusMsg} />
                 </p>
               ) : null}
             </div>
           </div>
         ) : null}
-      </div>
       </div>
     </section>
   );

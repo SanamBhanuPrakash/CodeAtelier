@@ -137,41 +137,30 @@ const PACKAGE_NOTICES: NoticeItem[] = [
     attribution: "Marijn Haverbeke.",
   },
   {
-    name: "CodeMirror 6 & Lezer (@codemirror/*, @lezer/highlight)",
-    version: "6.x / 1.2.5",
-    license: "MIT",
-    attribution: "Marijn Haverbeke and contributors.",
-  },
-  {
     name: "Isometric Projection & Playback Utilities (iso-cad.ts, playback-clock.ts)",
     license: "MIT",
     attribution: "Adapted from rohitg00/ai-engineering-from-scratch.",
-  },
-  {
-    name: "PMREM Metallic Studio Environment (studio-pmrem.ts)",
-    license: "MIT",
-    attribution: "Adapted from MengTo/Skills.",
   },
 ];
 
 const FONT_NOTICES: NoticeItem[] = [
   {
+    name: "Plus Jakarta Sans Variable (@fontsource-variable/plus-jakarta-sans)",
+    version: "5.3.1",
+    license: "OFL-1.1",
+    attribution: "SIL Open Font License 1.1. Self-hosted geometric UI & display typography.",
+  },
+  {
     name: "Atkinson Hyperlegible Next (@fontsource/atkinson-hyperlegible-next)",
     version: "5.3.1",
     license: "OFL-1.1",
-    attribution: "SIL Open Font License 1.1. Self-hosted UI & reading typography.",
+    attribution: "SIL Open Font License 1.1. Self-hosted accessibility reading typography.",
   },
   {
     name: "JetBrains Mono Variable (@fontsource-variable/jetbrains-mono)",
     version: "5.3.1",
     license: "OFL-1.1",
     attribution: "SIL Open Font License 1.1. Self-hosted monospace code & telemetry font.",
-  },
-  {
-    name: "Fraunces Variable (@fontsource-variable/fraunces)",
-    version: "5.3.2",
-    license: "OFL-1.1",
-    attribution: "SIL Open Font License 1.1.",
   },
 ];
 
@@ -236,13 +225,6 @@ function NoticeSection({
 export default function NoticesPage() {
   return (
     <div className="min-h-dvh bg-[var(--bg-canvas)] text-[var(--ink-primary)]">
-      <a
-        href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-md focus:bg-[var(--accent-brand)] focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-white"
-      >
-        Skip to main content
-      </a>
-
       <header className="border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4 sm:px-6">
           <Link

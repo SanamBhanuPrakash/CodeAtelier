@@ -110,11 +110,22 @@ async function main() {
   assetHashes["/pyodide/error_rules.py"] = sha256Hex(Buffer.from(errorRulesPy, "utf8"));
 
   // Copy self-hosted VS Code Monaco Editor runtime files (`public/vs/`) for offline strict CSP `'self'`
+  // Keep AMD module entrypoints/shims intact while pruning heavy unused HTML/CSS/JSON worker blobs (~2.3 MB)
+  // and unused non-English NLS translations (~2.9 MB).
   const monacoSrc = path.join(ROOT, "node_modules", "monaco-editor", "min", "vs");
   const monacoDst = path.join(ROOT, "public", "vs");
   if (fs.existsSync(monacoSrc)) {
     fs.rmSync(monacoDst, { recursive: true, force: true });
     fs.cpSync(monacoSrc, monacoDst, { recursive: true });
+    fs.rmSync(path.join(monacoDst, "nls", "lang"), { recursive: true, force: true });
+    const assetsDir = path.join(monacoDst, "assets");
+    if (fs.existsSync(assetsDir)) {
+      for (const entry of fs.readdirSync(assetsDir)) {
+        if (/^(css|html|json)\.worker-/.test(entry)) {
+          fs.rmSync(path.join(assetsDir, entry), { force: true });
+        }
+      }
+    }
   }
 
   // Build zero-eval AST polyglot runner bundle (`src/sandbox/js-runner.ts` -> `public/sandbox/js-runner.bundle.js`)
