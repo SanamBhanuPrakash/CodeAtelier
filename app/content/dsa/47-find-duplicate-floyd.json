@@ -1,0 +1,262 @@
+{
+  "order": 47,
+  "id": "find-duplicate-floyd",
+  "title": "Detect Repeated Pointer Value",
+  "sourceRef": "CodeAtelier Mastery · Linked List",
+  "patternId": "linked-list",
+  "patternTag": "Floyd Cycle Detection",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "find_duplicate_value",
+  "oracleMode": "exact",
+  "oneLiner": "Interpret array values as next-node links and locate the cycle entry via Floyd.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(1)",
+  "rawStatement": "An array `nums` holds `n + 1` integers drawn exclusively from `1..n` without modifying it. Exactly one value repeats (possibly more than twice); return that repeated value.",
+  "statement": {
+    "original": "An array `nums` holds `n + 1` integers drawn exclusively from `1..n` without modifying it. Exactly one value repeats (possibly more than twice); return that repeated value.",
+    "plain": "Treat `i -> nums[i]` as a directed linked list starting at index `0`. Because two indices point into the repeated value, it is the unique cycle entry found in two phases by Floyd's slow/fast pointers.",
+    "story": "Follow each cell's value like a forwarding address. Index `0` has no incoming arrow (values start at `1`), so walking `nums[p]` inevitably loops into the repeated address—catch the loop, then reset one walker to `0` at matching speed to pinpoint its doorway.",
+    "breaks": "Breaks if you use `sum(nums) - n*(n+1)//2` (fails when a value repeats 3+ times like `[2, 2, 2, 2, 2]`) or return the phase-1 collision point instead of running phase 2."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]` of length `n + 1` with values in `[1, n]`",
+    "outputShape": "`int` the single repeated value",
+    "hiddenRules": [
+      {
+        "id": "multiple-repeats-possible",
+        "clause": "the duplicate value may appear 3 or more times while leaving other numbers unused",
+        "highlightExampleTokens": [
+          "[2, 2, 2, 2, 2]",
+          "[1, 4, 4, 2, 4]"
+        ],
+        "plainExplain": "Missing numbers shift both sum and XOR totals, breaking arithmetic difference tricks.",
+        "storyExplain": "One repeated forwarding address can crowd out several other numbers completely."
+      },
+      {
+        "id": "phase-two-cycle-entry",
+        "clause": "run phase 2 from index `0` at speed 1 after phase-1 collision to locate the cycle doorway",
+        "highlightExampleTokens": [
+          "finder = 0",
+          "while finder != slow"
+        ],
+        "plainExplain": "The fast and slow pointers usually collide deep inside the cycle rather than at its entry value.",
+        "storyExplain": "Spotting that two runners lapped each other proves a loop exists; resetting one runner to the start line reveals where the loop begins."
+      }
+    ],
+    "glossaryWords": [
+      "Floyd cycle detection",
+      "pigeonhole principle"
+    ]
+  },
+  "starterCode": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function find_duplicate_value(nums) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function find_duplicate_value(nums: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int find_duplicate_value(vector<int>& nums) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int find_duplicate_value(int[] nums) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func find_duplicate_value(nums []int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def find_duplicate_value(nums: list[int]) -> int:\n    slow = nums[0]\n    fast = nums[nums[0]]\n    while slow != fast:\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    finder = 0\n    while finder != slow:\n        finder = nums[finder]\n        slow = nums[slow]\n    return finder",
+    "javascript": "function find_duplicate_value(nums) {\n  let slow = nums[0];\n  let fast = nums[nums[0]];\n  while (slow !== fast) {\n    slow = nums[slow];\n    fast = nums[nums[fast]];\n  }\n  let finder = 0;\n  while (finder !== slow) {\n    finder = nums[finder];\n    slow = nums[slow];\n  }\n  return finder;\n}",
+    "typescript": "function find_duplicate_value(nums: number[]): number {\n  let slow: number = nums[0];\n  let fast: number = nums[nums[0]];\n  while (slow !== fast) {\n    slow = nums[slow];\n    fast = nums[nums[fast]];\n  }\n  let finder: number = 0;\n  while (finder !== slow) {\n    finder = nums[finder];\n    slow = nums[slow];\n  }\n  return finder;\n}",
+    "cpp": "class Solution {\npublic:\n    int find_duplicate_value(vector<int>& nums) {\n        int slow = nums[0];\n        int fast = nums[nums[0]];\n        while (slow != fast) {\n            slow = nums[slow];\n            fast = nums[nums[fast]];\n        }\n        int finder = 0;\n        while (finder != slow) {\n            finder = nums[finder];\n            slow = nums[slow];\n        }\n        return finder;\n    }\n};",
+    "java": "class Solution {\n    public int find_duplicate_value(int[] nums) {\n        int slow = nums[0];\n        int fast = nums[nums[0]];\n        while (slow != fast) {\n            slow = nums[slow];\n            fast = nums[nums[fast]];\n        }\n        int finder = 0;\n        while (finder != slow) {\n            finder = nums[finder];\n            slow = nums[slow];\n        }\n        return finder;\n    }\n}",
+    "go": "func find_duplicate_value(nums []int) int {\n    slow := nums[0]\n    fast := nums[nums[0]]\n    for slow != fast {\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    }\n    finder := 0\n    for finder != slow {\n        finder = nums[finder]\n        slow = nums[slow]\n    }\n    return finder\n}"
+  },
+  "userCode": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "fdf-e1",
+      "input": [
+        { "__pyType": "list", "items": [1, 3, 4, 2, 2] }
+      ],
+      "expected": 2,
+      "label": "Standard repeated tail value"
+    },
+    {
+      "id": "fdf-e2",
+      "input": [
+        { "__pyType": "list", "items": [3, 1, 3, 4, 2] }
+      ],
+      "expected": 3,
+      "label": "Repeated value at head slot"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "fdf-h1",
+      "input": [
+        { "__pyType": "list", "items": [2, 2, 2, 2, 2] }
+      ],
+      "expected": 2,
+      "label": "All identical values (breaks sum/XOR)"
+    },
+    {
+      "id": "fdf-h2",
+      "input": [
+        { "__pyType": "list", "items": [1, 4, 4, 2, 4] }
+      ],
+      "expected": 4,
+      "label": "Triple duplicate with missing number"
+    },
+    {
+      "id": "fdf-h3",
+      "input": [
+        { "__pyType": "list", "items": [1, 1] }
+      ],
+      "expected": 1,
+      "label": "Minimal two-slot array"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "fdf-u1",
+      "input": [
+        { "__pyType": "list", "items": [2, 5, 9, 6, 9, 3, 8, 9, 7, 1] }
+      ],
+      "expected": 9,
+      "label": "Long cycle separates collision from entry"
+    },
+    {
+      "id": "fdf-u2",
+      "input": [
+        { "__pyType": "list", "items": [4, 3, 1, 4, 2] }
+      ],
+      "expected": 4,
+      "label": "Duplicate starts index chain"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "sum-difference-trick",
+      "name": "Robot A (Expected Sum Formula)",
+      "misconceptionSummary": "Assumes every value 1..n appears once plus a single extra copy.",
+      "buggyPython": "def find_duplicate_value(nums):\n    n = len(nums) - 1\n    return sum(nums) - (n * (n + 1)) // 2",
+      "whyCaughtPlain": "On `[2, 2, 2, 2, 2]`, returns `0` instead of `2` because `1, 3, 4` are missing.",
+      "whyCaughtStory": "Counted missing bills as if only one single duplicate existed in the stack.",
+      "violatedRuleId": "multiple-repeats-possible"
+    },
+    {
+      "id": "return-meeting-point",
+      "name": "Robot B (Returns Phase-1 Collision)",
+      "misconceptionSummary": "Skips phase 2 and returns where tortoise and hare first collided inside the loop.",
+      "buggyPython": "def find_duplicate_value(nums):\n    slow = nums[0]\n    fast = nums[nums[0]]\n    while slow != fast:\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    return slow",
+      "whyCaughtPlain": "On `[2, 5, 9, 6, 9, 3, 8, 9, 7, 1]`, collides at `8` instead of cycle entry `9`.",
+      "whyCaughtStory": "Stopped at the first place the runners met rather than walking back from the start gate to find the doorway.",
+      "violatedRuleId": "phase-two-cycle-entry"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def find_duplicate_value(nums: list[int]) -> int:\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if nums[i] == nums[j]:\n                return nums[i]\n    return -1",
+      "subgoals": [
+        {
+          "label": "1. Pair every index with later slots",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Compare each element `nums[i]` strictly against indices `j > i` to avoid self-matching.",
+          "storyWhy": "Walk each locker card past all lockers further down the hall."
+        },
+        {
+          "label": "2. Return first matching pair value",
+          "startLine": 5,
+          "endLine": 7,
+          "plainWhy": "Immediately return the repeated value when `nums[i] == nums[j]`.",
+          "storyWhy": "Call out the number on the first twin pair you spot."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^2)",
+        "space": "O(1)",
+        "plain": "Checks up to N*(N-1)/2 pairs with zero extra memory and leaves `nums` untouched.",
+        "story": "Compares every card against every later card without a notebook."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def find_duplicate_value(nums: list[int]) -> int:\n    seen: set[int] = set()\n    for val in nums:\n        if val in seen:\n            return val\n        seen.add(val)\n    return -1",
+      "subgoals": [
+        {
+          "label": "1. Allocate visited hash set",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Store encountered values for O(1) average duplicate checks.",
+          "storyWhy": "Open a checklist of every value seen so far."
+        },
+        {
+          "label": "2. Return immediately on repeat",
+          "startLine": 3,
+          "endLine": 5,
+          "plainWhy": "The first value already inside `seen` must be the repeated integer.",
+          "storyWhy": "Stop the scan the instant a value appears twice."
+        },
+        {
+          "label": "3. Record new value & fallback",
+          "startLine": 6,
+          "endLine": 7,
+          "plainWhy": "Insert unseen values into `seen` before advancing.",
+          "storyWhy": "Check off each fresh value as you pass it."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "Linear scan in O(N) time, but allocates an auxiliary set breaking the O(1) space target.",
+        "story": "Finds the repeat fast by writing down every visited card on a scratch pad."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def find_duplicate_value(nums: list[int]) -> int:\n    slow = nums[0]\n    fast = nums[nums[0]]\n    while slow != fast:\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    finder = 0\n    while finder != slow:\n        finder = nums[finder]\n        slow = nums[slow]\n    return finder",
+      "subgoals": [
+        {
+          "label": "1. Seed slow (1 step) & fast (2 steps) from 0",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Advance `slow` once and `fast` twice from sentinel start node `0` (guaranteed outside any cycle).",
+          "storyWhy": "Release both walkers from doorway `0` with fast starting one extra hop ahead."
+        },
+        {
+          "label": "2. Phase 1: detect cycle collision",
+          "startLine": 4,
+          "endLine": 6,
+          "plainWhy": "Step `slow` by 1 hop and `fast` by 2 hops until both land on the same index inside the loop.",
+          "storyWhy": "Keep racing along forwarding addresses until the faster runner laps the slower one."
+        },
+        {
+          "label": "3. Phase 2: locate cycle entry doorway",
+          "startLine": 7,
+          "endLine": 11,
+          "plainWhy": "Start `finder = 0` and walk both `finder` and `slow` one hop per turn; their meeting index is the repeated value.",
+          "storyWhy": "Distance from `0` to the doorway equals the remaining loop distance, so equal-speed walkers meet right on the duplicate."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(1)",
+        "plain": "Both phases walk O(N) pointer hops while storing only three scalar indices and never mutating `nums`.",
+        "story": "Uses zero extra memory by letting pointer motion uncover the shared forwarding address."
+      }
+    }
+  ],
+  "followUps": [
+    "Why is node `0` guaranteed never to sit inside the cycle, and what would break if `nums` were allowed to contain `0`?",
+    "How would you solve this problem in O(N log N) time and O(1) space using binary search on the value range `[1, n]` instead of pointers?"
+  ],
+  "relatedProblemIds": [
+    "reverse-linked-chain",
+    "contains-duplicate-check",
+    "missing-number-xor"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

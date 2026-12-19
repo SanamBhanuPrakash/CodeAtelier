@@ -13757,5 +13757,2826 @@ export const GENERATED_SEED_PROBLEMS: WorkbenchProblem[] = [
     "explainBackText": "",
     "gotItConfirmed": false,
     "reviewStepDays": 0
+  },
+  {
+    "id": "subarray-sum-equals-k",
+    "title": "Contiguous Sum Target Count",
+    "sourceRef": "CodeAtelier Mastery · Arrays & Hashing",
+    "patternId": "arrays-hashing",
+    "patternTag": "Prefix Sums & Hashing",
+    "difficulty": "medium",
+    "mode": "function",
+    "entryFunction": "count_subarrays_sum_k",
+    "oracleMode": "exact",
+    "oneLiner": "Count contiguous slices hitting target sum using prefix-sum frequencies.",
+    "timeTarget": "O(N)",
+    "spaceTarget": "O(N)",
+    "contentHash": "6171b20401cd",
+    "rawStatement": "Count how many non-empty contiguous slices of integer array `nums` add up to exact total `k` (elements may be zero or negative).",
+    "statement": {
+      "original": "Count how many non-empty contiguous slices of integer array `nums` add up to exact total `k` (elements may be zero or negative).",
+      "plain": "Maintain a running `prefix` sum and a frequency map seeded with `{0: 1}`. At each step, add `counts.get(prefix - k, 0)` to the answer before recording the new `prefix`.",
+      "story": "Track cumulative ledger checkpoints along the tape. Every time an earlier checkpoint equals `current - k`, the segment between them hits exact total `k`—even across dips and zeros.",
+      "breaks": "Breaks if you use a shrinking sliding window (negatives invalidate monotonic sums) or omit seeding `{0: 1}` (misses slices starting at index `0`)."
+    },
+    "asked": {
+      "inputShape": "`nums: list[int]`, `k: int`",
+      "outputShape": "`int` count of non-empty contiguous slices summing to `k`",
+      "hiddenRules": [
+        {
+          "id": "allow-negatives-and-zero",
+          "clause": "negative integers and zeros invalidate shrinking sliding windows",
+          "highlightExampleTokens": [
+            "[1, -1, 0]",
+            "k = 0",
+            "prefix - k"
+          ],
+          "plainExplain": "Adding more items can shrink or hold a running sum steady, so window pointers cannot skip states safely.",
+          "storyExplain": "Because debits and zero-value entries appear on the tape, totals bounce up and down instead of climbing smoothly."
+        },
+        {
+          "id": "seed-zero-prefix",
+          "clause": "seed prefix frequency map with `{0: 1}` before reading element `0`",
+          "highlightExampleTokens": [
+            "{0: 1}",
+            "[1, 1, 1]",
+            "k = 2"
+          ],
+          "plainExplain": "A slice spanning `0..i` has `prefix == k`, which queries `prefix - k == 0` in the map.",
+          "storyExplain": "Record one empty starting checkpoint at balance `0` so slices beginning at slot `0` get counted."
+        }
+      ],
+      "glossaryWords": [
+        "contiguous slice",
+        "prefix sum"
+      ]
+    },
+    "starterCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function count_subarrays_sum_k(nums, k) {\n  // TODO: implement\n  return 0;\n}",
+      "typescript": "function count_subarrays_sum_k(nums: number[], k: number): number {\n  // TODO: implement\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n    int count_subarrays_sum_k(vector<int>& nums, int k) {\n        // TODO: implement\n        return 0;\n    }\n};",
+      "java": "class Solution {\n    public int count_subarrays_sum_k(int[] nums, int k) {\n        // TODO: implement\n        return 0;\n    }\n}",
+      "go": "func count_subarrays_sum_k(nums []int, k int) int {\n    // TODO: implement\n    return 0\n}"
+    },
+    "languageSolutions": {
+      "python": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    counts: dict[int, int] = {0: 1}\n    prefix = 0\n    total = 0\n    for x in nums:\n        prefix += x\n        need = prefix - k\n        total += counts.get(need, 0)\n        counts[prefix] = counts.get(prefix, 0) + 1\n    return total",
+      "javascript": "function count_subarrays_sum_k(nums, k) {\n  const counts = new Map();\n  counts.set(0, 1);\n  let prefix = 0;\n  let total = 0;\n  for (const x of nums) {\n    prefix += x;\n    const need = prefix - k;\n    if (counts.has(need)) {\n      total += counts.get(need);\n    }\n    const prev = counts.has(prefix) ? counts.get(prefix) : 0;\n    counts.set(prefix, prev + 1);\n  }\n  return total;\n}",
+      "typescript": "function count_subarrays_sum_k(nums: number[], k: number): number {\n  const counts = new Map<number, number>();\n  counts.set(0, 1);\n  let prefix: number = 0;\n  let total: number = 0;\n  for (const x of nums) {\n    prefix += x;\n    const need: number = prefix - k;\n    if (counts.has(need)) {\n      total += counts.get(need)!;\n    }\n    const prev: number = counts.has(prefix) ? counts.get(prefix)! : 0;\n    counts.set(prefix, prev + 1);\n  }\n  return total;\n}",
+      "cpp": "class Solution {\npublic:\n    int count_subarrays_sum_k(vector<int>& nums, int k) {\n        unordered_map<int, int> counts;\n        counts[0] = 1;\n        int prefix = 0;\n        int total = 0;\n        for (int x : nums) {\n            prefix += x;\n            int need = prefix - k;\n            if (counts.count(need)) {\n                total += counts[need];\n            }\n            counts[prefix] = counts[prefix] + 1;\n        }\n        return total;\n    }\n};",
+      "java": "class Solution {\n    public int count_subarrays_sum_k(int[] nums, int k) {\n        Map<Integer, Integer> counts = new HashMap<>();\n        counts.put(0, 1);\n        int prefix = 0;\n        int total = 0;\n        for (int x : nums) {\n            prefix += x;\n            int need = prefix - k;\n            total += counts.getOrDefault(need, 0);\n            counts.put(prefix, counts.getOrDefault(prefix, 0) + 1);\n        }\n        return total;\n    }\n}",
+      "go": "func count_subarrays_sum_k(nums []int, k int) int {\n    counts := make(map[int]int)\n    counts[0] = 1\n    prefix := 0\n    total := 0\n    for _, x := range nums {\n        prefix += x\n        need := prefix - k\n        if c, okNeed := counts[need]; okNeed {\n            total += c\n        }\n        prev := 0\n        if p, okPrev := counts[prefix]; okPrev {\n            prev = p\n        }\n        counts[prefix] = prev + 1\n    }\n    return total\n}"
+    },
+    "userCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "ssk-e1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              1,
+              1
+            ]
+          },
+          2
+        ],
+        "expected": 2,
+        "label": "Overlapping positive slices"
+      },
+      {
+        "id": "ssk-e2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2,
+              3
+            ]
+          },
+          3
+        ],
+        "expected": 2,
+        "label": "Prefix pair and singleton"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "ssk-h1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              -1,
+              0
+            ]
+          },
+          0
+        ],
+        "expected": 3,
+        "label": "Negatives and zero cancel out"
+      },
+      {
+        "id": "ssk-h2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              4,
+              7,
+              -2,
+              2,
+              1,
+              4,
+              2
+            ]
+          },
+          7
+        ],
+        "expected": 6,
+        "label": "Repeated prefix totals with dip"
+      },
+      {
+        "id": "ssk-h3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              -2,
+              -1,
+              2,
+              1
+            ]
+          },
+          0
+        ],
+        "expected": 1,
+        "label": "Full-array zero cancellation"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "ssk-u1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              0,
+              0,
+              0
+            ]
+          },
+          0
+        ],
+        "expected": 6,
+        "label": "All zeros triangular count"
+      },
+      {
+        "id": "ssk-u2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": []
+          },
+          0
+        ],
+        "expected": 0,
+        "label": "Empty input yields zero"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "sliding-window-positive-only",
+        "name": "Robot A (Shrinking Sliding Window)",
+        "misconceptionSummary": "Assumes adding elements never lowers the running sum, so it shrinks left whenever sum exceeds k.",
+        "buggyPython": "def count_subarrays_sum_k(nums, k):\n    left = 0\n    win = 0\n    total = 0\n    for right, x in enumerate(nums):\n        win += x\n        while left <= right and win > k:\n            win -= nums[left]\n            left += 1\n        if left <= right and win == k:\n            total += 1\n    return total",
+        "whyCaughtPlain": "On `[1, -1, 0], k = 0`, shrinking past `1` misses valid cancelling slices and returns `2` instead of `3`.",
+        "whyCaughtStory": "Dumped the ledger window as soon as balance went above target, forgetting later negative values bring it back down.",
+        "violatedRuleId": "allow-negatives-and-zero"
+      },
+      {
+        "id": "missing-zero-prefix",
+        "name": "Robot B (Unseeded Prefix Map)",
+        "misconceptionSummary": "Starts `counts` empty instead of seeding `{0: 1}` for slices anchored at index `0`.",
+        "buggyPython": "def count_subarrays_sum_k(nums, k):\n    counts = {}\n    prefix = 0\n    total = 0\n    for x in nums:\n        prefix += x\n        total += counts.get(prefix - k, 0)\n        counts[prefix] = counts.get(prefix, 0) + 1\n    return total",
+        "whyCaughtPlain": "On `[1, 1, 1], k = 2`, misses `[1, 1]` at indices `0..1` and reports `1` instead of `2`.",
+        "whyCaughtStory": "Forgot to mark the starting balance of `0`, so trips starting from the very first slot went uncounted.",
+        "violatedRuleId": "seed-zero-prefix"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    total = 0\n    n = len(nums)\n    for i in range(n):\n        for j in range(i, n):\n            slice_sum = 0\n            for p in range(i, j + 1):\n                slice_sum += nums[p]\n            if slice_sum == k:\n                total += 1\n    return total",
+        "subgoals": [
+          {
+            "label": "1. Initialize counter & array length",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Start match count at `0` and cache `len(nums)` for loop boundaries.",
+            "storyWhy": "Reset the tally sheet before scanning every contiguous slice."
+          },
+          {
+            "label": "2. Enumerate and re-sum every slice",
+            "startLine": 4,
+            "endLine": 8,
+            "plainWhy": "Loop over all `(i, j)` pairs and sum `nums[i..j]` from scratch.",
+            "storyWhy": "Add up each candidate segment one element at a time."
+          },
+          {
+            "label": "3. Tally exact matches & return total",
+            "startLine": 9,
+            "endLine": 11,
+            "plainWhy": "Increment `total` whenever `slice_sum == k` and return the final count.",
+            "storyWhy": "Check off every slice landing on `k` and report the total."
+          }
+        ],
+        "complexity": {
+          "time": "O(N^3)",
+          "space": "O(1)",
+          "plain": "Three nested loops re-sum overlapping ranges repeatedly with constant extra memory.",
+          "story": "Re-adds the same ledger entries over and over for every pair of endpoints."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    total = 0\n    n = len(nums)\n    for i in range(n):\n        running = 0\n        for j in range(i, n):\n            running += nums[j]\n            if running == k:\n                total += 1\n    return total",
+        "subgoals": [
+          {
+            "label": "1. Seed counter & outer length",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Prepare `total = 0` and loop bound `n`.",
+            "storyWhy": "Clear the tally before testing each starting position."
+          },
+          {
+            "label": "2. Extend running sum per start index",
+            "startLine": 4,
+            "endLine": 7,
+            "plainWhy": "Accumulate `running += nums[j]` in O(1) per right endpoint instead of rescanning.",
+            "storyWhy": "Keep a rolling subtotal from start `i` forward instead of starting over."
+          },
+          {
+            "label": "3. Count target hits & return",
+            "startLine": 8,
+            "endLine": 10,
+            "plainWhy": "Increment `total` every time `running` equals `k` (continue scanning in case later zeros/negatives hit `k` again).",
+            "storyWhy": "Note every hit without stopping early, since later entries can bring the total right back to `k`."
+          }
+        ],
+        "complexity": {
+          "time": "O(N^2)",
+          "space": "O(1)",
+          "plain": "Eliminates the innermost summation loop while still checking every `(i, j)` pair.",
+          "story": "Carries each subtotal forward smoothly, cutting cubic work down to quadratic."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    counts: dict[int, int] = {0: 1}\n    prefix = 0\n    total = 0\n    for x in nums:\n        prefix += x\n        need = prefix - k\n        total += counts.get(need, 0)\n        counts[prefix] = counts.get(prefix, 0) + 1\n    return total",
+        "subgoals": [
+          {
+            "label": "1. Seed prefix frequency map with {0: 1}",
+            "startLine": 2,
+            "endLine": 4,
+            "plainWhy": "Initialize empty-prefix count `0 -> 1` plus running sum and match total.",
+            "storyWhy": "Log the starting balance of zero once so slices from index `0` match cleanly."
+          },
+          {
+            "label": "2. Query complementary prior prefixes",
+            "startLine": 5,
+            "endLine": 8,
+            "plainWhy": "Advance `prefix` and add how many prior checkpoints equal `prefix - k` BEFORE inserting current `prefix`.",
+            "storyWhy": "Count how many earlier checkpoints sit exactly `k` below today's total (handling `k = 0` without self-matching)."
+          },
+          {
+            "label": "3. Record current prefix & return",
+            "startLine": 9,
+            "endLine": 10,
+            "plainWhy": "Increment `counts[prefix]` for future indices and return accumulated `total`.",
+            "storyWhy": "Stamp today's balance into the ledger and hand back the final match count."
+          }
+        ],
+        "complexity": {
+          "time": "O(N)",
+          "space": "O(N)",
+          "plain": "One linear scan with O(1) average hash lookups per element, storing up to N distinct prefix totals.",
+          "story": "Looks up exact prior balances instantaneously in a ledger map during a single pass."
+        }
+      }
+    ],
+    "followUps": [
+      "How would you adapt this prefix-sum map to return the length of the longest contiguous slice summing to k instead of the count?",
+      "If you want to count slices whose sum is divisible by k, what transformation turns prefix totals into dictionary keys (mind negative modulo rules)?"
+    ],
+    "relatedProblemIds": [
+      "two-sum-index-lookup",
+      "sum-range-loop-basics",
+      "longest-unique-window"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "sliding-window-maximum",
+    "title": "Peak Signal Per Sliding Span",
+    "sourceRef": "CodeAtelier Mastery · Sliding Window",
+    "patternId": "sliding-window",
+    "patternTag": "Monotonic Queue / Deque",
+    "difficulty": "hard",
+    "mode": "function",
+    "entryFunction": "max_sliding_window",
+    "oracleMode": "exact",
+    "oneLiner": "Evict expired heads and smaller tails from a monotonic index queue in O(N).",
+    "timeTarget": "O(N)",
+    "spaceTarget": "O(K)",
+    "contentHash": "d554c9a59108",
+    "rawStatement": "Slide a fixed span of width `k` across integer sequence `nums` from left to right, returning the largest value visible inside every complete window position.",
+    "statement": {
+      "original": "Slide a fixed span of width `k` across integer sequence `nums` from left to right, returning the largest value visible inside every complete window position.",
+      "plain": "Keep a deque of candidate indices ordered strictly decreasing by value. Pop expired indices (`<= i - k`) from the front, pop dominated values (`<= nums[i]`) from the back, push `i`, and emit `nums[front]` once `i >= k - 1`.",
+      "story": "Maintain a VIP waiting line of indices where newer larger readings kick out older smaller ones immediately, while anyone sliding past the left window boundary leaves from the front.",
+      "breaks": "Breaks if you keep a global max without expiring out-of-window indices (`[10, 8, 6, 4]` keeps reporting `10`), or initialize window max to `0` on all-negative inputs."
+    },
+    "asked": {
+      "inputShape": "`nums: list[int]`, `k: int` (`1 <= k <= len(nums)`)",
+      "outputShape": "`list[int]` of length `len(nums) - k + 1` with each span's maximum",
+      "hiddenRules": [
+        {
+          "id": "evict-by-index-not-value",
+          "clause": "store indices in the deque so front entries expire strictly when `dq[0] <= i - k`",
+          "highlightExampleTokens": [
+            "dq[0] <= i - k",
+            "[10, 8, 6, 4, 2, 0]"
+          ],
+          "plainExplain": "Duplicate values can live inside and outside the window at the same time; expiring by index keeps the newer copy valid.",
+          "storyExplain": "Stamp every entry with its arrival slot so only the truly expired reading exits the left gate."
+        },
+        {
+          "id": "pop-dominated-tail",
+          "clause": "evict trailing indices whose value is `<= nums[i]` before appending `i`",
+          "highlightExampleTokens": [
+            "nums[dq[-1]] <= val",
+            "[-3, -1, -5, -2]"
+          ],
+          "plainExplain": "An older element less than or equal to the current element can never win any future window containing `i`.",
+          "storyExplain": "Any older reading that is weaker than the newcomer will expire sooner and never beat it, so remove it immediately."
+        }
+      ],
+      "glossaryWords": [
+        "monotonic queue",
+        "deque"
+      ]
+    },
+    "starterCode": "from collections import deque\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the maximum value inside every contiguous window of width k.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "from collections import deque\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the maximum value inside every contiguous window of width k.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "from collections import deque\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the maximum value inside every contiguous window of width k.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function max_sliding_window(nums, k) {\n  // TODO: implement\n  return [];\n}",
+      "typescript": "function max_sliding_window(nums: number[], k: number): number[] {\n  // TODO: implement\n  return [];\n}",
+      "cpp": "class Solution {\npublic:\n    vector<int> max_sliding_window(vector<int>& nums, int k) {\n        // TODO: implement\n        return {};\n    }\n};",
+      "java": "class Solution {\n    public int[] max_sliding_window(int[] nums, int k) {\n        // TODO: implement\n        return new int[] {};\n    }\n}",
+      "go": "func max_sliding_window(nums []int, k int) []int {\n    // TODO: implement\n    return []int{}\n}"
+    },
+    "languageSolutions": {
+      "python": "from collections import deque\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    dq: deque[int] = deque()\n    result: list[int] = []\n    for i, val in enumerate(nums):\n        while dq and dq[0] <= i - k:\n            dq.popleft()\n        while dq and nums[dq[-1]] <= val:\n            dq.pop()\n        dq.append(i)\n        if i >= k - 1:\n            result.append(nums[dq[0]])\n    return result",
+      "javascript": "function max_sliding_window(nums, k) {\n  const q = [];\n  let head = 0;\n  const result = [];\n  for (let i = 0; i < nums.length; i++) {\n    while (head < q.length && q[head] <= i - k) {\n      head++;\n    }\n    while (head < q.length && nums[q[q.length - 1]] <= nums[i]) {\n      q.pop();\n    }\n    q.push(i);\n    if (i >= k - 1) {\n      result.push(nums[q[head]]);\n    }\n  }\n  return result;\n}",
+      "typescript": "function max_sliding_window(nums: number[], k: number): number[] {\n  const q: number[] = [];\n  let head: number = 0;\n  const result: number[] = [];\n  for (let i = 0; i < nums.length; i++) {\n    while (head < q.length && q[head] <= i - k) {\n      head++;\n    }\n    while (head < q.length && nums[q[q.length - 1]] <= nums[i]) {\n      q.pop();\n    }\n    q.push(i);\n    if (i >= k - 1) {\n      result.push(nums[q[head]]);\n    }\n  }\n  return result;\n}",
+      "cpp": "class Solution {\npublic:\n    vector<int> max_sliding_window(vector<int>& nums, int k) {\n        deque<int> dq;\n        vector<int> result;\n        for (int i = 0; i < nums.size(); i++) {\n            while (!dq.empty() && dq.front() <= i - k) {\n                dq.pop_front();\n            }\n            while (!dq.empty() && nums[dq.back()] <= nums[i]) {\n                dq.pop_back();\n            }\n            dq.push_back(i);\n            if (i >= k - 1) {\n                result.push_back(nums[dq.front()]);\n            }\n        }\n        return result;\n    }\n};",
+      "java": "class Solution {\n    public int[] max_sliding_window(int[] nums, int k) {\n        ArrayDeque<Integer> dq = new ArrayDeque<>();\n        int[] result = new int[nums.length - k + 1];\n        int outIdx = 0;\n        for (int i = 0; i < nums.length; i++) {\n            while (!dq.isEmpty() && dq.peekFirst() <= i - k) {\n                dq.pollFirst();\n            }\n            while (!dq.isEmpty() && nums[dq.peekLast()] <= nums[i]) {\n                dq.pollLast();\n            }\n            dq.offerLast(i);\n            if (i >= k - 1) {\n                result[outIdx] = nums[dq.peekFirst()];\n                outIdx++;\n            }\n        }\n        return result;\n    }\n}",
+      "go": "func max_sliding_window(nums []int, k int) []int {\n    q := []int{}\n    head := 0\n    result := []int{}\n    for i := 0; i < len(nums); i++ {\n        for head < len(q) && q[head] <= i-k {\n            head++\n        }\n        for head < len(q) && nums[q[len(q)-1]] <= nums[i] {\n            q = q[:len(q)-1]\n        }\n        q = append(q, i)\n        if i >= k-1 {\n            result = append(result, nums[q[head]])\n        }\n    }\n    return result\n}"
+    },
+    "userCode": "from collections import deque\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    \"\"\"Return the maximum value inside every contiguous window of width k.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "swm-e1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              3,
+              -1,
+              -3,
+              5,
+              3,
+              6,
+              7
+            ]
+          },
+          3
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            3,
+            3,
+            5,
+            5,
+            6,
+            7
+          ]
+        },
+        "label": "Mixed peaks and valleys"
+      },
+      {
+        "id": "swm-e2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              9,
+              11
+            ]
+          },
+          2
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            11
+          ]
+        },
+        "label": "Single complete window"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "swm-h1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              4,
+              2,
+              12,
+              11,
+              -5
+            ]
+          },
+          1
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            4,
+            2,
+            12,
+            11,
+            -5
+          ]
+        },
+        "label": "Width-one windows echo input"
+      },
+      {
+        "id": "swm-h2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              7,
+              7,
+              7,
+              2,
+              2
+            ]
+          },
+          3
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            7,
+            7,
+            7
+          ]
+        },
+        "label": "Duplicate peak expiration"
+      },
+      {
+        "id": "swm-h3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              10,
+              8,
+              6,
+              4,
+              2,
+              0
+            ]
+          },
+          3
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            10,
+            8,
+            6,
+            4
+          ]
+        },
+        "label": "Strictly descending forces head eviction"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "swm-u1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              -7,
+              -8,
+              7,
+              5,
+              7,
+              1,
+              6,
+              0
+            ]
+          },
+          4
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            7,
+            7,
+            7,
+            7,
+            7
+          ]
+        },
+        "label": "Plateau sustained by duplicate maxima"
+      },
+      {
+        "id": "swm-u2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              -3,
+              -1,
+              -5,
+              -2
+            ]
+          },
+          2
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            -1,
+            -1,
+            -2
+          ]
+        },
+        "label": "All-negative window values"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "init-zero-max",
+        "name": "Robot A (Zero-Initialized Window Best)",
+        "misconceptionSummary": "Seeds each window maximum to `0` instead of the window's first element.",
+        "buggyPython": "def max_sliding_window(nums, k):\n    result = []\n    for start in range(len(nums) - k + 1):\n        best = 0\n        for j in range(start, start + k):\n            if nums[j] > best:\n                best = nums[j]\n        result.append(best)\n    return result",
+        "whyCaughtPlain": "On `[-3, -1, -5, -2], k = 2`, outputs `[0, 0, 0]` instead of `[-1, -1, -2]`.",
+        "whyCaughtStory": "Assumed every reading must be positive, so it invented a fake floor of zero.",
+        "violatedRuleId": "pop-dominated-tail"
+      },
+      {
+        "id": "no-expiry-eviction",
+        "name": "Robot B (Never Evicts Stale Front)",
+        "misconceptionSummary": "Tracks the running global maximum instead of expiring indices `<= i - k`.",
+        "buggyPython": "def max_sliding_window(nums, k):\n    result = []\n    running = nums[0]\n    for i, val in enumerate(nums):\n        if val > running:\n            running = val\n        if i >= k - 1:\n            result.append(running)\n    return result",
+        "whyCaughtPlain": "On `[10, 8, 6, 4, 2, 0], k = 3`, keeps emitting `10` long after index `0` leaves the window.",
+        "whyCaughtStory": "Never removed expired VIPs from the front of the line, so early peaks lingered forever.",
+        "violatedRuleId": "evict-by-index-not-value"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def max_sliding_window(nums: list[int], k: int) -> list[int]:\n    result: list[int] = []\n    for start in range(len(nums) - k + 1):\n        best = nums[start]\n        for j in range(start + 1, start + k):\n            if nums[j] > best:\n                best = nums[j]\n        result.append(best)\n    return result",
+        "subgoals": [
+          {
+            "label": "1. Iterate every complete window start",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Stop `start` at `len(nums) - k` so every slice spans exactly `k` values.",
+            "storyWhy": "Prepare the output list and step the frame one slot right each turn."
+          },
+          {
+            "label": "2. Scan full window for peak value",
+            "startLine": 4,
+            "endLine": 7,
+            "plainWhy": "Seed `best` with `nums[start]` (never `0`) and check remaining `k - 1` elements.",
+            "storyWhy": "Inspect every card inside the current frame starting from the leftmost real reading."
+          },
+          {
+            "label": "3. Append window peak & return",
+            "startLine": 8,
+            "endLine": 9,
+            "plainWhy": "Store the discovered maximum for each position and return `result`.",
+            "storyWhy": "Record each window's winner before sliding onward."
+          }
+        ],
+        "complexity": {
+          "time": "O(N * K)",
+          "space": "O(1) aux",
+          "plain": "Re-scans `k` elements at each of `N - k + 1` positions without sharing work between adjacent windows.",
+          "story": "Throws away everything learned about the previous window and checks every card again."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "import heapq\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    heap: list[tuple[int, int]] = []\n    result: list[int] = []\n    for i, val in enumerate(nums):\n        heapq.heappush(heap, (-val, i))\n        if i >= k - 1:\n            while heap[0][1] <= i - k:\n                heapq.heappop(heap)\n            result.append(-heap[0][0])\n    return result",
+        "subgoals": [
+          {
+            "label": "1. Initialize negated max-heap & output",
+            "startLine": 4,
+            "endLine": 5,
+            "plainWhy": "Python `heapq` is a min-heap, so storing `(-val, idx)` puts the largest value at index `0`.",
+            "storyWhy": "Rank readings by negated value so the highest peak floats straight to the top."
+          },
+          {
+            "label": "2. Push current reading with its index",
+            "startLine": 6,
+            "endLine": 7,
+            "plainWhy": "Insert `(-val, i)` so stale peaks can be identified later by arrival index.",
+            "storyWhy": "Tag each incoming signal with its slot number when dropping it into the priority queue."
+          },
+          {
+            "label": "3. Lazily pop expired tops & record peak",
+            "startLine": 8,
+            "endLine": 11,
+            "plainWhy": "Discard top entries with `idx <= i - k` before reading `-heap[0][0]` for full windows.",
+            "storyWhy": "Shoo away expired champions waiting at the podium until a live in-window winner remains."
+          },
+          {
+            "label": "4. Return collected window peaks",
+            "startLine": 12,
+            "endLine": 12,
+            "plainWhy": "Return all `N - k + 1` emitted maxima.",
+            "storyWhy": "Deliver the full peak log across the scan."
+          }
+        ],
+        "complexity": {
+          "time": "O(N log N)",
+          "space": "O(N)",
+          "plain": "Every element enters and leaves the heap at most once, costing O(log N) per heap operation.",
+          "story": "Beats brute scanning, though the heap can accumulate old non-peak entries until they rise to the top."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "from collections import deque\n\ndef max_sliding_window(nums: list[int], k: int) -> list[int]:\n    dq: deque[int] = deque()\n    result: list[int] = []\n    for i, val in enumerate(nums):\n        while dq and dq[0] <= i - k:\n            dq.popleft()\n        while dq and nums[dq[-1]] <= val:\n            dq.pop()\n        dq.append(i)\n        if i >= k - 1:\n            result.append(nums[dq[0]])\n    return result",
+        "subgoals": [
+          {
+            "label": "1. Initialize index deque & output",
+            "startLine": 4,
+            "endLine": 5,
+            "plainWhy": "Create a double-ended queue holding active candidate indices in decreasing value order.",
+            "storyWhy": "Open the VIP line that tracks only still-viable champion slots."
+          },
+          {
+            "label": "2. Evict expired indices from front",
+            "startLine": 6,
+            "endLine": 8,
+            "plainWhy": "Drop `dq[0]` whenever it falls at or behind `i - k` (outside current window `[i - k + 1, i]`).",
+            "storyWhy": "Open the left turnstile so any champion that drifted outside the window steps out."
+          },
+          {
+            "label": "3. Pop smaller trailing candidates & push i",
+            "startLine": 9,
+            "endLine": 11,
+            "plainWhy": "Remove any back index with value `<= val`, then append `i` keeping strict decreasing order.",
+            "storyWhy": "Clear weaker older contenders out the back gate so the newcomer keeps the line sorted."
+          },
+          {
+            "label": "4. Emit front peak once window fills",
+            "startLine": 12,
+            "endLine": 14,
+            "plainWhy": "Once `i >= k - 1`, `nums[dq[0]]` is the window maximum in O(1).",
+            "storyWhy": "Read the reigning champion at the front of the line for every full frame."
+          }
+        ],
+        "complexity": {
+          "time": "O(N)",
+          "space": "O(K)",
+          "plain": "Amortized O(1) per element because each index is pushed once and popped at most once; deque never exceeds size `k`.",
+          "story": "Every reading enters and exits the VIP line at most once, keeping total work strictly linear."
+        }
+      }
+    ],
+    "followUps": [
+      "How would you answer both the sliding window maximum AND minimum simultaneously in a single O(N) pass?",
+      "If you need the longest contiguous subarray where `max - min <= limit`, how do two monotonic deques work together with a shrinking left pointer?"
+    ],
+    "relatedProblemIds": [
+      "longest-unique-window",
+      "daily-temperatures-stack",
+      "largest-histogram-rect-hard"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "find-duplicate-floyd",
+    "title": "Detect Repeated Pointer Value",
+    "sourceRef": "CodeAtelier Mastery · Linked List",
+    "patternId": "linked-list",
+    "patternTag": "Floyd Cycle Detection",
+    "difficulty": "medium",
+    "mode": "function",
+    "entryFunction": "find_duplicate_value",
+    "oracleMode": "exact",
+    "oneLiner": "Interpret array values as next-node links and locate the cycle entry via Floyd.",
+    "timeTarget": "O(N)",
+    "spaceTarget": "O(1)",
+    "contentHash": "57a897710727",
+    "rawStatement": "An array `nums` holds `n + 1` integers drawn exclusively from `1..n` without modifying it. Exactly one value repeats (possibly more than twice); return that repeated value.",
+    "statement": {
+      "original": "An array `nums` holds `n + 1` integers drawn exclusively from `1..n` without modifying it. Exactly one value repeats (possibly more than twice); return that repeated value.",
+      "plain": "Treat `i -> nums[i]` as a directed linked list starting at index `0`. Because two indices point into the repeated value, it is the unique cycle entry found in two phases by Floyd's slow/fast pointers.",
+      "story": "Follow each cell's value like a forwarding address. Index `0` has no incoming arrow (values start at `1`), so walking `nums[p]` inevitably loops into the repeated address—catch the loop, then reset one walker to `0` at matching speed to pinpoint its doorway.",
+      "breaks": "Breaks if you use `sum(nums) - n*(n+1)//2` (fails when a value repeats 3+ times like `[2, 2, 2, 2, 2]`) or return the phase-1 collision point instead of running phase 2."
+    },
+    "asked": {
+      "inputShape": "`nums: list[int]` of length `n + 1` with values in `[1, n]`",
+      "outputShape": "`int` the single repeated value",
+      "hiddenRules": [
+        {
+          "id": "multiple-repeats-possible",
+          "clause": "the duplicate value may appear 3 or more times while leaving other numbers unused",
+          "highlightExampleTokens": [
+            "[2, 2, 2, 2, 2]",
+            "[1, 4, 4, 2, 4]"
+          ],
+          "plainExplain": "Missing numbers shift both sum and XOR totals, breaking arithmetic difference tricks.",
+          "storyExplain": "One repeated forwarding address can crowd out several other numbers completely."
+        },
+        {
+          "id": "phase-two-cycle-entry",
+          "clause": "run phase 2 from index `0` at speed 1 after phase-1 collision to locate the cycle doorway",
+          "highlightExampleTokens": [
+            "finder = 0",
+            "while finder != slow"
+          ],
+          "plainExplain": "The fast and slow pointers usually collide deep inside the cycle rather than at its entry value.",
+          "storyExplain": "Spotting that two runners lapped each other proves a loop exists; resetting one runner to the start line reveals where the loop begins."
+        }
+      ],
+      "glossaryWords": [
+        "Floyd cycle detection",
+        "pigeonhole principle"
+      ]
+    },
+    "starterCode": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function find_duplicate_value(nums) {\n  // TODO: implement\n  return 0;\n}",
+      "typescript": "function find_duplicate_value(nums: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n    int find_duplicate_value(vector<int>& nums) {\n        // TODO: implement\n        return 0;\n    }\n};",
+      "java": "class Solution {\n    public int find_duplicate_value(int[] nums) {\n        // TODO: implement\n        return 0;\n    }\n}",
+      "go": "func find_duplicate_value(nums []int) int {\n    // TODO: implement\n    return 0\n}"
+    },
+    "languageSolutions": {
+      "python": "def find_duplicate_value(nums: list[int]) -> int:\n    slow = nums[0]\n    fast = nums[nums[0]]\n    while slow != fast:\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    finder = 0\n    while finder != slow:\n        finder = nums[finder]\n        slow = nums[slow]\n    return finder",
+      "javascript": "function find_duplicate_value(nums) {\n  let slow = nums[0];\n  let fast = nums[nums[0]];\n  while (slow !== fast) {\n    slow = nums[slow];\n    fast = nums[nums[fast]];\n  }\n  let finder = 0;\n  while (finder !== slow) {\n    finder = nums[finder];\n    slow = nums[slow];\n  }\n  return finder;\n}",
+      "typescript": "function find_duplicate_value(nums: number[]): number {\n  let slow: number = nums[0];\n  let fast: number = nums[nums[0]];\n  while (slow !== fast) {\n    slow = nums[slow];\n    fast = nums[nums[fast]];\n  }\n  let finder: number = 0;\n  while (finder !== slow) {\n    finder = nums[finder];\n    slow = nums[slow];\n  }\n  return finder;\n}",
+      "cpp": "class Solution {\npublic:\n    int find_duplicate_value(vector<int>& nums) {\n        int slow = nums[0];\n        int fast = nums[nums[0]];\n        while (slow != fast) {\n            slow = nums[slow];\n            fast = nums[nums[fast]];\n        }\n        int finder = 0;\n        while (finder != slow) {\n            finder = nums[finder];\n            slow = nums[slow];\n        }\n        return finder;\n    }\n};",
+      "java": "class Solution {\n    public int find_duplicate_value(int[] nums) {\n        int slow = nums[0];\n        int fast = nums[nums[0]];\n        while (slow != fast) {\n            slow = nums[slow];\n            fast = nums[nums[fast]];\n        }\n        int finder = 0;\n        while (finder != slow) {\n            finder = nums[finder];\n            slow = nums[slow];\n        }\n        return finder;\n    }\n}",
+      "go": "func find_duplicate_value(nums []int) int {\n    slow := nums[0]\n    fast := nums[nums[0]]\n    for slow != fast {\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    }\n    finder := 0\n    for finder != slow {\n        finder = nums[finder]\n        slow = nums[slow]\n    }\n    return finder\n}"
+    },
+    "userCode": "def find_duplicate_value(nums: list[int]) -> int:\n    \"\"\"Return the sole repeated integer in nums (length n + 1, values in 1..n) in O(1) extra space.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "fdf-e1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              3,
+              4,
+              2,
+              2
+            ]
+          }
+        ],
+        "expected": 2,
+        "label": "Standard repeated tail value"
+      },
+      {
+        "id": "fdf-e2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              1,
+              3,
+              4,
+              2
+            ]
+          }
+        ],
+        "expected": 3,
+        "label": "Repeated value at head slot"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "fdf-h1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              2,
+              2,
+              2,
+              2
+            ]
+          }
+        ],
+        "expected": 2,
+        "label": "All identical values (breaks sum/XOR)"
+      },
+      {
+        "id": "fdf-h2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              4,
+              4,
+              2,
+              4
+            ]
+          }
+        ],
+        "expected": 4,
+        "label": "Triple duplicate with missing number"
+      },
+      {
+        "id": "fdf-h3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              1
+            ]
+          }
+        ],
+        "expected": 1,
+        "label": "Minimal two-slot array"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "fdf-u1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              5,
+              9,
+              6,
+              9,
+              3,
+              8,
+              9,
+              7,
+              1
+            ]
+          }
+        ],
+        "expected": 9,
+        "label": "Long cycle separates collision from entry"
+      },
+      {
+        "id": "fdf-u2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              4,
+              3,
+              1,
+              4,
+              2
+            ]
+          }
+        ],
+        "expected": 4,
+        "label": "Duplicate starts index chain"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "sum-difference-trick",
+        "name": "Robot A (Expected Sum Formula)",
+        "misconceptionSummary": "Assumes every value 1..n appears once plus a single extra copy.",
+        "buggyPython": "def find_duplicate_value(nums):\n    n = len(nums) - 1\n    return sum(nums) - (n * (n + 1)) // 2",
+        "whyCaughtPlain": "On `[2, 2, 2, 2, 2]`, returns `0` instead of `2` because `1, 3, 4` are missing.",
+        "whyCaughtStory": "Counted missing bills as if only one single duplicate existed in the stack.",
+        "violatedRuleId": "multiple-repeats-possible"
+      },
+      {
+        "id": "return-meeting-point",
+        "name": "Robot B (Returns Phase-1 Collision)",
+        "misconceptionSummary": "Skips phase 2 and returns where tortoise and hare first collided inside the loop.",
+        "buggyPython": "def find_duplicate_value(nums):\n    slow = nums[0]\n    fast = nums[nums[0]]\n    while slow != fast:\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    return slow",
+        "whyCaughtPlain": "On `[2, 5, 9, 6, 9, 3, 8, 9, 7, 1]`, collides at `8` instead of cycle entry `9`.",
+        "whyCaughtStory": "Stopped at the first place the runners met rather than walking back from the start gate to find the doorway.",
+        "violatedRuleId": "phase-two-cycle-entry"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def find_duplicate_value(nums: list[int]) -> int:\n    n = len(nums)\n    for i in range(n):\n        for j in range(i + 1, n):\n            if nums[i] == nums[j]:\n                return nums[i]\n    return -1",
+        "subgoals": [
+          {
+            "label": "1. Pair every index with later slots",
+            "startLine": 2,
+            "endLine": 4,
+            "plainWhy": "Compare each element `nums[i]` strictly against indices `j > i` to avoid self-matching.",
+            "storyWhy": "Walk each locker card past all lockers further down the hall."
+          },
+          {
+            "label": "2. Return first matching pair value",
+            "startLine": 5,
+            "endLine": 7,
+            "plainWhy": "Immediately return the repeated value when `nums[i] == nums[j]`.",
+            "storyWhy": "Call out the number on the first twin pair you spot."
+          }
+        ],
+        "complexity": {
+          "time": "O(N^2)",
+          "space": "O(1)",
+          "plain": "Checks up to N*(N-1)/2 pairs with zero extra memory and leaves `nums` untouched.",
+          "story": "Compares every card against every later card without a notebook."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def find_duplicate_value(nums: list[int]) -> int:\n    seen: set[int] = set()\n    for val in nums:\n        if val in seen:\n            return val\n        seen.add(val)\n    return -1",
+        "subgoals": [
+          {
+            "label": "1. Allocate visited hash set",
+            "startLine": 2,
+            "endLine": 2,
+            "plainWhy": "Store encountered values for O(1) average duplicate checks.",
+            "storyWhy": "Open a checklist of every value seen so far."
+          },
+          {
+            "label": "2. Return immediately on repeat",
+            "startLine": 3,
+            "endLine": 5,
+            "plainWhy": "The first value already inside `seen` must be the repeated integer.",
+            "storyWhy": "Stop the scan the instant a value appears twice."
+          },
+          {
+            "label": "3. Record new value & fallback",
+            "startLine": 6,
+            "endLine": 7,
+            "plainWhy": "Insert unseen values into `seen` before advancing.",
+            "storyWhy": "Check off each fresh value as you pass it."
+          }
+        ],
+        "complexity": {
+          "time": "O(N)",
+          "space": "O(N)",
+          "plain": "Linear scan in O(N) time, but allocates an auxiliary set breaking the O(1) space target.",
+          "story": "Finds the repeat fast by writing down every visited card on a scratch pad."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def find_duplicate_value(nums: list[int]) -> int:\n    slow = nums[0]\n    fast = nums[nums[0]]\n    while slow != fast:\n        slow = nums[slow]\n        fast = nums[nums[fast]]\n    finder = 0\n    while finder != slow:\n        finder = nums[finder]\n        slow = nums[slow]\n    return finder",
+        "subgoals": [
+          {
+            "label": "1. Seed slow (1 step) & fast (2 steps) from 0",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Advance `slow` once and `fast` twice from sentinel start node `0` (guaranteed outside any cycle).",
+            "storyWhy": "Release both walkers from doorway `0` with fast starting one extra hop ahead."
+          },
+          {
+            "label": "2. Phase 1: detect cycle collision",
+            "startLine": 4,
+            "endLine": 6,
+            "plainWhy": "Step `slow` by 1 hop and `fast` by 2 hops until both land on the same index inside the loop.",
+            "storyWhy": "Keep racing along forwarding addresses until the faster runner laps the slower one."
+          },
+          {
+            "label": "3. Phase 2: locate cycle entry doorway",
+            "startLine": 7,
+            "endLine": 11,
+            "plainWhy": "Start `finder = 0` and walk both `finder` and `slow` one hop per turn; their meeting index is the repeated value.",
+            "storyWhy": "Distance from `0` to the doorway equals the remaining loop distance, so equal-speed walkers meet right on the duplicate."
+          }
+        ],
+        "complexity": {
+          "time": "O(N)",
+          "space": "O(1)",
+          "plain": "Both phases walk O(N) pointer hops while storing only three scalar indices and never mutating `nums`.",
+          "story": "Uses zero extra memory by letting pointer motion uncover the shared forwarding address."
+        }
+      }
+    ],
+    "followUps": [
+      "Why is node `0` guaranteed never to sit inside the cycle, and what would break if `nums` were allowed to contain `0`?",
+      "How would you solve this problem in O(N log N) time and O(1) space using binary search on the value range `[1, n]` instead of pointers?"
+    ],
+    "relatedProblemIds": [
+      "reverse-linked-chain",
+      "contains-duplicate-check",
+      "missing-number-xor"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "counting-bits-dp",
+    "title": "Cumulative Popcount Table",
+    "sourceRef": "CodeAtelier Mastery · 1-D DP",
+    "patternId": "1d-dp",
+    "patternTag": "Bit Manipulation DP",
+    "difficulty": "easy",
+    "mode": "function",
+    "entryFunction": "count_set_bits",
+    "oracleMode": "exact",
+    "oneLiner": "Reuse half-value popcounts via dp[i] = dp[i >> 1] + (i & 1) in one linear pass.",
+    "timeTarget": "O(N)",
+    "spaceTarget": "O(N)",
+    "contentHash": "0a216850c09b",
+    "rawStatement": "Build a list of length `n + 1` where slot `i` (`0 <= i <= n`) records how many `1` bits appear in the unsigned binary representation of `i`.",
+    "statement": {
+      "original": "Build a list of length `n + 1` where slot `i` (`0 <= i <= n`) records how many `1` bits appear in the unsigned binary representation of `i`.",
+      "plain": "Allocate `dp` of size `n + 1` with `dp[0] = 0`. For each `i` from `1` to `n`, right-shifting drops only the last bit, so `dp[i] = dp[i >> 1] + (i & 1)`.",
+      "story": "Every number's binary pattern is just `i // 2` with one extra coin bit taped to the right end. Copy the already-solved answer for `i >> 1`, then add `1` if `i` is odd.",
+      "breaks": "Breaks if you loop only up to `n - 1` (omitting `dp[n]`), or forget `+ (i & 1)` (leaving every slot stuck at `dp[0] == 0`)."
+    },
+    "asked": {
+      "inputShape": "`n: int` (`n >= 0`)",
+      "outputShape": "`list[int]` of length `n + 1` holding popcount for every `0..n`",
+      "hiddenRules": [
+        {
+          "id": "include-both-zero-and-n",
+          "clause": "output covers every integer from `0` through `n` inclusively (`len == n + 1`)",
+          "highlightExampleTokens": [
+            "n = 0 -> [0]",
+            "range(1, n + 1)"
+          ],
+          "plainExplain": "For `n = 5`, six slots (`0, 1, 2, 3, 4, 5`) must be returned rather than five.",
+          "storyExplain": "Include both the empty start marker `0` and the top number `n` itself."
+        },
+        {
+          "id": "reuse-shifted-prefix",
+          "clause": "combine the right-shifted subproblem `dp[i >> 1]` with least-significant bit `(i & 1)`",
+          "highlightExampleTokens": [
+            "dp[i >> 1]",
+            "(i & 1)"
+          ],
+          "plainExplain": "Shifting `i` right drops its lowest bit; adding `i & 1` restores whether that dropped bit was `1`.",
+          "storyExplain": "Look up the prefix without its last digit, then tack on `1` if the number ends in `1`."
+        }
+      ],
+      "glossaryWords": [
+        "popcount",
+        "right shift"
+      ]
+    },
+    "starterCode": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function count_set_bits(n) {\n  // TODO: implement\n  return [];\n}",
+      "typescript": "function count_set_bits(n: number): number[] {\n  // TODO: implement\n  return [];\n}",
+      "cpp": "class Solution {\npublic:\n    vector<int> count_set_bits(int n) {\n        // TODO: implement\n        return {};\n    }\n};",
+      "java": "class Solution {\n    public int[] count_set_bits(int n) {\n        // TODO: implement\n        return new int[] {};\n    }\n}",
+      "go": "func count_set_bits(n int) []int {\n    // TODO: implement\n    return []int{}\n}"
+    },
+    "languageSolutions": {
+      "python": "def count_set_bits(n: int) -> list[int]:\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        dp[i] = dp[i >> 1] + (i & 1)\n    return dp",
+      "javascript": "function count_set_bits(n) {\n  const dp = new Array(n + 1).fill(0);\n  for (let i = 1; i <= n; i++) {\n    dp[i] = dp[i >> 1] + (i & 1);\n  }\n  return dp;\n}",
+      "typescript": "function count_set_bits(n: number): number[] {\n  const dp: number[] = new Array(n + 1).fill(0);\n  for (let i = 1; i <= n; i++) {\n    dp[i] = dp[i >> 1] + (i & 1);\n  }\n  return dp;\n}",
+      "cpp": "class Solution {\npublic:\n    vector<int> count_set_bits(int n) {\n        vector<int> dp(n + 1, 0);\n        for (int i = 1; i <= n; i++) {\n            dp[i] = dp[i >> 1] + (i & 1);\n        }\n        return dp;\n    }\n};",
+      "java": "class Solution {\n    public int[] count_set_bits(int n) {\n        int[] dp = new int[n + 1];\n        for (int i = 1; i <= n; i++) {\n            dp[i] = dp[i >> 1] + (i & 1);\n        }\n        return dp;\n    }\n}",
+      "go": "func count_set_bits(n int) []int {\n    dp := make([]int, n+1)\n    for i := 1; i <= n; i++ {\n        dp[i] = dp[i>>1] + (i & 1)\n    }\n    return dp\n}"
+    },
+    "userCode": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "cb-e1",
+        "input": [
+          2
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0,
+            1,
+            1
+          ]
+        },
+        "label": "Small range 0..2"
+      },
+      {
+        "id": "cb-e2",
+        "input": [
+          5
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0,
+            1,
+            1,
+            2,
+            1,
+            2
+          ]
+        },
+        "label": "Standard range 0..5"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "cb-h1",
+        "input": [
+          0
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0
+          ]
+        },
+        "label": "Zero boundary"
+      },
+      {
+        "id": "cb-h2",
+        "input": [
+          1
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0,
+            1
+          ]
+        },
+        "label": "Single bit boundary"
+      },
+      {
+        "id": "cb-h3",
+        "input": [
+          8
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0,
+            1,
+            1,
+            2,
+            1,
+            2,
+            2,
+            3,
+            1
+          ]
+        },
+        "label": "Power-of-two reset at 8"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "cb-u1",
+        "input": [
+          7
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0,
+            1,
+            1,
+            2,
+            1,
+            2,
+            2,
+            3
+          ]
+        },
+        "label": "All-ones tail at 7"
+      },
+      {
+        "id": "cb-u2",
+        "input": [
+          10
+        ],
+        "expected": {
+          "__pyType": "list",
+          "items": [
+            0,
+            1,
+            1,
+            2,
+            1,
+            2,
+            2,
+            3,
+            1,
+            2,
+            2
+          ]
+        },
+        "label": "Extended table 0..10"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "exclusive-upper-bound",
+        "name": "Robot A (Stops Before n)",
+        "misconceptionSummary": "Allocates `n` slots (`0..n-1`) instead of `n + 1` inclusive slots (`0..n`).",
+        "buggyPython": "def count_set_bits(n):\n    dp = [0] * n\n    for i in range(1, n):\n        dp[i] = dp[i >> 1] + (i & 1)\n    return dp",
+        "whyCaughtPlain": "On `n = 2`, returns `[0, 1]` missing `dp[2] = 1` (and returns `[]` for `n = 0`).",
+        "whyCaughtStory": "Stopped counting right before the last number, chopping off the final slot.",
+        "violatedRuleId": "include-both-zero-and-n"
+      },
+      {
+        "id": "missing-lsb-parity",
+        "name": "Robot B (Drops Parity Bit)",
+        "misconceptionSummary": "Copies `dp[i >> 1]` without adding the shifted-off lowest bit `(i & 1)`.",
+        "buggyPython": "def count_set_bits(n):\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        dp[i] = dp[i >> 1]\n    return dp",
+        "whyCaughtPlain": "Every slot inherits `dp[0] == 0`, returning all zeros for any `n`.",
+        "whyCaughtStory": "Threw away the final binary digit without checking if it was a `1`.",
+        "violatedRuleId": "reuse-shifted-prefix"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def count_set_bits(n: int) -> list[int]:\n    counts: list[int] = []\n    for i in range(n + 1):\n        x = i\n        ones = 0\n        while x > 0:\n            ones += x % 2\n            x //= 2\n        counts.append(ones)\n    return counts",
+        "subgoals": [
+          {
+            "label": "1. Prepare output & iterate 0..n",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Process every integer from `0` through `n` inclusively.",
+            "storyWhy": "Walk through every number from `0` up to `n` one by one."
+          },
+          {
+            "label": "2. Count set bits by dividing by 2",
+            "startLine": 4,
+            "endLine": 8,
+            "plainWhy": "Extract least-significant bit via `x % 2` and halve `x` until zero.",
+            "storyWhy": "Peel off binary digits from the right until nothing remains."
+          },
+          {
+            "label": "3. Append popcount & return table",
+            "startLine": 9,
+            "endLine": 10,
+            "plainWhy": "Store `ones` for `i` and return the complete list.",
+            "storyWhy": "Save each number's tallied `1`s and return the sheet."
+          }
+        ],
+        "complexity": {
+          "time": "O(N log N)",
+          "space": "O(N)",
+          "plain": "Inspects up to `log2(i)` bits independently for each integer `i`.",
+          "story": "Recounts every prefix of bits from scratch instead of looking up previous answers."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def count_set_bits(n: int) -> list[int]:\n    counts: list[int] = []\n    for i in range(n + 1):\n        x = i\n        ones = 0\n        while x > 0:\n            x &= x - 1\n            ones += 1\n        counts.append(ones)\n    return counts",
+        "subgoals": [
+          {
+            "label": "1. Loop each integer & seed counter",
+            "startLine": 2,
+            "endLine": 5,
+            "plainWhy": "Copy `i` into scratch variable `x` and reset `ones = 0`.",
+            "storyWhy": "Make a scratch copy of `i` before clearing its `1` bits."
+          },
+          {
+            "label": "2. Clear lowest set bit (Kernighan)",
+            "startLine": 6,
+            "endLine": 8,
+            "plainWhy": "`x &= x - 1` jumps directly over zero bits, looping once per set `1` bit.",
+            "storyWhy": "Snuff out the rightmost lit bulb in one shot instead of stepping past dark bulbs."
+          },
+          {
+            "label": "3. Append tally & return result",
+            "startLine": 9,
+            "endLine": 10,
+            "plainWhy": "Push `ones` into `counts` and return the array of size `n + 1`.",
+            "storyWhy": "Log how many bulbs were lit for each number."
+          }
+        ],
+        "complexity": {
+          "time": "O(N log N) worst",
+          "space": "O(N)",
+          "plain": "Faster on sparse numbers because loop count equals popcount, though still bounded by O(N log N) overall.",
+          "story": "Skips zero bits completely, yet still clears every `1` bit separately for each number."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def count_set_bits(n: int) -> list[int]:\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        dp[i] = dp[i >> 1] + (i & 1)\n    return dp",
+        "subgoals": [
+          {
+            "label": "1. Allocate zero-seeded DP table",
+            "startLine": 2,
+            "endLine": 2,
+            "plainWhy": "Initialize length `n + 1` with base case `dp[0] = 0`.",
+            "storyWhy": "Start the lookup sheet with `0` requiring zero `1` bits."
+          },
+          {
+            "label": "2. Fill each slot from right-shifted prefix",
+            "startLine": 3,
+            "endLine": 4,
+            "plainWhy": "Reuse `dp[i >> 1]` in O(1) and add `1` iff the lowest bit `(i & 1)` is set.",
+            "storyWhy": "Copy the answer for half of `i`, then add `1` if `i` is odd."
+          },
+          {
+            "label": "3. Return completed popcount table",
+            "startLine": 5,
+            "endLine": 5,
+            "plainWhy": "Return `dp` covering every integer `0..n`.",
+            "storyWhy": "Hand back the filled binary table."
+          }
+        ],
+        "complexity": {
+          "time": "O(N)",
+          "space": "O(N)",
+          "plain": "Does strictly O(1) bitwise work per integer across `1..n`.",
+          "story": "Turns every number into one lookup plus one parity check."
+        }
+      }
+    ],
+    "followUps": [
+      "Can you derive the equivalent recurrence using Kernighan's trick `dp[i] = dp[i & (i - 1)] + 1` and verify why it is also strictly O(N)?",
+      "How would you compute the total number of set bits across `0..n` in O(log n) time and O(1) space without building the array?"
+    ],
+    "relatedProblemIds": [
+      "single-unique-xor",
+      "missing-number-xor",
+      "house-robber-dp"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "longest-common-subsequence",
+    "title": "Shared Ordered Subsequence Length",
+    "sourceRef": "CodeAtelier Mastery · 2-D DP",
+    "patternId": "2d-dp-intervals",
+    "patternTag": "2-D String DP",
+    "difficulty": "medium",
+    "mode": "function",
+    "entryFunction": "longest_common_subseq",
+    "oracleMode": "exact",
+    "oneLiner": "Align two strings across a 2D table keeping matching diagonals and max top/left skips.",
+    "timeTarget": "O(M * N)",
+    "spaceTarget": "O(min(M, N))",
+    "contentHash": "ba23cdb3fbf1",
+    "rawStatement": "Return the length of the longest ordered character subsequence shared by both `text1` and `text2`, where kept characters may skip positions without reordering.",
+    "statement": {
+      "original": "Return the length of the longest ordered character subsequence shared by both `text1` and `text2`, where kept characters may skip positions without reordering.",
+      "plain": "Compare prefixes of `text1` and `text2`. When characters match, extend the diagonal (`prev[j] + 1`). When they differ, inherit the larger skip result (`max(prev[j + 1], curr[j])`).",
+      "story": "Line up two ribbons side by side. Matching symbols lock together and earn `+1` along the diagonal; mismatches advance whichever ribbon preserves the longer shared trail.",
+      "breaks": "Breaks if you reset cell counts to `0` on mismatch (solves contiguous substring instead of subsequence) or intersect character sets ignoring order."
+    },
+    "asked": {
+      "inputShape": "`text1: str`, `text2: str`",
+      "outputShape": "`int` length of longest shared ordered subsequence",
+      "hiddenRules": [
+        {
+          "id": "subsequence-not-substring",
+          "clause": "on mismatch carry `max(top, left)` instead of resetting to zero, and preserve character order",
+          "highlightExampleTokens": [
+            "max(dp[i-1][j], dp[i][j-1])",
+            "\"abcde\", \"ace\""
+          ],
+          "plainExplain": "Subsequences may skip unmatched characters freely while keeping left-to-right ordering intact.",
+          "storyExplain": "Skipping an unmatched letter should never erase matches you already earned earlier."
+        }
+      ],
+      "glossaryWords": [
+        "subsequence",
+        "rolling row DP"
+      ]
+    },
+    "starterCode": "def longest_common_subseq(text1: str, text2: str) -> int:\n    \"\"\"Return length of the longest ordered subsequence shared by text1 and text2.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def longest_common_subseq(text1: str, text2: str) -> int:\n    \"\"\"Return length of the longest ordered subsequence shared by text1 and text2.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def longest_common_subseq(text1: str, text2: str) -> int:\n    \"\"\"Return length of the longest ordered subsequence shared by text1 and text2.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function longest_common_subseq(text1, text2) {\n  // TODO: implement\n  return 0;\n}",
+      "typescript": "function longest_common_subseq(text1: string, text2: string): number {\n  // TODO: implement\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n    int longest_common_subseq(string text1, string text2) {\n        // TODO: implement\n        return 0;\n    }\n};",
+      "java": "class Solution {\n    public int longest_common_subseq(String text1, String text2) {\n        // TODO: implement\n        return 0;\n    }\n}",
+      "go": "func longest_common_subseq(text1 string, text2 string) int {\n    // TODO: implement\n    return 0\n}"
+    },
+    "languageSolutions": {
+      "python": "def longest_common_subseq(text1: str, text2: str) -> int:\n    if len(text1) < len(text2):\n        text1, text2 = text2, text1\n    prev = [0] * (len(text2) + 1)\n    for ch1 in text1:\n        curr = [0] * (len(text2) + 1)\n        for j, ch2 in enumerate(text2):\n            if ch1 == ch2:\n                curr[j + 1] = prev[j] + 1\n            else:\n                curr[j + 1] = prev[j + 1] if prev[j + 1] > curr[j] else curr[j]\n        prev = curr\n    return prev[-1]",
+      "javascript": "function longest_common_subseq(text1, text2) {\n  if (text1.length < text2.length) {\n    const tmp = text1;\n    text1 = text2;\n    text2 = tmp;\n  }\n  let prev = new Array(text2.length + 1).fill(0);\n  for (let i = 0; i < text1.length; i++) {\n    const curr = new Array(text2.length + 1).fill(0);\n    for (let j = 0; j < text2.length; j++) {\n      if (text1[i] === text2[j]) {\n        curr[j + 1] = prev[j] + 1;\n      } else {\n        curr[j + 1] = prev[j + 1] > curr[j] ? prev[j + 1] : curr[j];\n      }\n    }\n    prev = curr;\n  }\n  return prev[text2.length];\n}",
+      "typescript": "function longest_common_subseq(text1: string, text2: string): number {\n  if (text1.length < text2.length) {\n    const tmp: string = text1;\n    text1 = text2;\n    text2 = tmp;\n  }\n  let prev: number[] = new Array(text2.length + 1).fill(0);\n  for (let i = 0; i < text1.length; i++) {\n    const curr: number[] = new Array(text2.length + 1).fill(0);\n    for (let j = 0; j < text2.length; j++) {\n      if (text1[i] === text2[j]) {\n        curr[j + 1] = prev[j] + 1;\n      } else {\n        curr[j + 1] = prev[j + 1] > curr[j] ? prev[j + 1] : curr[j];\n      }\n    }\n    prev = curr;\n  }\n  return prev[text2.length];\n}",
+      "cpp": "class Solution {\npublic:\n    int longest_common_subseq(string text1, string text2) {\n        if (text1.size() < text2.size()) {\n            string tmp = text1;\n            text1 = text2;\n            text2 = tmp;\n        }\n        int n = text2.size();\n        vector<int> prev(n + 1, 0);\n        for (int i = 0; i < text1.size(); i++) {\n            vector<int> curr(n + 1, 0);\n            for (int j = 0; j < n; j++) {\n                if (text1[i] == text2[j]) {\n                    curr[j + 1] = prev[j] + 1;\n                } else {\n                    curr[j + 1] = max(prev[j + 1], curr[j]);\n                }\n            }\n            prev = curr;\n        }\n        return prev[n];\n    }\n};",
+      "java": "class Solution {\n    public int longest_common_subseq(String text1, String text2) {\n        if (text1.length() < text2.length()) {\n            String tmp = text1;\n            text1 = text2;\n            text2 = tmp;\n        }\n        int n = text2.length();\n        int[] prev = new int[n + 1];\n        for (int i = 0; i < text1.length(); i++) {\n            int[] curr = new int[n + 1];\n            for (int j = 0; j < n; j++) {\n                if (text1.charAt(i) == text2.charAt(j)) {\n                    curr[j + 1] = prev[j] + 1;\n                } else {\n                    curr[j + 1] = Math.max(prev[j + 1], curr[j]);\n                }\n            }\n            prev = curr;\n        }\n        return prev[n];\n    }\n}",
+      "go": "func longest_common_subseq(text1 string, text2 string) int {\n    if len(text1) < len(text2) {\n        tmp := text1\n        text1 = text2\n        text2 = tmp\n    }\n    n := len(text2)\n    prev := make([]int, n+1)\n    for i := 0; i < len(text1); i++ {\n        curr := make([]int, n+1)\n        for j := 0; j < n; j++ {\n            if text1[i] == text2[j] {\n                curr[j+1] = prev[j] + 1\n            } else {\n                best := prev[j+1]\n                if curr[j] > best {\n                    best = curr[j]\n                }\n                curr[j+1] = best\n            }\n        }\n        prev = curr\n    }\n    return prev[n]\n}"
+    },
+    "userCode": "def longest_common_subseq(text1: str, text2: str) -> int:\n    \"\"\"Return length of the longest ordered subsequence shared by text1 and text2.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "lcs-e1",
+        "input": [
+          "abcde",
+          "ace"
+        ],
+        "expected": 3,
+        "label": "Non-adjacent matching characters"
+      },
+      {
+        "id": "lcs-e2",
+        "input": [
+          "abc",
+          "abc"
+        ],
+        "expected": 3,
+        "label": "Identical strings"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "lcs-h1",
+        "input": [
+          "abc",
+          "def"
+        ],
+        "expected": 0,
+        "label": "Disjoint alphabets"
+      },
+      {
+        "id": "lcs-h2",
+        "input": [
+          "",
+          "xyz"
+        ],
+        "expected": 0,
+        "label": "Empty first string"
+      },
+      {
+        "id": "lcs-h3",
+        "input": [
+          "abcpq",
+          "pqabc"
+        ],
+        "expected": 3,
+        "label": "Reordered blocks break set overlap"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "lcs-u1",
+        "input": [
+          "aggtab",
+          "gxtxayb"
+        ],
+        "expected": 4,
+        "label": "Classic gtab alignment"
+      },
+      {
+        "id": "lcs-u2",
+        "input": [
+          "bl",
+          "yby"
+        ],
+        "expected": 1,
+        "label": "Single shared symbol amidst noise"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "substring-reset-zero",
+        "name": "Robot A (Resets On Mismatch)",
+        "misconceptionSummary": "Sets `dp[i][j] = 0` when letters differ, computing contiguous substring length instead.",
+        "buggyPython": "def longest_common_subseq(text1, text2):\n    m, n = len(text1), len(text2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    best = 0\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if text1[i - 1] == text2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1] + 1\n                if dp[i][j] > best:\n                    best = dp[i][j]\n    return best",
+        "whyCaughtPlain": "On `\"abcde\", \"ace\"`, drops accumulated score on `'b'` and `'d'`, returning `1` instead of `3`.",
+        "whyCaughtStory": "Threw away the match streak every time an extra letter appeared between matches.",
+        "violatedRuleId": "subsequence-not-substring"
+      },
+      {
+        "id": "set-intersection-bug",
+        "name": "Robot B (Unordered Set Overlap)",
+        "misconceptionSummary": "Counts distinct shared characters while ignoring relative order and duplicates.",
+        "buggyPython": "def longest_common_subseq(text1, text2):\n    return len(set(text1) & set(text2))",
+        "whyCaughtPlain": "On `\"abcpq\", \"pqabc\"`, reports `5` shared letters even though no ordered subsequence exceeds `3`.",
+        "whyCaughtStory": "Tossed both ribbons in a bag and counted shared letters after scrambling their order.",
+        "violatedRuleId": "subsequence-not-substring"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def longest_common_subseq(text1: str, text2: str) -> int:\n    m, n = len(text1), len(text2)\n    def dfs(i: int, j: int) -> int:\n        if i == m or j == n:\n            return 0\n        if text1[i] == text2[j]:\n            return 1 + dfs(i + 1, j + 1)\n        return max(dfs(i + 1, j), dfs(i, j + 1))\n    return dfs(0, 0)",
+        "subgoals": [
+          {
+            "label": "1. Cache lengths & handle exhausted ends",
+            "startLine": 2,
+            "endLine": 5,
+            "plainWhy": "When either index reaches its string end, zero additional characters can match.",
+            "storyWhy": "Once either ribbon runs out, stop and add zero."
+          },
+          {
+            "label": "2. Match diagonally or branch skip",
+            "startLine": 6,
+            "endLine": 8,
+            "plainWhy": "Advance both indices on equality; otherwise return the better of skipping `text1[i]` or `text2[j]`.",
+            "storyWhy": "Pair matching letters for `+1`, or test advancing either ribbon on a mismatch."
+          },
+          {
+            "label": "3. Start search at prefix (0, 0)",
+            "startLine": 9,
+            "endLine": 9,
+            "plainWhy": "Kick off recursion from the beginnings of both strings.",
+            "storyWhy": "Begin aligning from the start of both ribbons."
+          }
+        ],
+        "complexity": {
+          "time": "O(2^(M + N))",
+          "space": "O(M + N)",
+          "plain": "Explores overlapping suffix pairs `(i, j)` exponentially without memoization.",
+          "story": "Re-solves the exact same remaining ribbon endings again and again."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def longest_common_subseq(text1: str, text2: str) -> int:\n    m, n = len(text1), len(text2)\n    dp = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if text1[i - 1] == text2[j - 1]:\n                dp[i][j] = dp[i - 1][j - 1] + 1\n            else:\n                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])\n    return dp[m][n]",
+        "subgoals": [
+          {
+            "label": "1. Allocate zero-padded (m+1) x (n+1) grid",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Extra row `0` and column `0` naturally encode empty-prefix base cases of `0`.",
+            "storyWhy": "Frame the alignment chart with empty-ribbon borders filled with zeros."
+          },
+          {
+            "label": "2. Fill match diagonal or max top/left",
+            "startLine": 4,
+            "endLine": 9,
+            "plainWhy": "Compute every prefix cell once from its three solved neighbors.",
+            "storyWhy": "Fill the chart cell by cell—diagonal `+1` on matches, best neighbor on skips."
+          },
+          {
+            "label": "3. Read full-string answer corner",
+            "startLine": 10,
+            "endLine": 10,
+            "plainWhy": "`dp[m][n]` stores the optimal subsequence length across both complete strings.",
+            "storyWhy": "Read the final score from the bottom-right corner."
+          }
+        ],
+        "complexity": {
+          "time": "O(M * N)",
+          "space": "O(M * N)",
+          "plain": "Evaluates every `(i, j)` pair exactly once while storing the entire 2D grid.",
+          "story": "Eliminates repeated work completely by filling out a full spreadsheet."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def longest_common_subseq(text1: str, text2: str) -> int:\n    if len(text1) < len(text2):\n        text1, text2 = text2, text1\n    prev = [0] * (len(text2) + 1)\n    for ch1 in text1:\n        curr = [0] * (len(text2) + 1)\n        for j, ch2 in enumerate(text2):\n            if ch1 == ch2:\n                curr[j + 1] = prev[j] + 1\n            else:\n                curr[j + 1] = prev[j + 1] if prev[j + 1] > curr[j] else curr[j]\n        prev = curr\n    return prev[-1]",
+        "subgoals": [
+          {
+            "label": "1. Ensure inner row tracks shorter string",
+            "startLine": 2,
+            "endLine": 4,
+            "plainWhy": "Swap so `text2` is shorter, bounding rolling row width at `min(M, N) + 1`.",
+            "storyWhy": "Lay out the single active ruler along the shorter ribbon to minimize memory."
+          },
+          {
+            "label": "2. Populate current row from previous row",
+            "startLine": 5,
+            "endLine": 11,
+            "plainWhy": "Use `prev[j]` as diagonal, `prev[j + 1]` as top, and `curr[j]` as left.",
+            "storyWhy": "Compute each new row relying strictly on the row immediately above it."
+          },
+          {
+            "label": "3. Roll row forward & return last cell",
+            "startLine": 12,
+            "endLine": 13,
+            "plainWhy": "Promote `curr` to `prev` after each character and return `prev[-1]`.",
+            "storyWhy": "Slide the active row down one notch and read its rightmost score when finished."
+          }
+        ],
+        "complexity": {
+          "time": "O(M * N)",
+          "space": "O(min(M, N))",
+          "plain": "Preserves exact 2D transitions while keeping only two 1D rows of length `min(M, N) + 1`.",
+          "story": "Compresses the entire spreadsheet into one moving ruler."
+        }
+      }
+    ],
+    "followUps": [
+      "If you must reconstruct one actual LCS string (not just its length), why can't you discard previous rows of the DP table without extra work?",
+      "How does LCS directly give you the minimum number of insertions and deletions required to turn `text1` into `text2` when replacements are disallowed?"
+    ],
+    "relatedProblemIds": [
+      "edit-distance-dp-hard",
+      "unique-grid-paths-dp",
+      "word-break-prefixes"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "longest-increasing-subseq",
+    "title": "Strictly Rising Subsequence Length",
+    "sourceRef": "CodeAtelier Mastery · 1-D DP",
+    "patternId": "1d-dp",
+    "patternTag": "1-D Dynamic Programming",
+    "difficulty": "medium",
+    "mode": "function",
+    "entryFunction": "longest_increasing_len",
+    "oracleMode": "exact",
+    "oneLiner": "Maintain minimal tail values per length via binary search (patience sorting) in O(N log N).",
+    "timeTarget": "O(N log N)",
+    "spaceTarget": "O(N)",
+    "contentHash": "f6ef866ab387",
+    "rawStatement": "Given integer sequence `nums`, find the greatest length of a strictly increasing subsequence (entries need not be adjacent, and equal values do not qualify).",
+    "statement": {
+      "original": "Given integer sequence `nums`, find the greatest length of a strictly increasing subsequence (entries need not be adjacent, and equal values do not qualify).",
+      "plain": "Maintain sorted `tails`, where `tails[len - 1]` is the smallest ending value seen for any strictly increasing subsequence of length `len`. Binary-search the first slot `>= x` and replace it (or append if `x` beats every tail).",
+      "story": "Deal cards left to right onto sorted piles. Each card replaces the leftmost pile top `>=` itself so future cards stay as easy to place as possible—the final number of piles equals the longest rising chain.",
+      "breaks": "Breaks if you use `<=` instead of `<` (`[7, 7, 7, 7, 7]` wrongly gives `5` instead of `1`), or reset count on drops (measures contiguous runs instead of subsequences)."
+    },
+    "asked": {
+      "inputShape": "`nums: list[int]`",
+      "outputShape": "`int` maximum length of strictly increasing subsequence",
+      "hiddenRules": [
+        {
+          "id": "strictly-increasing-not-equal",
+          "clause": "require strict inequality (`prev < curr`) so duplicates overwrite rather than extend length",
+          "highlightExampleTokens": [
+            "tails[mid] < x",
+            "[7, 7, 7, 7, 7]"
+          ],
+          "plainExplain": "Equal values cannot extend a strictly rising subsequence, so binary search must use lower-bound (`>= x`).",
+          "storyExplain": "Flat plateaus do not climb upward—a twin card replaces the old pile top instead of starting a taller stack."
+        },
+        {
+          "id": "subsequence-not-contiguous",
+          "clause": "elements may skip intermediate slots without breaking the chain",
+          "highlightExampleTokens": [
+            "[10, 9, 2, 5, 3, 7, 101, 18]",
+            "-> 4"
+          ],
+          "plainExplain": "Dropping elements between chosen picks is allowed as long as chosen indices stay ordered.",
+          "storyExplain": "Step right over smaller or awkward cards in between whenever a better rising trail continues ahead."
+        }
+      ],
+      "glossaryWords": [
+        "patience sorting",
+        "lower bound binary search"
+      ]
+    },
+    "starterCode": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function longest_increasing_len(nums) {\n  // TODO: implement\n  return 0;\n}",
+      "typescript": "function longest_increasing_len(nums: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n    int longest_increasing_len(vector<int>& nums) {\n        // TODO: implement\n        return 0;\n    }\n};",
+      "java": "class Solution {\n    public int longest_increasing_len(int[] nums) {\n        // TODO: implement\n        return 0;\n    }\n}",
+      "go": "func longest_increasing_len(nums []int) int {\n    // TODO: implement\n    return 0\n}"
+    },
+    "languageSolutions": {
+      "python": "def longest_increasing_len(nums: list[int]) -> int:\n    tails: list[int] = []\n    for x in nums:\n        lo, hi = 0, len(tails)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if tails[mid] < x:\n                lo = mid + 1\n            else:\n                hi = mid\n        if lo == len(tails):\n            tails.append(x)\n        else:\n            tails[lo] = x\n    return len(tails)",
+      "javascript": "function longest_increasing_len(nums) {\n  const tails = [];\n  for (const x of nums) {\n    let lo = 0;\n    let hi = tails.length;\n    while (lo < hi) {\n      const mid = (lo + hi) >> 1;\n      if (tails[mid] < x) {\n        lo = mid + 1;\n      } else {\n        hi = mid;\n      }\n    }\n    if (lo === tails.length) {\n      tails.push(x);\n    } else {\n      tails[lo] = x;\n    }\n  }\n  return tails.length;\n}",
+      "typescript": "function longest_increasing_len(nums: number[]): number {\n  const tails: number[] = [];\n  for (const x of nums) {\n    let lo: number = 0;\n    let hi: number = tails.length;\n    while (lo < hi) {\n      const mid: number = (lo + hi) >> 1;\n      if (tails[mid] < x) {\n        lo = mid + 1;\n      } else {\n        hi = mid;\n      }\n    }\n    if (lo === tails.length) {\n      tails.push(x);\n    } else {\n      tails[lo] = x;\n    }\n  }\n  return tails.length;\n}",
+      "cpp": "class Solution {\npublic:\n    int longest_increasing_len(vector<int>& nums) {\n        vector<int> tails;\n        for (int x : nums) {\n            int lo = 0;\n            int hi = tails.size();\n            while (lo < hi) {\n                int mid = (lo + hi) >> 1;\n                if (tails[mid] < x) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            if (lo == tails.size()) {\n                tails.push_back(x);\n            } else {\n                tails[lo] = x;\n            }\n        }\n        return tails.size();\n    }\n};",
+      "java": "class Solution {\n    public int longest_increasing_len(int[] nums) {\n        int[] tails = new int[nums.length];\n        int size = 0;\n        for (int x : nums) {\n            int lo = 0;\n            int hi = size;\n            while (lo < hi) {\n                int mid = (lo + hi) >> 1;\n                if (tails[mid] < x) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            tails[lo] = x;\n            if (lo == size) {\n                size++;\n            }\n        }\n        return size;\n    }\n}",
+      "go": "func longest_increasing_len(nums []int) int {\n    tails := []int{}\n    for _, x := range nums {\n        lo := 0\n        hi := len(tails)\n        for lo < hi {\n            mid := (lo + hi) >> 1\n            if tails[mid] < x {\n                lo = mid + 1\n            } else {\n                hi = mid\n            }\n        }\n        if lo == len(tails) {\n            tails = append(tails, x)\n        } else {\n            tails[lo] = x\n        }\n    }\n    return len(tails)\n}"
+    },
+    "userCode": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "lis-e1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              10,
+              9,
+              2,
+              5,
+              3,
+              7,
+              101,
+              18
+            ]
+          }
+        ],
+        "expected": 4,
+        "label": "Mixed valleys and spikes"
+      },
+      {
+        "id": "lis-e2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              0,
+              1,
+              0,
+              3,
+              2,
+              3
+            ]
+          }
+        ],
+        "expected": 4,
+        "label": "Repeated values with jump"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "lis-h1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              7,
+              7,
+              7,
+              7,
+              7
+            ]
+          }
+        ],
+        "expected": 1,
+        "label": "All equal values stay length 1"
+      },
+      {
+        "id": "lis-h2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ]
+          }
+        ],
+        "expected": 1,
+        "label": "Strictly decreasing sequence"
+      },
+      {
+        "id": "lis-h3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ],
+        "expected": 0,
+        "label": "Empty array returns zero"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "lis-u1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              3,
+              6,
+              7,
+              9,
+              4,
+              10,
+              5,
+              6
+            ]
+          }
+        ],
+        "expected": 6,
+        "label": "Optimal tail replacement avoids reset"
+      },
+      {
+        "id": "lis-u2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              4,
+              10,
+              4,
+              3,
+              8,
+              9
+            ]
+          }
+        ],
+        "expected": 3,
+        "label": "Early lower replacement preserves later climb"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "non-decreasing-lte",
+        "name": "Robot A (Allows Equal Values)",
+        "misconceptionSummary": "Uses `<=` instead of strict `<` when checking if an element can extend a subsequence.",
+        "buggyPython": "def longest_increasing_len(nums):\n    if not nums:\n        return 0\n    dp = [1] * len(nums)\n    for i in range(1, len(nums)):\n        for j in range(i):\n            if nums[j] <= nums[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n    return max(dp)",
+        "whyCaughtPlain": "On `[7, 7, 7, 7, 7]`, counts equal neighbors and outputs `5` instead of `1`.",
+        "whyCaughtStory": "Counted flat steps on a staircase as climbing higher.",
+        "violatedRuleId": "strictly-increasing-not-equal"
+      },
+      {
+        "id": "contiguous-run-only",
+        "name": "Robot B (Contiguous Rising Streak)",
+        "misconceptionSummary": "Resets the streak to `1` on any drop instead of allowing skipped positions.",
+        "buggyPython": "def longest_increasing_len(nums):\n    if not nums:\n        return 0\n    best = 1\n    run = 1\n    for i in range(1, len(nums)):\n        if nums[i] > nums[i - 1]:\n            run += 1\n        else:\n            run = 1\n        if run > best:\n            best = run\n    return best",
+        "whyCaughtPlain": "On `[10, 9, 2, 5, 3, 7, 101, 18]`, resets at `3` and reports `3` instead of `4`.",
+        "whyCaughtStory": "Gave up on the entire hike the moment one pebble dipped slightly downward.",
+        "violatedRuleId": "subsequence-not-contiguous"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def longest_increasing_len(nums: list[int]) -> int:\n    n = len(nums)\n    def dfs(i: int, prev_idx: int) -> int:\n        if i == n:\n            return 0\n        skip = dfs(i + 1, prev_idx)\n        take = 0\n        if prev_idx == -1 or nums[i] > nums[prev_idx]:\n            take = 1 + dfs(i + 1, i)\n        return max(skip, take)\n    return dfs(0, -1)",
+        "subgoals": [
+          {
+            "label": "1. Define recursive state (index, prev_idx)",
+            "startLine": 2,
+            "endLine": 5,
+            "plainWhy": "Stop once `i == n`; `prev_idx = -1` represents no item chosen yet.",
+            "storyWhy": "Remember only which card you picked last so you know what counts as strictly higher."
+          },
+          {
+            "label": "2. Branch on skip vs valid take",
+            "startLine": 6,
+            "endLine": 10,
+            "plainWhy": "Always allow skipping; allow taking iff nothing picked yet or `nums[i] > nums[prev_idx]`.",
+            "storyWhy": "Compare leaving the card behind against stacking it onto your rising chain."
+          },
+          {
+            "label": "3. Launch from index 0 with empty pick",
+            "startLine": 11,
+            "endLine": 11,
+            "plainWhy": "Kick off recursion at `i = 0, prev_idx = -1`.",
+            "storyWhy": "Begin evaluating from the first card with an empty hand."
+          }
+        ],
+        "complexity": {
+          "time": "O(2^N)",
+          "space": "O(N)",
+          "plain": "Tests every include/skip branch exponentially across overlapping `(i, prev_idx)` states.",
+          "story": "Tries every possible subset chain from scratch."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def longest_increasing_len(nums: list[int]) -> int:\n    if not nums:\n        return 0\n    n = len(nums)\n    dp = [1] * n\n    for i in range(1, n):\n        for j in range(i):\n            if nums[j] < nums[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n    return max(dp)",
+        "subgoals": [
+          {
+            "label": "1. Guard empty & seed singleton lengths",
+            "startLine": 2,
+            "endLine": 5,
+            "plainWhy": "Every element forms a valid length-1 subsequence on its own.",
+            "storyWhy": "Give every card a starter chain length of `1`."
+          },
+          {
+            "label": "2. Extend best strictly smaller predecessor",
+            "startLine": 6,
+            "endLine": 9,
+            "plainWhy": "Check all earlier indices `j < i`; if `nums[j] < nums[i]`, try extending `dp[j] + 1`.",
+            "storyWhy": "Look back at every earlier smaller card and hook onto the longest chain ending there."
+          },
+          {
+            "label": "3. Return global maximum DP slot",
+            "startLine": 10,
+            "endLine": 10,
+            "plainWhy": "The longest subsequence can end at any index, not necessarily the last one.",
+            "storyWhy": "Scan the finished table for the tallest chain overall."
+          }
+        ],
+        "complexity": {
+          "time": "O(N^2)",
+          "space": "O(N)",
+          "plain": "Eliminates exponential branching by computing each endpoint optimum once across earlier indices.",
+          "story": "Compares each card against all earlier cards in one clean triangular loop."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def longest_increasing_len(nums: list[int]) -> int:\n    tails: list[int] = []\n    for x in nums:\n        lo, hi = 0, len(tails)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if tails[mid] < x:\n                lo = mid + 1\n            else:\n                hi = mid\n        if lo == len(tails):\n            tails.append(x)\n        else:\n            tails[lo] = x\n    return len(tails)",
+        "subgoals": [
+          {
+            "label": "1. Initialize sorted minimal tails list",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "`tails[k]` stays strictly increasing and stores the smallest possible ending value for length `k + 1`.",
+            "storyWhy": "Keep one pile top per chain length, always holding the lowest card seen so far."
+          },
+          {
+            "label": "2. Binary-search lower bound (`>= x`)",
+            "startLine": 4,
+            "endLine": 10,
+            "plainWhy": "Find the first index where `tails[lo] >= x`; strict `<` ensures duplicates overwrite instead of extending.",
+            "storyWhy": "Quickly locate the leftmost pile whose top is at least as high as the incoming card."
+          },
+          {
+            "label": "3. Extend or lower pile top & return count",
+            "startLine": 11,
+            "endLine": 15,
+            "plainWhy": "Append `x` if it exceeds all tails, else replace `tails[lo]` to keep future options optimal.",
+            "storyWhy": "Start a new pile when beating every top, or swap a lower top onto the pile you found."
+          }
+        ],
+        "complexity": {
+          "time": "O(N log N)",
+          "space": "O(N)",
+          "plain": "Runs one binary search over sorted `tails` per element instead of scanning all `i` predecessors.",
+          "story": "Replaces a full backward scan with a fast bisect across the pile tops."
+        }
+      }
+    ],
+    "followUps": [
+      "Does the final `tails` array itself always form a valid subsequence of `nums`? Why or why not, and how would you reconstruct an actual LIS?",
+      "How would you adapt this algorithm to count how many distinct longest strictly increasing subsequences exist?"
+    ],
+    "relatedProblemIds": [
+      "binary-search-boundary",
+      "house-robber-dp",
+      "coin-change-min-dp"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "knapsack-zero-one",
+    "title": "Single-Use Cargo Packing",
+    "sourceRef": "CodeAtelier Mastery · 2-D DP",
+    "patternId": "2d-dp-intervals",
+    "patternTag": "0/1 Knapsack DP",
+    "difficulty": "medium",
+    "mode": "function",
+    "entryFunction": "max_knapsack_value",
+    "oracleMode": "exact",
+    "oneLiner": "Sweep capacity backward so each item can be packed at most once in O(W) space.",
+    "timeTarget": "O(N * W)",
+    "spaceTarget": "O(W)",
+    "contentHash": "3e0f9588722e",
+    "rawStatement": "You have `weights` and `values` arrays describing distinct items (each usable at most once) and a crate limit `capacity`. Return the highest combined value whose total weight stays at or below `capacity`.",
+    "statement": {
+      "original": "You have `weights` and `values` arrays describing distinct items (each usable at most once) and a crate limit `capacity`. Return the highest combined value whose total weight stays at or below `capacity`.",
+      "plain": "Maintain 1D array `dp[c]` holding best value achievable within weight `c`. For each item `(w, v)`, sweep `c` downward from `capacity` to `w` setting `dp[c] = max(dp[c], dp[c - w] + v)`.",
+      "story": "Pack one unique item at a time onto a shelf of capacities `0..W`. Sweeping right-to-left ensures each weight slot looks only at totals from *previous* items, never double-packing the same item.",
+      "breaks": "Breaks if you sweep capacity forward (`0..W`), which lets the same item get packed multiple times, or greedily sort by value-per-weight ratio (leaves wasted slack)."
+    },
+    "asked": {
+      "inputShape": "`weights: list[int]`, `values: list[int]`, `capacity: int`",
+      "outputShape": "`int` maximum total value with total weight `<= capacity`",
+      "hiddenRules": [
+        {
+          "id": "at-most-one-copy",
+          "clause": "each item index may be packed at most once (sweep 1D capacity backward)",
+          "highlightExampleTokens": [
+            "range(capacity, w - 1, -1)",
+            "dp[c - w] + v"
+          ],
+          "plainExplain": "Updating low capacities first lets high capacities read the freshly updated cell in the same iteration, reusing the item.",
+          "storyExplain": "Read from the untouched left side of the table before overwriting larger slots so you never clone a crate item."
+        },
+        {
+          "id": "no-greedy-density",
+          "clause": "items are indivisible, so highest value/weight ratio does not guarantee optimality",
+          "highlightExampleTokens": [
+            "[3, 4, 5]",
+            "[30, 50, 60]",
+            "capacity = 8"
+          ],
+          "plainExplain": "Greedy density picks weight `4` (12.5/kg) leaving slack `4`, yielding `80` instead of packing `3 + 5 = 90`.",
+          "storyExplain": "Because you cannot saw a solid item in half, packing the highest-ratio piece first can leave awkward empty room."
+        }
+      ],
+      "glossaryWords": [
+        "0/1 knapsack",
+        "backward sweep"
+      ]
+    },
+    "starterCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function max_knapsack_value(weights, values, capacity) {\n  // TODO: implement\n  return 0;\n}",
+      "typescript": "function max_knapsack_value(weights: number[], values: number[], capacity: number): number {\n  // TODO: implement\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n    int max_knapsack_value(vector<int>& weights, vector<int>& values, int capacity) {\n        // TODO: implement\n        return 0;\n    }\n};",
+      "java": "class Solution {\n    public int max_knapsack_value(int[] weights, int[] values, int capacity) {\n        // TODO: implement\n        return 0;\n    }\n}",
+      "go": "func max_knapsack_value(weights []int, values []int, capacity int) int {\n    // TODO: implement\n    return 0\n}"
+    },
+    "languageSolutions": {
+      "python": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    dp = [0] * (capacity + 1)\n    for i in range(len(weights)):\n        w, v = weights[i], values[i]\n        for c in range(capacity, w - 1, -1):\n            cand = dp[c - w] + v\n            if cand > dp[c]:\n                dp[c] = cand\n    return dp[capacity]",
+      "javascript": "function max_knapsack_value(weights, values, capacity) {\n  const dp = new Array(capacity + 1).fill(0);\n  for (let i = 0; i < weights.length; i++) {\n    const w = weights[i];\n    const v = values[i];\n    for (let c = capacity; c >= w; c--) {\n      const cand = dp[c - w] + v;\n      if (cand > dp[c]) {\n        dp[c] = cand;\n      }\n    }\n  }\n  return dp[capacity];\n}",
+      "typescript": "function max_knapsack_value(weights: number[], values: number[], capacity: number): number {\n  const dp: number[] = new Array(capacity + 1).fill(0);\n  for (let i = 0; i < weights.length; i++) {\n    const w: number = weights[i];\n    const v: number = values[i];\n    for (let c = capacity; c >= w; c--) {\n      const cand: number = dp[c - w] + v;\n      if (cand > dp[c]) {\n        dp[c] = cand;\n      }\n    }\n  }\n  return dp[capacity];\n}",
+      "cpp": "class Solution {\npublic:\n    int max_knapsack_value(vector<int>& weights, vector<int>& values, int capacity) {\n        vector<int> dp(capacity + 1, 0);\n        for (int i = 0; i < weights.size(); i++) {\n            int w = weights[i];\n            int v = values[i];\n            for (int c = capacity; c >= w; c--) {\n                int cand = dp[c - w] + v;\n                if (cand > dp[c]) {\n                    dp[c] = cand;\n                }\n            }\n        }\n        return dp[capacity];\n    }\n};",
+      "java": "class Solution {\n    public int max_knapsack_value(int[] weights, int[] values, int capacity) {\n        int[] dp = new int[capacity + 1];\n        for (int i = 0; i < weights.length; i++) {\n            int w = weights[i];\n            int v = values[i];\n            for (int c = capacity; c >= w; c--) {\n                int cand = dp[c - w] + v;\n                if (cand > dp[c]) {\n                    dp[c] = cand;\n                }\n            }\n        }\n        return dp[capacity];\n    }\n}",
+      "go": "func max_knapsack_value(weights []int, values []int, capacity int) int {\n    dp := make([]int, capacity+1)\n    for i := 0; i < len(weights); i++ {\n        w := weights[i]\n        v := values[i]\n        for c := capacity; c >= w; c-- {\n            cand := dp[c-w] + v\n            if cand > dp[c] {\n                dp[c] = cand\n            }\n        }\n    }\n    return dp[capacity]\n}"
+    },
+    "userCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "ks-e1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              4,
+              5,
+              7
+            ]
+          },
+          7
+        ],
+        "expected": 9,
+        "label": "Exact fit beats heavier singleton"
+      },
+      {
+        "id": "ks-e2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              4,
+              5
+            ]
+          },
+          5
+        ],
+        "expected": 7,
+        "label": "Two light crates fill capacity"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "ks-h1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              3,
+              4,
+              5
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              30,
+              50,
+              60
+            ]
+          },
+          8
+        ],
+        "expected": 90,
+        "label": "Breaks both greedy ratio and unbounded loop"
+      },
+      {
+        "id": "ks-h2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              5,
+              6
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              10,
+              20
+            ]
+          },
+          4
+        ],
+        "expected": 0,
+        "label": "Every item exceeds capacity"
+      },
+      {
+        "id": "ks-h3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              2,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              6,
+              10,
+              12
+            ]
+          },
+          5
+        ],
+        "expected": 22,
+        "label": "Duplicate weights with distinct values"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "ks-u1",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2,
+              3
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              6,
+              10,
+              12
+            ]
+          },
+          5
+        ],
+        "expected": 22,
+        "label": "Classic ratio trap favors full 2 + 3"
+      },
+      {
+        "id": "ks-u2",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": []
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          },
+          10
+        ],
+        "expected": 0,
+        "label": "Empty item inventory"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "forward-unbounded-loop",
+        "name": "Robot A (Forward Capacity Sweep)",
+        "misconceptionSummary": "Sweeps `c` from `w` up to `capacity`, accidentally allowing items to be packed multiple times.",
+        "buggyPython": "def max_knapsack_value(weights, values, capacity):\n    dp = [0] * (capacity + 1)\n    for w, v in zip(weights, values):\n        for c in range(w, capacity + 1):\n            cand = dp[c - w] + v\n            if cand > dp[c]:\n                dp[c] = cand\n    return dp[capacity]",
+        "whyCaughtPlain": "On `[3, 4, 5], [30, 50, 60], capacity = 8`, packs weight `4` twice for `100` instead of `90`.",
+        "whyCaughtStory": "Cloned the best-value item out of thin air instead of packing each crate only once.",
+        "violatedRuleId": "at-most-one-copy"
+      },
+      {
+        "id": "greedy-value-density",
+        "name": "Robot B (Greedy Value-Per-Weight)",
+        "misconceptionSummary": "Sorts items by `value / weight` ratio and grabs items greedily until full.",
+        "buggyPython": "def max_knapsack_value(weights, values, capacity):\n    order = sorted(range(len(weights)), key=lambda i: values[i] / weights[i], reverse=True)\n    rem = capacity\n    total = 0\n    for i in order:\n        if weights[i] <= rem:\n            rem -= weights[i]\n            total += values[i]\n    return total",
+        "whyCaughtPlain": "On `[3, 4, 5], [30, 50, 60], capacity = 8`, takes `4` then `3` for `80` instead of `3 + 5 = 90`.",
+        "whyCaughtStory": "Grabbed the priciest-per-pound crate first and got stuck with unusable leftover room.",
+        "violatedRuleId": "no-greedy-density"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    n = len(weights)\n    def dfs(i: int, rem: int) -> int:\n        if i == n or rem == 0:\n            return 0\n        best = dfs(i + 1, rem)\n        if weights[i] <= rem:\n            take = values[i] + dfs(i + 1, rem - weights[i])\n            if take > best:\n                best = take\n        return best\n    return dfs(0, capacity)",
+        "subgoals": [
+          {
+            "label": "1. Base cases when done or full",
+            "startLine": 2,
+            "endLine": 5,
+            "plainWhy": "Stop once all items are considered or remaining capacity hits `0`.",
+            "storyWhy": "No more items or zero room left in the crate adds zero extra value."
+          },
+          {
+            "label": "2. Branch exclude vs feasible include",
+            "startLine": 6,
+            "endLine": 11,
+            "plainWhy": "Compare skipping item `i` against taking it when `weights[i] <= rem`.",
+            "storyWhy": "Test leaving the item on the dock versus loading it if it fits."
+          },
+          {
+            "label": "3. Begin search at item 0, full limit",
+            "startLine": 12,
+            "endLine": 12,
+            "plainWhy": "Start recursive exploration from full crate capacity.",
+            "storyWhy": "Open the empty crate at index `0`."
+          }
+        ],
+        "complexity": {
+          "time": "O(2^N)",
+          "space": "O(N)",
+          "plain": "Evaluates overlapping `(i, rem)` subproblems across every binary include/exclude choice.",
+          "story": "Re-solves the exact same leftover crate room repeatedly across subsets."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    n = len(weights)\n    dp = [[0] * (capacity + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        w, v = weights[i - 1], values[i - 1]\n        for c in range(capacity + 1):\n            dp[i][c] = dp[i - 1][c]\n            if w <= c:\n                cand = dp[i - 1][c - w] + v\n                if cand > dp[i][c]:\n                    dp[i][c] = cand\n    return dp[n][capacity]",
+        "subgoals": [
+          {
+            "label": "1. Allocate (n+1) x (W+1) DP grid",
+            "startLine": 2,
+            "endLine": 3,
+            "plainWhy": "Row `i` holds best values achievable using only the first `i` items.",
+            "storyWhy": "Set up a ledger with one row per item and one column per weight limit."
+          },
+          {
+            "label": "2. Carry skip option from previous row",
+            "startLine": 4,
+            "endLine": 7,
+            "plainWhy": "Initialize `dp[i][c]` to skipping item `i - 1` cleanly.",
+            "storyWhy": "Copy the previous row's best packing before testing the new item."
+          },
+          {
+            "label": "3. Test including item if weight fits",
+            "startLine": 8,
+            "endLine": 11,
+            "plainWhy": "Read strictly from row `i - 1` (`dp[i - 1][c - w] + v`) so each item is used at most once.",
+            "storyWhy": "Check if loading this item onto the remaining weight from the *previous* row improves the total."
+          },
+          {
+            "label": "4. Return bottom-right optimum",
+            "startLine": 12,
+            "endLine": 12,
+            "plainWhy": "`dp[n][capacity]` holds the maximum achievable total value.",
+            "storyWhy": "Read the final packing value from the corner cell."
+          }
+        ],
+        "complexity": {
+          "time": "O(N * W)",
+          "space": "O(N * W)",
+          "plain": "Solves every `(item, capacity)` state once in a full 2D matrix.",
+          "story": "Trades table memory to banish exponential subset branching."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    dp = [0] * (capacity + 1)\n    for i in range(len(weights)):\n        w, v = weights[i], values[i]\n        for c in range(capacity, w - 1, -1):\n            cand = dp[c - w] + v\n            if cand > dp[c]:\n                dp[c] = cand\n    return dp[capacity]",
+        "subgoals": [
+          {
+            "label": "1. Seed 1D capacity array with zeros",
+            "startLine": 2,
+            "endLine": 2,
+            "plainWhy": "With zero items considered, every capacity `0..W` achieves value `0`.",
+            "storyWhy": "Start with one empty shelf of weight slots `0..W`."
+          },
+          {
+            "label": "2. Iterate items & sweep capacity backward",
+            "startLine": 3,
+            "endLine": 5,
+            "plainWhy": "Walking `c` down from `capacity` to `w` ensures `dp[c - w]` still reflects the previous item round.",
+            "storyWhy": "Walk right-to-left across the shelf so you never overwrite a smaller slot before reading it."
+          },
+          {
+            "label": "3. Relax slot & return full capacity",
+            "startLine": 6,
+            "endLine": 9,
+            "plainWhy": "Keep `max(dp[c], dp[c - w] + v)` and return `dp[capacity]` after all items.",
+            "storyWhy": "Record each better crate value and read the rightmost slot at the end."
+          }
+        ],
+        "complexity": {
+          "time": "O(N * W)",
+          "space": "O(W)",
+          "plain": "Compresses the 2D table down to one 1D array via reverse inner-loop ordering.",
+          "story": "Keeps just a single moving shelf instead of saving every prior row."
+        }
+      }
+    ],
+    "followUps": [
+      "How does changing only the inner loop direction from backward to forward convert 0/1 Knapsack into Unbounded Knapsack (unlimited item copies)?",
+      "If `capacity` is huge (e.g., `10^9`) while total `sum(values)` is small (e.g., `10^4`), how can you invert the DP state to run in `O(N * sum(values))`?"
+    ],
+    "relatedProblemIds": [
+      "coin-change-min-dp",
+      "house-robber-dp",
+      "subset-combinations-dfs"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
+  },
+  {
+    "id": "union-find-components",
+    "title": "Count Disjoint Network Groups",
+    "sourceRef": "CodeAtelier Mastery · Graphs",
+    "patternId": "graphs",
+    "patternTag": "Union-Find / Disjoint Set",
+    "difficulty": "medium",
+    "mode": "function",
+    "entryFunction": "count_connected_groups",
+    "oracleMode": "exact",
+    "oneLiner": "Merge undirected links using path-compressed Union-Find counting surviving roots.",
+    "timeTarget": "O(N + E * alpha(N))",
+    "spaceTarget": "O(N)",
+    "contentHash": "32a9ebcbc728",
+    "rawStatement": "Given `n` nodes labeled `0` through `n - 1` and a list of undirected `edges` `[u, v]`, return how many separate connected groups exist (isolated nodes count as their own group).",
+    "statement": {
+      "original": "Given `n` nodes labeled `0` through `n - 1` and a list of undirected `edges` `[u, v]`, return how many separate connected groups exist (isolated nodes count as their own group).",
+      "plain": "Initialize `n` singleton sets (`parent[i] = i`, `size[i] = 1`, `groups = n`). For each edge `[u, v]`, compress paths while finding both roots; only when `rootU != rootV`, attach the smaller tree under the larger and decrement `groups`.",
+      "story": "Every computer starts in its own solo cluster. Each cable links the leaders of two clusters—if both endpoints already answer to the same leader (cycle or duplicate cable), nothing merges and the group count stays put.",
+      "breaks": "Breaks if you subtract `len(edges)` blindly (cycles and duplicate edges over-subtract) or count only nodes listed inside `edges` (drops isolated standalone nodes)."
+    },
+    "asked": {
+      "inputShape": "`n: int`, `edges: list[list[int]]` (undirected `[u, v]` pairs with `0 <= u, v < n`)",
+      "outputShape": "`int` count of connected components",
+      "hiddenRules": [
+        {
+          "id": "skip-redundant-unions",
+          "clause": "decrement `groups` strictly when `find(u) != find(v)`",
+          "highlightExampleTokens": [
+            "if u != v",
+            "[[0, 1], [1, 2], [2, 0]]"
+          ],
+          "plainExplain": "Edges inside an already-connected component (cycles or duplicates) do not reduce the number of groups.",
+          "storyExplain": "Running a second wire between friends in the same group never merges two separate islands."
+        },
+        {
+          "id": "include-isolated-nodes",
+          "clause": "nodes absent from `edges` still count as individual singleton components",
+          "highlightExampleTokens": [
+            "n = 4, edges = []",
+            "groups = n"
+          ],
+          "plainExplain": "Starting with `groups = n` ensures every untouched vertex contributes `1` to the final count.",
+          "storyExplain": "A lonely server with zero cables plugged in is still its own network of size one."
+        }
+      ],
+      "glossaryWords": [
+        "Union-Find",
+        "path halving"
+      ]
+    },
+    "starterCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+    "starterStub": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+    "starterStubs": {
+      "python": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+      "javascript": "function count_connected_groups(n, edges) {\n  // TODO: implement\n  return 0;\n}",
+      "typescript": "function count_connected_groups(n: number, edges: number[][]): number {\n  // TODO: implement\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n    int count_connected_groups(int n, vector<vector<int>>& edges) {\n        // TODO: implement\n        return 0;\n    }\n};",
+      "java": "class Solution {\n    public int count_connected_groups(int n, int[][] edges) {\n        // TODO: implement\n        return 0;\n    }\n}",
+      "go": "func count_connected_groups(n int, edges [][]int) int {\n    // TODO: implement\n    return 0\n}"
+    },
+    "languageSolutions": {
+      "python": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    parent = list(range(n))\n    size = [1] * n\n    groups = n\n    for u, v in edges:\n        while parent[u] != u:\n            parent[u] = parent[parent[u]]\n            u = parent[u]\n        while parent[v] != v:\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        if u != v:\n            if size[u] < size[v]:\n                u, v = v, u\n            parent[v] = u\n            size[u] += size[v]\n            groups -= 1\n    return groups",
+      "javascript": "function count_connected_groups(n, edges) {\n  const parent = new Array(n).fill(0);\n  const size = new Array(n).fill(1);\n  for (let i = 0; i < n; i++) parent[i] = i;\n  let groups = n;\n  for (const pair of edges) {\n    let u = pair[0];\n    let v = pair[1];\n    while (parent[u] !== u) {\n      parent[u] = parent[parent[u]];\n      u = parent[u];\n    }\n    while (parent[v] !== v) {\n      parent[v] = parent[parent[v]];\n      v = parent[v];\n    }\n    if (u !== v) {\n      if (size[u] < size[v]) {\n        const tmp = u;\n        u = v;\n        v = tmp;\n      }\n      parent[v] = u;\n      size[u] += size[v];\n      groups--;\n    }\n  }\n  return groups;\n}",
+      "typescript": "function count_connected_groups(n: number, edges: number[][]): number {\n  const parent: number[] = new Array(n).fill(0);\n  const size: number[] = new Array(n).fill(1);\n  for (let i = 0; i < n; i++) parent[i] = i;\n  let groups: number = n;\n  for (const pair of edges) {\n    let u: number = pair[0];\n    let v: number = pair[1];\n    while (parent[u] !== u) {\n      parent[u] = parent[parent[u]];\n      u = parent[u];\n    }\n    while (parent[v] !== v) {\n      parent[v] = parent[parent[v]];\n      v = parent[v];\n    }\n    if (u !== v) {\n      if (size[u] < size[v]) {\n        const tmp: number = u;\n        u = v;\n        v = tmp;\n      }\n      parent[v] = u;\n      size[u] += size[v];\n      groups--;\n    }\n  }\n  return groups;\n}",
+      "cpp": "class Solution {\npublic:\n    int count_connected_groups(int n, vector<vector<int>>& edges) {\n        vector<int> parent(n, 0);\n        vector<int> size(n, 1);\n        for (int i = 0; i < n; i++) parent[i] = i;\n        int groups = n;\n        for (const auto& pair : edges) {\n            int u = pair[0];\n            int v = pair[1];\n            while (parent[u] != u) {\n                parent[u] = parent[parent[u]];\n                u = parent[u];\n            }\n            while (parent[v] != v) {\n                parent[v] = parent[parent[v]];\n                v = parent[v];\n            }\n            if (u != v) {\n                if (size[u] < size[v]) {\n                    int tmp = u;\n                    u = v;\n                    v = tmp;\n                }\n                parent[v] = u;\n                size[u] += size[v];\n                groups--;\n            }\n        }\n        return groups;\n    }\n};",
+      "java": "class Solution {\n    public int count_connected_groups(int n, int[][] edges) {\n        int[] parent = new int[n];\n        int[] size = new int[n];\n        for (int i = 0; i < n; i++) {\n            parent[i] = i;\n            size[i] = 1;\n        }\n        int groups = n;\n        for (int[] pair : edges) {\n            int u = pair[0];\n            int v = pair[1];\n            while (parent[u] != u) {\n                parent[u] = parent[parent[u]];\n                u = parent[u];\n            }\n            while (parent[v] != v) {\n                parent[v] = parent[parent[v]];\n                v = parent[v];\n            }\n            if (u != v) {\n                if (size[u] < size[v]) {\n                    int tmp = u;\n                    u = v;\n                    v = tmp;\n                }\n                parent[v] = u;\n                size[u] += size[v];\n                groups--;\n            }\n        }\n        return groups;\n    }\n}",
+      "go": "func count_connected_groups(n int, edges [][]int) int {\n    parent := make([]int, n)\n    size := make([]int, n)\n    for i := 0; i < n; i++ {\n        parent[i] = i\n        size[i] = 1\n    }\n    groups := n\n    for _, pair := range edges {\n        u := pair[0]\n        v := pair[1]\n        for parent[u] != u {\n            parent[u] = parent[parent[u]]\n            u = parent[u]\n        }\n        for parent[v] != v {\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        }\n        if u != v {\n            if size[u] < size[v] {\n                tmp := u\n                u = v\n                v = tmp\n            }\n            parent[v] = u\n            size[u] += size[v]\n            groups--\n        }\n    }\n    return groups\n}"
+    },
+    "userCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+    "examples": [
+      {
+        "id": "ufc-e1",
+        "input": [
+          5,
+          {
+            "__pyType": "list",
+            "items": [
+              {
+                "__pyType": "list",
+                "items": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  3,
+                  4
+                ]
+              }
+            ]
+          }
+        ],
+        "expected": 2,
+        "label": "Two disjoint clusters"
+      },
+      {
+        "id": "ufc-e2",
+        "input": [
+          5,
+          {
+            "__pyType": "list",
+            "items": [
+              {
+                "__pyType": "list",
+                "items": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  2,
+                  3
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  3,
+                  4
+                ]
+              }
+            ]
+          }
+        ],
+        "expected": 1,
+        "label": "Single spanning chain"
+      }
+    ],
+    "hiddenTests": [
+      {
+        "id": "ufc-h1",
+        "input": [
+          4,
+          {
+            "__pyType": "list",
+            "items": [
+              {
+                "__pyType": "list",
+                "items": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  2,
+                  0
+                ]
+              }
+            ]
+          }
+        ],
+        "expected": 2,
+        "label": "Triangle cycle plus isolated vertex"
+      },
+      {
+        "id": "ufc-h2",
+        "input": [
+          4,
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ],
+        "expected": 4,
+        "label": "Zero edges leaves all isolated"
+      },
+      {
+        "id": "ufc-h3",
+        "input": [
+          3,
+          {
+            "__pyType": "list",
+            "items": [
+              {
+                "__pyType": "list",
+                "items": [
+                  0,
+                  1
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  1,
+                  0
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  0,
+                  1
+                ]
+              }
+            ]
+          }
+        ],
+        "expected": 2,
+        "label": "Duplicate parallel edges ignored"
+      }
+    ],
+    "unseenDay3Tests": [
+      {
+        "id": "ufc-u1",
+        "input": [
+          6,
+          {
+            "__pyType": "list",
+            "items": [
+              {
+                "__pyType": "list",
+                "items": [
+                  0,
+                  2
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  1,
+                  3
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  4,
+                  5
+                ]
+              },
+              {
+                "__pyType": "list",
+                "items": [
+                  2,
+                  4
+                ]
+              }
+            ]
+          }
+        ],
+        "expected": 2,
+        "label": "Bridge joins two separate pairs"
+      },
+      {
+        "id": "ufc-u2",
+        "input": [
+          1,
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ],
+        "expected": 1,
+        "label": "Single standalone node"
+      }
+    ],
+    "chaffs": [
+      {
+        "id": "subtract-edge-count",
+        "name": "Robot A (Subtracts Edge Count)",
+        "misconceptionSummary": "Assumes every edge always merges two distinct components (`max(1, n - len(edges))`).",
+        "buggyPython": "def count_connected_groups(n, edges):\n    return max(1, n - len(edges))",
+        "whyCaughtPlain": "On `n = 4, [[0, 1], [1, 2], [2, 0]]`, the triangle edge over-subtracts and returns `1` instead of `2`.",
+        "whyCaughtStory": "Counted redundant loop cables as if they bridged brand-new islands.",
+        "violatedRuleId": "skip-redundant-unions"
+      },
+      {
+        "id": "ignore-isolated-nodes",
+        "name": "Robot B (Ignores Isolated Nodes)",
+        "misconceptionSummary": "Only builds sets over vertices mentioned in `edges`, skipping vertices with degree zero.",
+        "buggyPython": "def count_connected_groups(n, edges):\n    parent = {}\n    for u, v in edges:\n        parent.setdefault(u, u)\n        parent.setdefault(v, v)\n    groups = len(parent)\n    for u, v in edges:\n        while parent[u] != u:\n            u = parent[u]\n        while parent[v] != v:\n            v = parent[v]\n        if u != v:\n            parent[v] = u\n            groups -= 1\n    return groups",
+        "whyCaughtPlain": "On `n = 4, edges = []`, drops all four disconnected vertices and returns `0` instead of `4`.",
+        "whyCaughtStory": "Only handed out group badges to computers that had cables plugged in.",
+        "violatedRuleId": "include-isolated-nodes"
+      }
+    ],
+    "solutions": [
+      {
+        "level": "brute",
+        "cleanCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    label = list(range(n))\n    for u, v in edges:\n        old_lbl = label[u]\n        new_lbl = label[v]\n        if old_lbl != new_lbl:\n            for i in range(n):\n                if label[i] == old_lbl:\n                    label[i] = new_lbl\n    return len(set(label))",
+        "subgoals": [
+          {
+            "label": "1. Give every node its own color label",
+            "startLine": 2,
+            "endLine": 2,
+            "plainWhy": "Seed `label[i] = i` so isolated nodes retain unique colors automatically.",
+            "storyWhy": "Paint each node a unique starting team color."
+          },
+          {
+            "label": "2. Skip edges sharing the same label",
+            "startLine": 3,
+            "endLine": 6,
+            "plainWhy": "Read both endpoint labels and do nothing when they already belong to the same group.",
+            "storyWhy": "Ignore cables connecting two nodes already wearing the same team color."
+          },
+          {
+            "label": "3. Repaint full old component & count unique",
+            "startLine": 7,
+            "endLine": 10,
+            "plainWhy": "Scan all `n` nodes to merge colors, then count distinct labels surviving.",
+            "storyWhy": "Repaint the whole old team one node at a time, then tally remaining colors."
+          }
+        ],
+        "complexity": {
+          "time": "O(N * E)",
+          "space": "O(N)",
+          "plain": "Rescans all `n` nodes on every merging edge (Quick-Find), slow on large graphs.",
+          "story": "Calls every member of the team individually just to hand them a new badge."
+        }
+      },
+      {
+        "level": "better",
+        "cleanCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    adj: list[list[int]] = [[] for _ in range(n)]\n    for u, v in edges:\n        adj[u].append(v)\n        adj[v].append(u)\n    visited = [False] * n\n    groups = 0\n    for start in range(n):\n        if visited[start]:\n            continue\n        groups += 1\n        stack = [start]\n        visited[start] = True\n        while stack:\n            curr = stack.pop()\n            for nxt in adj[curr]:\n                if not visited[nxt]:\n                    visited[nxt] = True\n                    stack.append(nxt)\n    return groups",
+        "subgoals": [
+          {
+            "label": "1. Build undirected adjacency lists",
+            "startLine": 2,
+            "endLine": 5,
+            "plainWhy": "Insert both `u -> v` and `v -> u` so DFS explores edges in either direction.",
+            "storyWhy": "List every two-way cable connected to each machine."
+          },
+          {
+            "label": "2. Sweep all nodes & skip visited",
+            "startLine": 6,
+            "endLine": 10,
+            "plainWhy": "Ensure isolated vertices and disconnected clusters each launch a traversal.",
+            "storyWhy": "Check every node `0..n-1` so unlinked machines are never overlooked."
+          },
+          {
+            "label": "3. Flood-fill component with iterative DFS",
+            "startLine": 11,
+            "endLine": 19,
+            "plainWhy": "Count one new group and mark every reachable neighbor before popping the stack empty.",
+            "storyWhy": "Walk the entire linked island stamping every neighbor visited."
+          },
+          {
+            "label": "4. Return total islands found",
+            "startLine": 20,
+            "endLine": 20,
+            "plainWhy": "Return the number of DFS launches required to cover all `n` nodes.",
+            "storyWhy": "Report how many separate islands you discovered."
+          }
+        ],
+        "complexity": {
+          "time": "O(N + E)",
+          "space": "O(N + E)",
+          "plain": "Linear traversal time, though it materializes full adjacency lists for all edges.",
+          "story": "Fast exploration, at the cost of storing a full map of every cable."
+        }
+      },
+      {
+        "level": "best",
+        "cleanCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    parent = list(range(n))\n    size = [1] * n\n    groups = n\n    for u, v in edges:\n        while parent[u] != u:\n            parent[u] = parent[parent[u]]\n            u = parent[u]\n        while parent[v] != v:\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        if u != v:\n            if size[u] < size[v]:\n                u, v = v, u\n            parent[v] = u\n            size[u] += size[v]\n            groups -= 1\n    return groups",
+        "subgoals": [
+          {
+            "label": "1. Seed singleton roots, sizes & count",
+            "startLine": 2,
+            "endLine": 4,
+            "plainWhy": "Each vertex starts as its own parent root of size `1`, giving `groups = n`.",
+            "storyWhy": "Crown every computer leader of its own solo network."
+          },
+          {
+            "label": "2. Find both roots with path halving",
+            "startLine": 5,
+            "endLine": 11,
+            "plainWhy": "Point each visited node directly to its grandparent iteratively to flatten trees in O(alpha(N)).",
+            "storyWhy": "Climb to each node's top leader while shortening every jump along the way."
+          },
+          {
+            "label": "3. Union by size & decrement iff distinct",
+            "startLine": 12,
+            "endLine": 17,
+            "plainWhy": "Attach the smaller tree under the larger root only when `u != v`, decrementing `groups` once per true merge.",
+            "storyWhy": "Keep trees shallow by merging smaller teams into larger ones—ignoring redundant loop wires."
+          },
+          {
+            "label": "4. Return surviving component count",
+            "startLine": 18,
+            "endLine": 18,
+            "plainWhy": "Every successful union reduces distinct roots by one.",
+            "storyWhy": "Report how many independent networks remain."
+          }
+        ],
+        "complexity": {
+          "time": "O(N + E * alpha(N))",
+          "space": "O(N)",
+          "plain": "Never builds adjacency lists and runs nearly constant amortized time per edge using path halving plus union-by-size.",
+          "story": "Processes cables on the fly with tiny memory and nearly flat leader chains."
+        }
+      }
+    ],
+    "followUps": [
+      "How do you adapt Union-Find to return the exact redundant edge that creates the first cycle in an undirected graph (Redundant Connection)?",
+      "Why is Union-Find ideal for streaming dynamic edge insertions, and why can't it easily handle edge deletions without extra structures?"
+    ],
+    "relatedProblemIds": [
+      "island-cluster-count",
+      "course-schedule-cycle",
+      "word-ladder-bfs-hard"
+    ],
+    "solutionRevealed": false,
+    "solvedUnaided": false,
+    "explainBackTier": "none",
+    "explainBackText": "",
+    "gotItConfirmed": false,
+    "reviewStepDays": 0
   }
 ];

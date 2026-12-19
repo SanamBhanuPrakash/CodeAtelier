@@ -28,12 +28,16 @@ import {
   resolveSemanticParticleMode,
   type SemanticParticleMode,
 } from "@/lib/particle-physics";
+import {
+  FOUNDATION_MODULES,
+  MISCONCEPTION_DIAGNOSTIC_ITEMS,
+} from "@/lib/foundations-curriculum";
 import { detectIndexPointers } from "@/lib/py-format";
 import type { TaggedPyValue } from "@/lib/schemas";
 
 describe("Wave 5 — Domain Topology Classifier & Pure Geometry Builders (44/44)", () => {
-  it("classifies all 44 catalog problems across all 13 domain topologies accurately", () => {
-    expect(CURATED_SEED_PROBLEMS.length).toBe(44);
+  it("classifies all 52 catalog problems across all 13 domain topologies accurately", () => {
+    expect(CURATED_SEED_PROBLEMS.length).toBe(52);
 
     const counts = new Map<DomainTopologyKind, number>();
     for (const prob of CURATED_SEED_PROBLEMS) {
@@ -131,6 +135,48 @@ describe("Wave 5 — Domain Topology Classifier & Pure Geometry Builders (44/44)
     expect(badges.find((b) => b.varName === "slow")?.role).toBe("slow");
     expect(badges.find((b) => b.varName === "fast")?.role).toBe("fast");
     expect(badges.find((b) => b.varName === "pivot")?.role).toBe("pivot");
+  });
+});
+
+describe("Wave 6 — Foundations Academy (/learn) & Expanded Catalog Integrity", () => {
+  it("contains 20 ordered PRIMM modules, 10 misconception diagnostics, and valid bridge slugs", () => {
+    const validSlugs = new Set(CURATED_SEED_PROBLEMS.map((p) => p.id));
+    expect(FOUNDATION_MODULES.length).toBe(20);
+    expect(MISCONCEPTION_DIAGNOSTIC_ITEMS.length).toBe(10);
+
+    const modIds = new Set(FOUNDATION_MODULES.map((m) => m.id));
+    expect(modIds.size).toBe(20);
+
+    for (const mod of FOUNDATION_MODULES) {
+      expect(validSlugs.has(mod.bridgeProblemId), `${mod.id} invalid bridge ${mod.bridgeProblemId}`).toBe(true);
+      expect(mod.predict.options.length).toBe(3);
+      expect([0, 1, 2]).toContain(mod.predict.correctIndex);
+      expect(mod.trap.buggyCode.length).toBeGreaterThan(0);
+      expect(mod.trap.fixCode.length).toBeGreaterThan(0);
+      for (const pre of mod.prerequisites) {
+        expect(modIds.has(pre), `${mod.id} invalid prerequisite ${pre}`).toBe(true);
+      }
+    }
+
+    for (const diag of MISCONCEPTION_DIAGNOSTIC_ITEMS) {
+      expect(modIds.has(diag.remediationModuleId), `${diag.id} invalid remediation`).toBe(true);
+      expect(diag.options.length).toBe(3);
+      expect([0, 1, 2]).toContain(diag.correctIndex);
+    }
+
+    // Verify all 8 Wave 6 DSA expansion packs exist and compile cleanly
+    for (const slug of [
+      "subarray-sum-equals-k",
+      "sliding-window-maximum",
+      "find-duplicate-floyd",
+      "counting-bits-dp",
+      "longest-common-subsequence",
+      "longest-increasing-subseq",
+      "knapsack-zero-one",
+      "union-find-components",
+    ]) {
+      expect(validSlugs.has(slug), `missing Wave 6 pack ${slug}`).toBe(true);
+    }
   });
 });
 

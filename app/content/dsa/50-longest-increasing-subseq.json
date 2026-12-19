@@ -1,0 +1,269 @@
+{
+  "order": 50,
+  "id": "longest-increasing-subseq",
+  "title": "Strictly Rising Subsequence Length",
+  "sourceRef": "CodeAtelier Mastery · 1-D DP",
+  "patternId": "1d-dp",
+  "patternTag": "1-D Dynamic Programming",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "longest_increasing_len",
+  "oracleMode": "exact",
+  "oneLiner": "Maintain minimal tail values per length via binary search (patience sorting) in O(N log N).",
+  "timeTarget": "O(N log N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Given integer sequence `nums`, find the greatest length of a strictly increasing subsequence (entries need not be adjacent, and equal values do not qualify).",
+  "statement": {
+    "original": "Given integer sequence `nums`, find the greatest length of a strictly increasing subsequence (entries need not be adjacent, and equal values do not qualify).",
+    "plain": "Maintain sorted `tails`, where `tails[len - 1]` is the smallest ending value seen for any strictly increasing subsequence of length `len`. Binary-search the first slot `>= x` and replace it (or append if `x` beats every tail).",
+    "story": "Deal cards left to right onto sorted piles. Each card replaces the leftmost pile top `>=` itself so future cards stay as easy to place as possible—the final number of piles equals the longest rising chain.",
+    "breaks": "Breaks if you use `<=` instead of `<` (`[7, 7, 7, 7, 7]` wrongly gives `5` instead of `1`), or reset count on drops (measures contiguous runs instead of subsequences)."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`",
+    "outputShape": "`int` maximum length of strictly increasing subsequence",
+    "hiddenRules": [
+      {
+        "id": "strictly-increasing-not-equal",
+        "clause": "require strict inequality (`prev < curr`) so duplicates overwrite rather than extend length",
+        "highlightExampleTokens": [
+          "tails[mid] < x",
+          "[7, 7, 7, 7, 7]"
+        ],
+        "plainExplain": "Equal values cannot extend a strictly rising subsequence, so binary search must use lower-bound (`>= x`).",
+        "storyExplain": "Flat plateaus do not climb upward—a twin card replaces the old pile top instead of starting a taller stack."
+      },
+      {
+        "id": "subsequence-not-contiguous",
+        "clause": "elements may skip intermediate slots without breaking the chain",
+        "highlightExampleTokens": [
+          "[10, 9, 2, 5, 3, 7, 101, 18]",
+          "-> 4"
+        ],
+        "plainExplain": "Dropping elements between chosen picks is allowed as long as chosen indices stay ordered.",
+        "storyExplain": "Step right over smaller or awkward cards in between whenever a better rising trail continues ahead."
+      }
+    ],
+    "glossaryWords": [
+      "patience sorting",
+      "lower bound binary search"
+    ]
+  },
+  "starterCode": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function longest_increasing_len(nums) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function longest_increasing_len(nums: number[]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int longest_increasing_len(vector<int>& nums) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int longest_increasing_len(int[] nums) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func longest_increasing_len(nums []int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def longest_increasing_len(nums: list[int]) -> int:\n    tails: list[int] = []\n    for x in nums:\n        lo, hi = 0, len(tails)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if tails[mid] < x:\n                lo = mid + 1\n            else:\n                hi = mid\n        if lo == len(tails):\n            tails.append(x)\n        else:\n            tails[lo] = x\n    return len(tails)",
+    "javascript": "function longest_increasing_len(nums) {\n  const tails = [];\n  for (const x of nums) {\n    let lo = 0;\n    let hi = tails.length;\n    while (lo < hi) {\n      const mid = (lo + hi) >> 1;\n      if (tails[mid] < x) {\n        lo = mid + 1;\n      } else {\n        hi = mid;\n      }\n    }\n    if (lo === tails.length) {\n      tails.push(x);\n    } else {\n      tails[lo] = x;\n    }\n  }\n  return tails.length;\n}",
+    "typescript": "function longest_increasing_len(nums: number[]): number {\n  const tails: number[] = [];\n  for (const x of nums) {\n    let lo: number = 0;\n    let hi: number = tails.length;\n    while (lo < hi) {\n      const mid: number = (lo + hi) >> 1;\n      if (tails[mid] < x) {\n        lo = mid + 1;\n      } else {\n        hi = mid;\n      }\n    }\n    if (lo === tails.length) {\n      tails.push(x);\n    } else {\n      tails[lo] = x;\n    }\n  }\n  return tails.length;\n}",
+    "cpp": "class Solution {\npublic:\n    int longest_increasing_len(vector<int>& nums) {\n        vector<int> tails;\n        for (int x : nums) {\n            int lo = 0;\n            int hi = tails.size();\n            while (lo < hi) {\n                int mid = (lo + hi) >> 1;\n                if (tails[mid] < x) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            if (lo == tails.size()) {\n                tails.push_back(x);\n            } else {\n                tails[lo] = x;\n            }\n        }\n        return tails.size();\n    }\n};",
+    "java": "class Solution {\n    public int longest_increasing_len(int[] nums) {\n        int[] tails = new int[nums.length];\n        int size = 0;\n        for (int x : nums) {\n            int lo = 0;\n            int hi = size;\n            while (lo < hi) {\n                int mid = (lo + hi) >> 1;\n                if (tails[mid] < x) {\n                    lo = mid + 1;\n                } else {\n                    hi = mid;\n                }\n            }\n            tails[lo] = x;\n            if (lo == size) {\n                size++;\n            }\n        }\n        return size;\n    }\n}",
+    "go": "func longest_increasing_len(nums []int) int {\n    tails := []int{}\n    for _, x := range nums {\n        lo := 0\n        hi := len(tails)\n        for lo < hi {\n            mid := (lo + hi) >> 1\n            if tails[mid] < x {\n                lo = mid + 1\n            } else {\n                hi = mid\n            }\n        }\n        if lo == len(tails) {\n            tails = append(tails, x)\n        } else {\n            tails[lo] = x\n        }\n    }\n    return len(tails)\n}"
+  },
+  "userCode": "def longest_increasing_len(nums: list[int]) -> int:\n    \"\"\"Return length of the longest strictly increasing subsequence in nums.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "lis-e1",
+      "input": [
+        { "__pyType": "list", "items": [10, 9, 2, 5, 3, 7, 101, 18] }
+      ],
+      "expected": 4,
+      "label": "Mixed valleys and spikes"
+    },
+    {
+      "id": "lis-e2",
+      "input": [
+        { "__pyType": "list", "items": [0, 1, 0, 3, 2, 3] }
+      ],
+      "expected": 4,
+      "label": "Repeated values with jump"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "lis-h1",
+      "input": [
+        { "__pyType": "list", "items": [7, 7, 7, 7, 7] }
+      ],
+      "expected": 1,
+      "label": "All equal values stay length 1"
+    },
+    {
+      "id": "lis-h2",
+      "input": [
+        { "__pyType": "list", "items": [5, 4, 3, 2, 1] }
+      ],
+      "expected": 1,
+      "label": "Strictly decreasing sequence"
+    },
+    {
+      "id": "lis-h3",
+      "input": [
+        { "__pyType": "list", "items": [] }
+      ],
+      "expected": 0,
+      "label": "Empty array returns zero"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "lis-u1",
+      "input": [
+        { "__pyType": "list", "items": [1, 3, 6, 7, 9, 4, 10, 5, 6] }
+      ],
+      "expected": 6,
+      "label": "Optimal tail replacement avoids reset"
+    },
+    {
+      "id": "lis-u2",
+      "input": [
+        { "__pyType": "list", "items": [4, 10, 4, 3, 8, 9] }
+      ],
+      "expected": 3,
+      "label": "Early lower replacement preserves later climb"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "non-decreasing-lte",
+      "name": "Robot A (Allows Equal Values)",
+      "misconceptionSummary": "Uses `<=` instead of strict `<` when checking if an element can extend a subsequence.",
+      "buggyPython": "def longest_increasing_len(nums):\n    if not nums:\n        return 0\n    dp = [1] * len(nums)\n    for i in range(1, len(nums)):\n        for j in range(i):\n            if nums[j] <= nums[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n    return max(dp)",
+      "whyCaughtPlain": "On `[7, 7, 7, 7, 7]`, counts equal neighbors and outputs `5` instead of `1`.",
+      "whyCaughtStory": "Counted flat steps on a staircase as climbing higher.",
+      "violatedRuleId": "strictly-increasing-not-equal"
+    },
+    {
+      "id": "contiguous-run-only",
+      "name": "Robot B (Contiguous Rising Streak)",
+      "misconceptionSummary": "Resets the streak to `1` on any drop instead of allowing skipped positions.",
+      "buggyPython": "def longest_increasing_len(nums):\n    if not nums:\n        return 0\n    best = 1\n    run = 1\n    for i in range(1, len(nums)):\n        if nums[i] > nums[i - 1]:\n            run += 1\n        else:\n            run = 1\n        if run > best:\n            best = run\n    return best",
+      "whyCaughtPlain": "On `[10, 9, 2, 5, 3, 7, 101, 18]`, resets at `3` and reports `3` instead of `4`.",
+      "whyCaughtStory": "Gave up on the entire hike the moment one pebble dipped slightly downward.",
+      "violatedRuleId": "subsequence-not-contiguous"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def longest_increasing_len(nums: list[int]) -> int:\n    n = len(nums)\n    def dfs(i: int, prev_idx: int) -> int:\n        if i == n:\n            return 0\n        skip = dfs(i + 1, prev_idx)\n        take = 0\n        if prev_idx == -1 or nums[i] > nums[prev_idx]:\n            take = 1 + dfs(i + 1, i)\n        return max(skip, take)\n    return dfs(0, -1)",
+      "subgoals": [
+        {
+          "label": "1. Define recursive state (index, prev_idx)",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Stop once `i == n`; `prev_idx = -1` represents no item chosen yet.",
+          "storyWhy": "Remember only which card you picked last so you know what counts as strictly higher."
+        },
+        {
+          "label": "2. Branch on skip vs valid take",
+          "startLine": 6,
+          "endLine": 10,
+          "plainWhy": "Always allow skipping; allow taking iff nothing picked yet or `nums[i] > nums[prev_idx]`.",
+          "storyWhy": "Compare leaving the card behind against stacking it onto your rising chain."
+        },
+        {
+          "label": "3. Launch from index 0 with empty pick",
+          "startLine": 11,
+          "endLine": 11,
+          "plainWhy": "Kick off recursion at `i = 0, prev_idx = -1`.",
+          "storyWhy": "Begin evaluating from the first card with an empty hand."
+        }
+      ],
+      "complexity": {
+        "time": "O(2^N)",
+        "space": "O(N)",
+        "plain": "Tests every include/skip branch exponentially across overlapping `(i, prev_idx)` states.",
+        "story": "Tries every possible subset chain from scratch."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def longest_increasing_len(nums: list[int]) -> int:\n    if not nums:\n        return 0\n    n = len(nums)\n    dp = [1] * n\n    for i in range(1, n):\n        for j in range(i):\n            if nums[j] < nums[i] and dp[j] + 1 > dp[i]:\n                dp[i] = dp[j] + 1\n    return max(dp)",
+      "subgoals": [
+        {
+          "label": "1. Guard empty & seed singleton lengths",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Every element forms a valid length-1 subsequence on its own.",
+          "storyWhy": "Give every card a starter chain length of `1`."
+        },
+        {
+          "label": "2. Extend best strictly smaller predecessor",
+          "startLine": 6,
+          "endLine": 9,
+          "plainWhy": "Check all earlier indices `j < i`; if `nums[j] < nums[i]`, try extending `dp[j] + 1`.",
+          "storyWhy": "Look back at every earlier smaller card and hook onto the longest chain ending there."
+        },
+        {
+          "label": "3. Return global maximum DP slot",
+          "startLine": 10,
+          "endLine": 10,
+          "plainWhy": "The longest subsequence can end at any index, not necessarily the last one.",
+          "storyWhy": "Scan the finished table for the tallest chain overall."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^2)",
+        "space": "O(N)",
+        "plain": "Eliminates exponential branching by computing each endpoint optimum once across earlier indices.",
+        "story": "Compares each card against all earlier cards in one clean triangular loop."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def longest_increasing_len(nums: list[int]) -> int:\n    tails: list[int] = []\n    for x in nums:\n        lo, hi = 0, len(tails)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            if tails[mid] < x:\n                lo = mid + 1\n            else:\n                hi = mid\n        if lo == len(tails):\n            tails.append(x)\n        else:\n            tails[lo] = x\n    return len(tails)",
+      "subgoals": [
+        {
+          "label": "1. Initialize sorted minimal tails list",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "`tails[k]` stays strictly increasing and stores the smallest possible ending value for length `k + 1`.",
+          "storyWhy": "Keep one pile top per chain length, always holding the lowest card seen so far."
+        },
+        {
+          "label": "2. Binary-search lower bound (`>= x`)",
+          "startLine": 4,
+          "endLine": 10,
+          "plainWhy": "Find the first index where `tails[lo] >= x`; strict `<` ensures duplicates overwrite instead of extending.",
+          "storyWhy": "Quickly locate the leftmost pile whose top is at least as high as the incoming card."
+        },
+        {
+          "label": "3. Extend or lower pile top & return count",
+          "startLine": 11,
+          "endLine": 15,
+          "plainWhy": "Append `x` if it exceeds all tails, else replace `tails[lo]` to keep future options optimal.",
+          "storyWhy": "Start a new pile when beating every top, or swap a lower top onto the pile you found."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N)",
+        "space": "O(N)",
+        "plain": "Runs one binary search over sorted `tails` per element instead of scanning all `i` predecessors.",
+        "story": "Replaces a full backward scan with a fast bisect across the pile tops."
+      }
+    }
+  ],
+  "followUps": [
+    "Does the final `tails` array itself always form a valid subsequence of `nums`? Why or why not, and how would you reconstruct an actual LIS?",
+    "How would you adapt this algorithm to count how many distinct longest strictly increasing subsequences exist?"
+  ],
+  "relatedProblemIds": [
+    "binary-search-boundary",
+    "house-robber-dp",
+    "coin-change-min-dp"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

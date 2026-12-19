@@ -413,6 +413,13 @@ export function ProblemsHubClient({
             </button>
 
             <Link
+              href="/learn"
+              className="btn-tactile hidden min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] sm:inline-flex"
+            >
+              <span>Learn</span>
+            </Link>
+
+            <Link
               href="/studio"
               className="btn-tactile hidden min-h-[32px] items-center gap-1.5 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-2.5 text-xs font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-inset)] sm:inline-flex"
             >
@@ -566,6 +573,12 @@ export function ProblemsHubClient({
                 );
               })}
             </select>
+            <Link
+              href="/learn"
+              className="inline-flex h-10 shrink-0 items-center rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)]"
+            >
+              <span>Learn</span>
+            </Link>
             <Link
               href="/studio"
               className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--ink-primary)]"

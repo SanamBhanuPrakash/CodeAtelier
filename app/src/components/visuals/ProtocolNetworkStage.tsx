@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { GitCommitHorizontal, Network } from "lucide-react";
+import type { ExplanationDepth } from "@/lib/explanation-engine";
 import type { CompiledEventsArtifact, WorkbenchProblem } from "@/lib/schemas";
 import type { MaterializedStep } from "@/lib/stepper-store";
 import {
@@ -11,6 +12,7 @@ import {
   type BlueprintStationId,
 } from "@/lib/trace-narration";
 import { SequenceDiagramView } from "./SequenceDiagramView";
+import { VisualExplanationFooter } from "./VisualExplanationFooter";
 
 export interface ProtocolNetworkStageProps {
   artifact?: CompiledEventsArtifact | null | undefined;
@@ -22,7 +24,17 @@ export interface ProtocolNetworkStageProps {
   onSeekStep?: ((stepIndex: number) => void) | undefined;
   compact?: boolean | undefined;
   voice?: "story" | "plain" | undefined;
+  depth?: ExplanationDepth | undefined;
+  theme?: "light" | "dark" | undefined;
 }
+
+const FRIENDLY_STATION_NAMES: Record<BlueprintStationId, string> = {
+  code_laptop: "Your Code",
+  alu_router: "Calculator",
+  array_conveyor: "List / Array",
+  dict_tower: "Hash Map",
+  error_gate: "Error Guard",
+};
 
 const STATION_COORDS: Record<BlueprintStationId, { x: number; y: number }> = {
   code_laptop: { x: 105, y: 195 },
@@ -47,6 +59,8 @@ export function ProtocolNetworkStage({
   onSeekStep,
   compact = false,
   voice = "plain",
+  depth = "standard",
+  theme = "dark",
 }: ProtocolNetworkStageProps) {
   const [subMode, setSubMode] = useState<"network" | "sequence">("network");
 
@@ -178,6 +192,9 @@ export function ProtocolNetworkStage({
           artifact={artifact}
           currentStepIndex={currentStepIndex}
           onSeekStep={onSeekStep ?? (() => {})}
+          voice={voice}
+          depth={depth}
+          theme={theme}
         />
       ) : (
         <div className="space-y-0">
@@ -238,35 +255,35 @@ export function ProtocolNetworkStage({
                         strokeWidth={isEndpoint ? 2 : 1.2}
                       />
                       <rect
-                        x={-36}
-                        y={-13}
-                        width={72}
-                        height={24}
+                        x={-48}
+                        y={-15}
+                        width={96}
+                        height={28}
                         rx={5}
                         fill="#0B1222"
                         stroke={stroke}
-                        strokeWidth={1}
+                        strokeWidth={1.2}
                       />
                       <text
                         x={0}
-                        y={-1}
+                        y={-2}
                         textAnchor="middle"
-                        fontSize={9}
+                        fontSize={9.5}
                         fontWeight={700}
-                        fontFamily="monospace"
+                        fontFamily="ui-sans-serif, system-ui, sans-serif"
                         fill="#F1F5F9"
                       >
-                        {st.label}
+                        {FRIENDLY_STATION_NAMES[st.id] ?? st.label}
                       </text>
                       <text
                         x={0}
-                        y={8}
+                        y={9}
                         textAnchor="middle"
                         fontSize={7.5}
                         fontFamily="monospace"
                         fill={st.errored ? "#FCA5A5" : "#93C5FD"}
                       >
-                        {st.metricBadge.slice(0, 14)}
+                        {st.metricBadge.slice(0, 16)}
                       </text>
                     </g>
                   );
@@ -332,7 +349,7 @@ export function ProtocolNetworkStage({
                       {effectiveEdge.opTag}
                     </span>
                     <span className="text-[#94A3B8]">
-                      {effectiveEdge.from.replace("_", " ")} &rarr; {effectiveEdge.to.replace("_", " ")}
+                      {FRIENDLY_STATION_NAMES[effectiveEdge.from]} &rarr; {FRIENDLY_STATION_NAMES[effectiveEdge.to]}
                     </span>
                   </div>
                   <div className="font-mono text-[11px] text-[#E2E8F0] break-words">
@@ -397,6 +414,20 @@ export function ProtocolNetworkStage({
                 </table>
               </div>
             </div>
+          ) : null}
+          {!compact ? (
+            <VisualExplanationFooter
+              title="Execution Bus Topology"
+              depth={depth}
+              voice={voice}
+              liveMetricLabel="Active hop"
+              liveMetricValue={`${FRIENDLY_STATION_NAMES[effectiveEdge.from]} → ${FRIENDLY_STATION_NAMES[effectiveEdge.to]}`}
+              whatPlain={`At line ${flowModel.packetLine}, operation \`${effectiveEdge.opTag}\` travels from ${FRIENDLY_STATION_NAMES[effectiveEdge.from]} to ${FRIENDLY_STATION_NAMES[effectiveEdge.to]} carrying \`${effectiveEdge.packetDetail}\`.`}
+              whatStory={`Think of your program like a message bus: right now a ${effectiveEdge.opTag} packet just left ${FRIENDLY_STATION_NAMES[effectiveEdge.from]} headed for ${FRIENDLY_STATION_NAMES[effectiveEdge.to]}!`}
+              beginnerTip="Switch to the SEQUENCE tab above to read every message hop top-to-bottom like a chat transcript."
+              whyThisViewHelps="Groups raw Python statements into hardware-like stations (Code, Calculator, List, Hash Map, Error Guard) so data movement stands out."
+              deepNote={`Derived from \`deriveBlueprintFlow\` inspecting AST/line diffs and \`heapDelta\` events per frame (${timelineRows.length} rows indexed).`}
+            />
           ) : null}
         </div>
       )}

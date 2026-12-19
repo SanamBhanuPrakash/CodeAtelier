@@ -1,16 +1,21 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import type { ExplanationDepth } from "@/lib/explanation-engine";
 import { formatTaggedPyValue } from "@/lib/py-format";
 import type { WorkbenchProblem } from "@/lib/schemas";
 import type { MemoryFlowModel } from "@/lib/trace-narration";
 import { getVizThemePalette } from "@/lib/viz-tokens";
+import { VisualExplanationFooter } from "./VisualExplanationFooter";
 
 export interface VerletPointerGraphProps {
   memFlow: MemoryFlowModel | null;
   problem?: WorkbenchProblem | undefined;
   theme?: "light" | "dark";
   paused?: boolean;
+  voice?: "story" | "plain" | undefined;
+  depth?: ExplanationDepth | undefined;
 }
 
 interface VerletCardNode {
@@ -122,12 +127,15 @@ export function VerletPointerGraph({
   problem,
   theme = "light",
   paused = false,
+  voice = "plain",
+  depth = "standard",
 }: VerletPointerGraphProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const nodePosCacheRef = useRef<Map<string, { x: number; y: number; ox: number; oy: number }>>(new Map());
   const [nodeCount, setNodeCount] = useState(0);
   const [isPreviewFallback, setIsPreviewFallback] = useState(false);
+  const [layoutEpoch, setLayoutEpoch] = useState(0);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -724,24 +732,44 @@ export function VerletPointerGraph({
       canvas.removeEventListener("pointercancel", releasePointer);
       canvas.removeEventListener("lostpointercapture", releasePointer);
     };
-  }, [memFlow, problem, theme, paused]);
+  }, [memFlow, problem, theme, paused, layoutEpoch]);
+
+  const handleResetLayout = () => {
+    nodePosCacheRef.current.clear();
+    setLayoutEpoch((n) => n + 1);
+  };
 
   return (
     <div
-      ref={containerRef}
-      className="relative h-full min-h-[320px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--stage-bg)]"
+      className="flex flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
       data-engine="verlet_spring_graph"
     >
+      <div
+        ref={containerRef}
+        className="relative h-[320px] w-full overflow-hidden bg-[var(--stage-bg)]"
+      >
       <canvas
         ref={canvasRef}
         className="absolute inset-0 block h-full w-full touch-none cursor-grab active:cursor-grabbing"
         aria-label="Interactive Verlet Force Pointer Graph"
       />
-      {isPreviewFallback ? (
-        <div className="pointer-events-none absolute top-2.5 left-3 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--ink-secondary)]">
-          Previewing Example 1 (step into function to trace live allocations)
-        </div>
-      ) : null}
+      <div className="pointer-events-none absolute top-2.5 left-3 right-3 flex items-center justify-between gap-2">
+        {isPreviewFallback ? (
+          <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2.5 py-1 font-mono text-[10px] font-medium text-[var(--ink-secondary)]">
+            Previewing Example 1 (step into function to trace live allocations)
+          </div>
+        ) : (
+          <span />
+        )}
+        <button
+          type="button"
+          onClick={handleResetLayout}
+          className="pointer-events-auto inline-flex min-h-[26px] items-center gap-1 rounded border border-[var(--border-control)] bg-[var(--bg-surface)]/95 px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
+        >
+          <RotateCcw className="size-3" aria-hidden="true" />
+          <span>Reset Layout</span>
+        </button>
+      </div>
       <div className="pointer-events-none absolute bottom-2.5 left-3 right-3 flex items-center justify-between font-mono text-[11px]">
         <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)]/95 px-2 py-0.5 text-[var(--ink-secondary)]">
           FORCE POINTER GRAPH &bull; {nodeCount} CARDS
@@ -750,6 +778,20 @@ export function VerletPointerGraph({
           DRAG ANY STACK OR HEAP CARD
         </span>
       </div>
+      </div>
+
+      <VisualExplanationFooter
+        title="Force Pointer Graph"
+        depth={depth}
+        voice={voice}
+        liveMetricLabel="Active cards"
+        liveMetricValue={`${nodeCount} stack & heap nodes`}
+        whatPlain="Each spring line connects a variable name inside a stack frame to the object it actually points to in heap memory. Drag any card to untangle shared references (aliases)."
+        whatStory="Think of variables as name tags tied with rubber strings to storage boxes: if two tags pull on the same box, changing that box updates what both tags see!"
+        beginnerTip="Drag two cards apart to see which string stretches with them — shared boxes are connected by multiple strings."
+        whyThisViewHelps="Interactive physics makes aliasing and nested references effortless to test by hand instead of guessing."
+        deepNote="Integrated with damped Verlet position updates; stops its `requestAnimationFrame` loop once equilibrium motion falls below 0.08px per frame."
+      />
     </div>
   );
 }

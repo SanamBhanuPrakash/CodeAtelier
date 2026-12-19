@@ -76,7 +76,7 @@ test.describe("CodeAtelier Wave 3 — Architectural UI, 12 Lenses, Accessibility
     await page.goto("/problems", { waitUntil: "domcontentloaded" });
 
     await expect(page.getByRole("heading", { name: /14-Pattern Training & Mastery Hub/i })).toBeVisible();
-    await expect(page.getByRole("tab", { name: /All 44 Problems/i })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /All 52 Problems/i })).toBeVisible();
 
     // Difficulty filter works cleanly
     await page.getByRole("button", { name: "hard" }).click();
@@ -493,6 +493,75 @@ test.describe("CodeAtelier Wave 3 — Architectural UI, 12 Lenses, Accessibility
       expect(
         severe,
         `Wave 5 Active Do (${scheme}) WCAG violations: ${JSON.stringify(severe.map((v) => ({ id: v.id, help: v.help })))}`
+      ).toEqual([]);
+    }
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("9. Wave 5.5 + Wave 6 — Unclipped Lenses Popover, Beginner Call Sequence, Expand Full CAD Modal, 3D Footer & /learn Foundations", async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+
+    // 1. All 12 Lenses popover renders full "4 + 3 + 5" badge without clipping
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await page.goto("/solve/trapping-rain-water-hard", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: /All 12 Lenses/i }).click();
+    const menu = page.getByRole("menu", { name: "All 12 Visual Lenses" });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByText("4 + 3 + 5", { exact: true })).toBeVisible();
+    const menuBox = await menu.boundingBox();
+    expect(menuBox?.width ?? 0).toBeGreaterThanOrEqual(420);
+
+    // 2. Call Sequence beginner redesign renders friendly actors & step hero card
+    await menu.getByRole("menuitem", { name: /Call Sequence/i }).click();
+    await expect(page.getByTestId("sequence-step-hero")).toBeVisible();
+    await expect(page.getByText("1. Your Code").first()).toBeVisible();
+    await expect(page.getByText("2. Calculator").first()).toBeVisible();
+    await expect(page.getByText("3. Memory").first()).toBeVisible();
+    await expect(page.getByText("4. Output").first()).toBeVisible();
+
+    // 3. Isometric Flow CAD opens fullscreen modal and restores cleanly on Esc
+    await page.getByRole("button", { name: /All 12 Lenses/i }).click();
+    await page.getByRole("menuitem", { name: /Isometric Flow CAD/i }).click();
+    await expect(page.getByRole("button", { name: "Expand Full CAD" })).toBeVisible();
+    await page.getByRole("button", { name: "Expand Full CAD" }).click();
+    await expect(page.getByTestId("paper-cad-fullscreen-modal")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("paper-cad-fullscreen-modal")).toBeHidden();
+
+    // 4. 3D Space on Rain Water renders domain-aware Cobalt water footer
+    await page.getByRole("tab", { name: "3D Space" }).click();
+    await expect(page.getByTestId("spatial-structure-footer")).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByTestId("spatial-structure-footer")).toContainText(/water/i);
+
+    // 5. Wave 6 /learn Foundations Academy (20 modules, diagnostic quiz, mobile zero overflow, Light & Dark Axe)
+    await page.goto("/learn", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: /Interactive Foundations Academy/i }).first()).toBeVisible();
+
+    // Mobile zero horizontal overflow
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    // Light & Dark Axe WCAG 2.2 AA check on /learn
+    await page.setViewportSize({ width: 1280, height: 800 });
+    for (const scheme of ["light", "dark"] as const) {
+      await page.evaluate((s) => {
+        document.documentElement.dataset.theme = s;
+      }, scheme);
+      await page.waitForTimeout(150);
+      const axeResults = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .disableRules(["color-contrast-enhanced"])
+        .analyze();
+      const severe = axeResults.violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious"
+      );
+      expect(
+        severe,
+        `/learn (${scheme}) WCAG violations: ${JSON.stringify(severe.map((v) => ({ id: v.id, help: v.help, nodes: v.nodes.slice(0, 2).map((n) => n.html) })))}`
       ).toEqual([]);
     }
 

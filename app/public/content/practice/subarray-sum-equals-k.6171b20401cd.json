@@ -1,0 +1,329 @@
+{
+  "id": "subarray-sum-equals-k",
+  "title": "Contiguous Sum Target Count",
+  "sourceRef": "CodeAtelier Mastery · Arrays & Hashing",
+  "patternId": "arrays-hashing",
+  "patternTag": "Prefix Sums & Hashing",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "count_subarrays_sum_k",
+  "oracleMode": "exact",
+  "oneLiner": "Count contiguous slices hitting target sum using prefix-sum frequencies.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "contentHash": "6171b20401cd",
+  "rawStatement": "Count how many non-empty contiguous slices of integer array `nums` add up to exact total `k` (elements may be zero or negative).",
+  "statement": {
+    "original": "Count how many non-empty contiguous slices of integer array `nums` add up to exact total `k` (elements may be zero or negative).",
+    "plain": "Maintain a running `prefix` sum and a frequency map seeded with `{0: 1}`. At each step, add `counts.get(prefix - k, 0)` to the answer before recording the new `prefix`.",
+    "story": "Track cumulative ledger checkpoints along the tape. Every time an earlier checkpoint equals `current - k`, the segment between them hits exact total `k`—even across dips and zeros.",
+    "breaks": "Breaks if you use a shrinking sliding window (negatives invalidate monotonic sums) or omit seeding `{0: 1}` (misses slices starting at index `0`)."
+  },
+  "asked": {
+    "inputShape": "`nums: list[int]`, `k: int`",
+    "outputShape": "`int` count of non-empty contiguous slices summing to `k`",
+    "hiddenRules": [
+      {
+        "id": "allow-negatives-and-zero",
+        "clause": "negative integers and zeros invalidate shrinking sliding windows",
+        "highlightExampleTokens": [
+          "[1, -1, 0]",
+          "k = 0",
+          "prefix - k"
+        ],
+        "plainExplain": "Adding more items can shrink or hold a running sum steady, so window pointers cannot skip states safely.",
+        "storyExplain": "Because debits and zero-value entries appear on the tape, totals bounce up and down instead of climbing smoothly."
+      },
+      {
+        "id": "seed-zero-prefix",
+        "clause": "seed prefix frequency map with `{0: 1}` before reading element `0`",
+        "highlightExampleTokens": [
+          "{0: 1}",
+          "[1, 1, 1]",
+          "k = 2"
+        ],
+        "plainExplain": "A slice spanning `0..i` has `prefix == k`, which queries `prefix - k == 0` in the map.",
+        "storyExplain": "Record one empty starting checkpoint at balance `0` so slices beginning at slot `0` get counted."
+      }
+    ],
+    "glossaryWords": [
+      "contiguous slice",
+      "prefix sum"
+    ]
+  },
+  "starterCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_subarrays_sum_k(nums, k) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function count_subarrays_sum_k(nums: number[], k: number): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_subarrays_sum_k(vector<int>& nums, int k) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int count_subarrays_sum_k(int[] nums, int k) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func count_subarrays_sum_k(nums []int, k int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    counts: dict[int, int] = {0: 1}\n    prefix = 0\n    total = 0\n    for x in nums:\n        prefix += x\n        need = prefix - k\n        total += counts.get(need, 0)\n        counts[prefix] = counts.get(prefix, 0) + 1\n    return total",
+    "javascript": "function count_subarrays_sum_k(nums, k) {\n  const counts = new Map();\n  counts.set(0, 1);\n  let prefix = 0;\n  let total = 0;\n  for (const x of nums) {\n    prefix += x;\n    const need = prefix - k;\n    if (counts.has(need)) {\n      total += counts.get(need);\n    }\n    const prev = counts.has(prefix) ? counts.get(prefix) : 0;\n    counts.set(prefix, prev + 1);\n  }\n  return total;\n}",
+    "typescript": "function count_subarrays_sum_k(nums: number[], k: number): number {\n  const counts = new Map<number, number>();\n  counts.set(0, 1);\n  let prefix: number = 0;\n  let total: number = 0;\n  for (const x of nums) {\n    prefix += x;\n    const need: number = prefix - k;\n    if (counts.has(need)) {\n      total += counts.get(need)!;\n    }\n    const prev: number = counts.has(prefix) ? counts.get(prefix)! : 0;\n    counts.set(prefix, prev + 1);\n  }\n  return total;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_subarrays_sum_k(vector<int>& nums, int k) {\n        unordered_map<int, int> counts;\n        counts[0] = 1;\n        int prefix = 0;\n        int total = 0;\n        for (int x : nums) {\n            prefix += x;\n            int need = prefix - k;\n            if (counts.count(need)) {\n                total += counts[need];\n            }\n            counts[prefix] = counts[prefix] + 1;\n        }\n        return total;\n    }\n};",
+    "java": "class Solution {\n    public int count_subarrays_sum_k(int[] nums, int k) {\n        Map<Integer, Integer> counts = new HashMap<>();\n        counts.put(0, 1);\n        int prefix = 0;\n        int total = 0;\n        for (int x : nums) {\n            prefix += x;\n            int need = prefix - k;\n            total += counts.getOrDefault(need, 0);\n            counts.put(prefix, counts.getOrDefault(prefix, 0) + 1);\n        }\n        return total;\n    }\n}",
+    "go": "func count_subarrays_sum_k(nums []int, k int) int {\n    counts := make(map[int]int)\n    counts[0] = 1\n    prefix := 0\n    total := 0\n    for _, x := range nums {\n        prefix += x\n        need := prefix - k\n        if c, okNeed := counts[need]; okNeed {\n            total += c\n        }\n        prev := 0\n        if p, okPrev := counts[prefix]; okPrev {\n            prev = p\n        }\n        counts[prefix] = prev + 1\n    }\n    return total\n}"
+  },
+  "userCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    \"\"\"Return count of non-empty contiguous slices in nums whose sum equals k.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ssk-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            1,
+            1
+          ]
+        },
+        2
+      ],
+      "expected": 2,
+      "label": "Overlapping positive slices"
+    },
+    {
+      "id": "ssk-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        },
+        3
+      ],
+      "expected": 2,
+      "label": "Prefix pair and singleton"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ssk-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            -1,
+            0
+          ]
+        },
+        0
+      ],
+      "expected": 3,
+      "label": "Negatives and zero cancel out"
+    },
+    {
+      "id": "ssk-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4,
+            7,
+            -2,
+            2,
+            1,
+            4,
+            2
+          ]
+        },
+        7
+      ],
+      "expected": 6,
+      "label": "Repeated prefix totals with dip"
+    },
+    {
+      "id": "ssk-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            -2,
+            -1,
+            2,
+            1
+          ]
+        },
+        0
+      ],
+      "expected": 1,
+      "label": "Full-array zero cancellation"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ssk-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            0,
+            0,
+            0
+          ]
+        },
+        0
+      ],
+      "expected": 6,
+      "label": "All zeros triangular count"
+    },
+    {
+      "id": "ssk-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        0
+      ],
+      "expected": 0,
+      "label": "Empty input yields zero"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "sliding-window-positive-only",
+      "name": "Robot A (Shrinking Sliding Window)",
+      "misconceptionSummary": "Assumes adding elements never lowers the running sum, so it shrinks left whenever sum exceeds k.",
+      "buggyPython": "def count_subarrays_sum_k(nums, k):\n    left = 0\n    win = 0\n    total = 0\n    for right, x in enumerate(nums):\n        win += x\n        while left <= right and win > k:\n            win -= nums[left]\n            left += 1\n        if left <= right and win == k:\n            total += 1\n    return total",
+      "whyCaughtPlain": "On `[1, -1, 0], k = 0`, shrinking past `1` misses valid cancelling slices and returns `2` instead of `3`.",
+      "whyCaughtStory": "Dumped the ledger window as soon as balance went above target, forgetting later negative values bring it back down.",
+      "violatedRuleId": "allow-negatives-and-zero"
+    },
+    {
+      "id": "missing-zero-prefix",
+      "name": "Robot B (Unseeded Prefix Map)",
+      "misconceptionSummary": "Starts `counts` empty instead of seeding `{0: 1}` for slices anchored at index `0`.",
+      "buggyPython": "def count_subarrays_sum_k(nums, k):\n    counts = {}\n    prefix = 0\n    total = 0\n    for x in nums:\n        prefix += x\n        total += counts.get(prefix - k, 0)\n        counts[prefix] = counts.get(prefix, 0) + 1\n    return total",
+      "whyCaughtPlain": "On `[1, 1, 1], k = 2`, misses `[1, 1]` at indices `0..1` and reports `1` instead of `2`.",
+      "whyCaughtStory": "Forgot to mark the starting balance of `0`, so trips starting from the very first slot went uncounted.",
+      "violatedRuleId": "seed-zero-prefix"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    total = 0\n    n = len(nums)\n    for i in range(n):\n        for j in range(i, n):\n            slice_sum = 0\n            for p in range(i, j + 1):\n                slice_sum += nums[p]\n            if slice_sum == k:\n                total += 1\n    return total",
+      "subgoals": [
+        {
+          "label": "1. Initialize counter & array length",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Start match count at `0` and cache `len(nums)` for loop boundaries.",
+          "storyWhy": "Reset the tally sheet before scanning every contiguous slice."
+        },
+        {
+          "label": "2. Enumerate and re-sum every slice",
+          "startLine": 4,
+          "endLine": 8,
+          "plainWhy": "Loop over all `(i, j)` pairs and sum `nums[i..j]` from scratch.",
+          "storyWhy": "Add up each candidate segment one element at a time."
+        },
+        {
+          "label": "3. Tally exact matches & return total",
+          "startLine": 9,
+          "endLine": 11,
+          "plainWhy": "Increment `total` whenever `slice_sum == k` and return the final count.",
+          "storyWhy": "Check off every slice landing on `k` and report the total."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^3)",
+        "space": "O(1)",
+        "plain": "Three nested loops re-sum overlapping ranges repeatedly with constant extra memory.",
+        "story": "Re-adds the same ledger entries over and over for every pair of endpoints."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    total = 0\n    n = len(nums)\n    for i in range(n):\n        running = 0\n        for j in range(i, n):\n            running += nums[j]\n            if running == k:\n                total += 1\n    return total",
+      "subgoals": [
+        {
+          "label": "1. Seed counter & outer length",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Prepare `total = 0` and loop bound `n`.",
+          "storyWhy": "Clear the tally before testing each starting position."
+        },
+        {
+          "label": "2. Extend running sum per start index",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "Accumulate `running += nums[j]` in O(1) per right endpoint instead of rescanning.",
+          "storyWhy": "Keep a rolling subtotal from start `i` forward instead of starting over."
+        },
+        {
+          "label": "3. Count target hits & return",
+          "startLine": 8,
+          "endLine": 10,
+          "plainWhy": "Increment `total` every time `running` equals `k` (continue scanning in case later zeros/negatives hit `k` again).",
+          "storyWhy": "Note every hit without stopping early, since later entries can bring the total right back to `k`."
+        }
+      ],
+      "complexity": {
+        "time": "O(N^2)",
+        "space": "O(1)",
+        "plain": "Eliminates the innermost summation loop while still checking every `(i, j)` pair.",
+        "story": "Carries each subtotal forward smoothly, cutting cubic work down to quadratic."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_subarrays_sum_k(nums: list[int], k: int) -> int:\n    counts: dict[int, int] = {0: 1}\n    prefix = 0\n    total = 0\n    for x in nums:\n        prefix += x\n        need = prefix - k\n        total += counts.get(need, 0)\n        counts[prefix] = counts.get(prefix, 0) + 1\n    return total",
+      "subgoals": [
+        {
+          "label": "1. Seed prefix frequency map with {0: 1}",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Initialize empty-prefix count `0 -> 1` plus running sum and match total.",
+          "storyWhy": "Log the starting balance of zero once so slices from index `0` match cleanly."
+        },
+        {
+          "label": "2. Query complementary prior prefixes",
+          "startLine": 5,
+          "endLine": 8,
+          "plainWhy": "Advance `prefix` and add how many prior checkpoints equal `prefix - k` BEFORE inserting current `prefix`.",
+          "storyWhy": "Count how many earlier checkpoints sit exactly `k` below today's total (handling `k = 0` without self-matching)."
+        },
+        {
+          "label": "3. Record current prefix & return",
+          "startLine": 9,
+          "endLine": 10,
+          "plainWhy": "Increment `counts[prefix]` for future indices and return accumulated `total`.",
+          "storyWhy": "Stamp today's balance into the ledger and hand back the final match count."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "One linear scan with O(1) average hash lookups per element, storing up to N distinct prefix totals.",
+        "story": "Looks up exact prior balances instantaneously in a ledger map during a single pass."
+      }
+    }
+  ],
+  "followUps": [
+    "How would you adapt this prefix-sum map to return the length of the longest contiguous slice summing to k instead of the count?",
+    "If you want to count slices whose sum is divisible by k, what transformation turns prefix totals into dictionary keys (mind negative modulo rules)?"
+  ],
+  "relatedProblemIds": [
+    "two-sum-index-lookup",
+    "sum-range-loop-basics",
+    "longest-unique-window"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

@@ -576,7 +576,8 @@ export function StageOrchestrator({
       const btn = lensTriggerRef.current;
       if (!btn) return;
       const rect = btn.getBoundingClientRect();
-      setPopoverCoords(computeAnchoredPopoverPosition(rect, 356, 460, 12));
+      const targetW = Math.min(452, Math.max(290, window.innerWidth - 24));
+      setPopoverCoords(computeAnchoredPopoverPosition(rect, targetW, 500, 12));
     };
     reposition();
     window.addEventListener("resize", reposition);
@@ -880,13 +881,13 @@ export function StageOrchestrator({
             top: popoverCoords.top,
             left: popoverCoords.left,
             maxHeight: popoverCoords.maxHeight,
-            width: Math.min(356, typeof window !== "undefined" ? window.innerWidth - 24 : 356),
+            width: Math.min(452, typeof window !== "undefined" ? Math.max(290, window.innerWidth - 24) : 452),
           }}
           className="z-50 flex flex-col overflow-hidden rounded-lg border border-[var(--border-control)] bg-[var(--bg-elevated)] shadow-xl"
         >
-          <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-3 py-2">
-            <span className="text-xs font-semibold text-[var(--ink-primary)]">All 12 Visual Lenses</span>
-            <span className="font-mono text-[10px] text-[var(--ink-muted)]">4 + 3 + 5</span>
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-3.5 py-2.5">
+            <span className="text-xs font-semibold text-[var(--ink-primary)] whitespace-nowrap">All 12 Visual Lenses</span>
+            <span className="shrink-0 whitespace-nowrap font-mono text-[10px] font-semibold text-[var(--ink-muted)]">4 + 3 + 5</span>
           </div>
 
           <div className="flex-1 space-y-3 overflow-y-auto p-2">
@@ -928,12 +929,12 @@ export function StageOrchestrator({
                         <span className="mt-0.5 text-[var(--accent-primary)]">{renderLensIcon(eng.id)}</span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="truncate text-xs font-semibold">{eng.title}</span>
-                            <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1 font-mono text-[9px] font-semibold text-[var(--ink-muted)]">
+                            <span className="text-xs font-semibold leading-snug">{eng.title}</span>
+                            <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-[1px] font-mono text-[9px] font-semibold text-[var(--ink-muted)]">
                               {eng.badge}
                             </span>
                           </div>
-                          <div className="truncate text-[11px] text-[var(--ink-secondary)]">
+                          <div className="mt-0.5 text-[11px] leading-snug text-[var(--ink-secondary)]">
                             {eng.subtitle}
                           </div>
                         </div>
@@ -1320,8 +1321,11 @@ export function StageOrchestrator({
         ) : activeEngine === "spatial_3d_memory" ? (
           <SpatialMemoryDiorama
             memFlow={memFlow}
+            sceneModel={sceneModel}
             problem={problem}
             theme={theme}
+            voice={voice}
+            depth={depth}
             onFallbackTo2D={() => setActiveEngine("paper_cad")}
           />
         ) : activeEngine === "caliper_3d_sculptor" ? (
@@ -1329,14 +1333,19 @@ export function StageOrchestrator({
             sceneModel={sceneModel}
             problem={problem}
             theme={theme}
+            voice={voice}
+            depth={depth}
           />
         ) : activeEngine === "recursion_3d_tower" ? (
           <RecursionExtrusionTower
             memFlow={memFlow}
+            sceneModel={sceneModel}
             currentStepIndex={curStepIndex}
             artifact={effectiveArtifact}
             problem={problem}
             theme={theme}
+            voice={voice}
+            depth={depth}
           />
         ) : activeEngine === "paper_cad" ? (
           <PaperCadExplainer
@@ -1348,6 +1357,7 @@ export function StageOrchestrator({
             currentStepIndex={curStepIndex}
             totalSteps={totalSteps}
             voice={voice}
+            depth={depth}
             theme={theme}
           />
         ) : activeEngine === "particle_field" ? (
@@ -1399,6 +1409,9 @@ export function StageOrchestrator({
                 artifact={effectiveArtifact}
                 currentStepIndex={curStepIndex}
                 onSeekStep={seekAnyStep}
+                voice={voice}
+                depth={depth}
+                theme={theme}
               />
             ) : (
               <MemoryFlowStage
@@ -1415,7 +1428,7 @@ export function StageOrchestrator({
             )}
           </div>
         ) : activeEngine === "verlet_spring_graph" ? (
-          <VerletPointerGraph memFlow={memFlow} problem={problem} theme={theme} />
+          <VerletPointerGraph memFlow={memFlow} problem={problem} theme={theme} voice={voice} depth={depth} />
         ) : activeEngine === "protocol_network" ? (
           <ProtocolNetworkStage
             artifact={effectiveArtifact}
@@ -1426,6 +1439,8 @@ export function StageOrchestrator({
             currentStepIndex={curStepIndex}
             onSeekStep={seekAnyStep}
             voice={voice}
+            depth={depth}
+            theme={theme}
           />
         ) : activeEngine === "instanced_swarm" ? (
           <InstancedSwarmStage
@@ -1433,6 +1448,8 @@ export function StageOrchestrator({
             currentStepIndex={curStepIndex}
             problem={problem}
             theme={theme}
+            voice={voice}
+            depth={depth}
           />
         ) : activeEngine === "video_reel" ? (
           <ConceptVideoReel problem={problem} voice={voice} theme={theme} depth={depth} />

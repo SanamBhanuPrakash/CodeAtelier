@@ -1,0 +1,255 @@
+{
+  "order": 48,
+  "id": "counting-bits-dp",
+  "title": "Cumulative Popcount Table",
+  "sourceRef": "CodeAtelier Mastery · 1-D DP",
+  "patternId": "1d-dp",
+  "patternTag": "Bit Manipulation DP",
+  "difficulty": "easy",
+  "mode": "function",
+  "entryFunction": "count_set_bits",
+  "oracleMode": "exact",
+  "oneLiner": "Reuse half-value popcounts via dp[i] = dp[i >> 1] + (i & 1) in one linear pass.",
+  "timeTarget": "O(N)",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Build a list of length `n + 1` where slot `i` (`0 <= i <= n`) records how many `1` bits appear in the unsigned binary representation of `i`.",
+  "statement": {
+    "original": "Build a list of length `n + 1` where slot `i` (`0 <= i <= n`) records how many `1` bits appear in the unsigned binary representation of `i`.",
+    "plain": "Allocate `dp` of size `n + 1` with `dp[0] = 0`. For each `i` from `1` to `n`, right-shifting drops only the last bit, so `dp[i] = dp[i >> 1] + (i & 1)`.",
+    "story": "Every number's binary pattern is just `i // 2` with one extra coin bit taped to the right end. Copy the already-solved answer for `i >> 1`, then add `1` if `i` is odd.",
+    "breaks": "Breaks if you loop only up to `n - 1` (omitting `dp[n]`), or forget `+ (i & 1)` (leaving every slot stuck at `dp[0] == 0`)."
+  },
+  "asked": {
+    "inputShape": "`n: int` (`n >= 0`)",
+    "outputShape": "`list[int]` of length `n + 1` holding popcount for every `0..n`",
+    "hiddenRules": [
+      {
+        "id": "include-both-zero-and-n",
+        "clause": "output covers every integer from `0` through `n` inclusively (`len == n + 1`)",
+        "highlightExampleTokens": [
+          "n = 0 -> [0]",
+          "range(1, n + 1)"
+        ],
+        "plainExplain": "For `n = 5`, six slots (`0, 1, 2, 3, 4, 5`) must be returned rather than five.",
+        "storyExplain": "Include both the empty start marker `0` and the top number `n` itself."
+      },
+      {
+        "id": "reuse-shifted-prefix",
+        "clause": "combine the right-shifted subproblem `dp[i >> 1]` with least-significant bit `(i & 1)`",
+        "highlightExampleTokens": [
+          "dp[i >> 1]",
+          "(i & 1)"
+        ],
+        "plainExplain": "Shifting `i` right drops its lowest bit; adding `i & 1` restores whether that dropped bit was `1`.",
+        "storyExplain": "Look up the prefix without its last digit, then tack on `1` if the number ends in `1`."
+      }
+    ],
+    "glossaryWords": [
+      "popcount",
+      "right shift"
+    ]
+  },
+  "starterCode": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_set_bits(n) {\n  // TODO: implement\n  return [];\n}",
+    "typescript": "function count_set_bits(n: number): number[] {\n  // TODO: implement\n  return [];\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> count_set_bits(int n) {\n        // TODO: implement\n        return {};\n    }\n};",
+    "java": "class Solution {\n    public int[] count_set_bits(int n) {\n        // TODO: implement\n        return new int[] {};\n    }\n}",
+    "go": "func count_set_bits(n int) []int {\n    // TODO: implement\n    return []int{}\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_set_bits(n: int) -> list[int]:\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        dp[i] = dp[i >> 1] + (i & 1)\n    return dp",
+    "javascript": "function count_set_bits(n) {\n  const dp = new Array(n + 1).fill(0);\n  for (let i = 1; i <= n; i++) {\n    dp[i] = dp[i >> 1] + (i & 1);\n  }\n  return dp;\n}",
+    "typescript": "function count_set_bits(n: number): number[] {\n  const dp: number[] = new Array(n + 1).fill(0);\n  for (let i = 1; i <= n; i++) {\n    dp[i] = dp[i >> 1] + (i & 1);\n  }\n  return dp;\n}",
+    "cpp": "class Solution {\npublic:\n    vector<int> count_set_bits(int n) {\n        vector<int> dp(n + 1, 0);\n        for (int i = 1; i <= n; i++) {\n            dp[i] = dp[i >> 1] + (i & 1);\n        }\n        return dp;\n    }\n};",
+    "java": "class Solution {\n    public int[] count_set_bits(int n) {\n        int[] dp = new int[n + 1];\n        for (int i = 1; i <= n; i++) {\n            dp[i] = dp[i >> 1] + (i & 1);\n        }\n        return dp;\n    }\n}",
+    "go": "func count_set_bits(n int) []int {\n    dp := make([]int, n+1)\n    for i := 1; i <= n; i++ {\n        dp[i] = dp[i>>1] + (i & 1)\n    }\n    return dp\n}"
+  },
+  "userCode": "def count_set_bits(n: int) -> list[int]:\n    \"\"\"Return list of length n + 1 where result[i] equals number of 1-bits in i.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "cb-e1",
+      "input": [2],
+      "expected": { "__pyType": "list", "items": [0, 1, 1] },
+      "label": "Small range 0..2"
+    },
+    {
+      "id": "cb-e2",
+      "input": [5],
+      "expected": { "__pyType": "list", "items": [0, 1, 1, 2, 1, 2] },
+      "label": "Standard range 0..5"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "cb-h1",
+      "input": [0],
+      "expected": { "__pyType": "list", "items": [0] },
+      "label": "Zero boundary"
+    },
+    {
+      "id": "cb-h2",
+      "input": [1],
+      "expected": { "__pyType": "list", "items": [0, 1] },
+      "label": "Single bit boundary"
+    },
+    {
+      "id": "cb-h3",
+      "input": [8],
+      "expected": { "__pyType": "list", "items": [0, 1, 1, 2, 1, 2, 2, 3, 1] },
+      "label": "Power-of-two reset at 8"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "cb-u1",
+      "input": [7],
+      "expected": { "__pyType": "list", "items": [0, 1, 1, 2, 1, 2, 2, 3] },
+      "label": "All-ones tail at 7"
+    },
+    {
+      "id": "cb-u2",
+      "input": [10],
+      "expected": { "__pyType": "list", "items": [0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2] },
+      "label": "Extended table 0..10"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "exclusive-upper-bound",
+      "name": "Robot A (Stops Before n)",
+      "misconceptionSummary": "Allocates `n` slots (`0..n-1`) instead of `n + 1` inclusive slots (`0..n`).",
+      "buggyPython": "def count_set_bits(n):\n    dp = [0] * n\n    for i in range(1, n):\n        dp[i] = dp[i >> 1] + (i & 1)\n    return dp",
+      "whyCaughtPlain": "On `n = 2`, returns `[0, 1]` missing `dp[2] = 1` (and returns `[]` for `n = 0`).",
+      "whyCaughtStory": "Stopped counting right before the last number, chopping off the final slot.",
+      "violatedRuleId": "include-both-zero-and-n"
+    },
+    {
+      "id": "missing-lsb-parity",
+      "name": "Robot B (Drops Parity Bit)",
+      "misconceptionSummary": "Copies `dp[i >> 1]` without adding the shifted-off lowest bit `(i & 1)`.",
+      "buggyPython": "def count_set_bits(n):\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        dp[i] = dp[i >> 1]\n    return dp",
+      "whyCaughtPlain": "Every slot inherits `dp[0] == 0`, returning all zeros for any `n`.",
+      "whyCaughtStory": "Threw away the final binary digit without checking if it was a `1`.",
+      "violatedRuleId": "reuse-shifted-prefix"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def count_set_bits(n: int) -> list[int]:\n    counts: list[int] = []\n    for i in range(n + 1):\n        x = i\n        ones = 0\n        while x > 0:\n            ones += x % 2\n            x //= 2\n        counts.append(ones)\n    return counts",
+      "subgoals": [
+        {
+          "label": "1. Prepare output & iterate 0..n",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Process every integer from `0` through `n` inclusively.",
+          "storyWhy": "Walk through every number from `0` up to `n` one by one."
+        },
+        {
+          "label": "2. Count set bits by dividing by 2",
+          "startLine": 4,
+          "endLine": 8,
+          "plainWhy": "Extract least-significant bit via `x % 2` and halve `x` until zero.",
+          "storyWhy": "Peel off binary digits from the right until nothing remains."
+        },
+        {
+          "label": "3. Append popcount & return table",
+          "startLine": 9,
+          "endLine": 10,
+          "plainWhy": "Store `ones` for `i` and return the complete list.",
+          "storyWhy": "Save each number's tallied `1`s and return the sheet."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N)",
+        "space": "O(N)",
+        "plain": "Inspects up to `log2(i)` bits independently for each integer `i`.",
+        "story": "Recounts every prefix of bits from scratch instead of looking up previous answers."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_set_bits(n: int) -> list[int]:\n    counts: list[int] = []\n    for i in range(n + 1):\n        x = i\n        ones = 0\n        while x > 0:\n            x &= x - 1\n            ones += 1\n        counts.append(ones)\n    return counts",
+      "subgoals": [
+        {
+          "label": "1. Loop each integer & seed counter",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Copy `i` into scratch variable `x` and reset `ones = 0`.",
+          "storyWhy": "Make a scratch copy of `i` before clearing its `1` bits."
+        },
+        {
+          "label": "2. Clear lowest set bit (Kernighan)",
+          "startLine": 6,
+          "endLine": 8,
+          "plainWhy": "`x &= x - 1` jumps directly over zero bits, looping once per set `1` bit.",
+          "storyWhy": "Snuff out the rightmost lit bulb in one shot instead of stepping past dark bulbs."
+        },
+        {
+          "label": "3. Append tally & return result",
+          "startLine": 9,
+          "endLine": 10,
+          "plainWhy": "Push `ones` into `counts` and return the array of size `n + 1`.",
+          "storyWhy": "Log how many bulbs were lit for each number."
+        }
+      ],
+      "complexity": {
+        "time": "O(N log N) worst",
+        "space": "O(N)",
+        "plain": "Faster on sparse numbers because loop count equals popcount, though still bounded by O(N log N) overall.",
+        "story": "Skips zero bits completely, yet still clears every `1` bit separately for each number."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_set_bits(n: int) -> list[int]:\n    dp = [0] * (n + 1)\n    for i in range(1, n + 1):\n        dp[i] = dp[i >> 1] + (i & 1)\n    return dp",
+      "subgoals": [
+        {
+          "label": "1. Allocate zero-seeded DP table",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Initialize length `n + 1` with base case `dp[0] = 0`.",
+          "storyWhy": "Start the lookup sheet with `0` requiring zero `1` bits."
+        },
+        {
+          "label": "2. Fill each slot from right-shifted prefix",
+          "startLine": 3,
+          "endLine": 4,
+          "plainWhy": "Reuse `dp[i >> 1]` in O(1) and add `1` iff the lowest bit `(i & 1)` is set.",
+          "storyWhy": "Copy the answer for half of `i`, then add `1` if `i` is odd."
+        },
+        {
+          "label": "3. Return completed popcount table",
+          "startLine": 5,
+          "endLine": 5,
+          "plainWhy": "Return `dp` covering every integer `0..n`.",
+          "storyWhy": "Hand back the filled binary table."
+        }
+      ],
+      "complexity": {
+        "time": "O(N)",
+        "space": "O(N)",
+        "plain": "Does strictly O(1) bitwise work per integer across `1..n`.",
+        "story": "Turns every number into one lookup plus one parity check."
+      }
+    }
+  ],
+  "followUps": [
+    "Can you derive the equivalent recurrence using Kernighan's trick `dp[i] = dp[i & (i - 1)] + 1` and verify why it is also strictly O(N)?",
+    "How would you compute the total number of set bits across `0..n` in O(log n) time and O(1) space without building the array?"
+  ],
+  "relatedProblemIds": [
+    "single-unique-xor",
+    "missing-number-xor",
+    "house-robber-dp"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

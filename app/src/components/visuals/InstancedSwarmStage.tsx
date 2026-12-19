@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import type { ExplanationDepth } from "@/lib/explanation-engine";
 import type { WorkbenchProblem } from "@/lib/schemas";
 import type { MemoryFlowModel } from "@/lib/trace-narration";
 import { getVizThemePalette } from "@/lib/viz-tokens";
@@ -14,6 +15,7 @@ import {
   type CameraPresetId,
   type OrbitalCameraController,
 } from "@/lib/webgl-context-pool";
+import { VisualExplanationFooter } from "./VisualExplanationFooter";
 
 export interface InstancedSwarmStageProps {
   memFlow: MemoryFlowModel | null;
@@ -21,6 +23,8 @@ export interface InstancedSwarmStageProps {
   problem?: WorkbenchProblem | undefined;
   theme?: "light" | "dark";
   paused?: boolean;
+  voice?: "story" | "plain" | undefined;
+  depth?: ExplanationDepth | undefined;
 }
 
 interface SwarmRuntime {
@@ -58,6 +62,8 @@ export function InstancedSwarmStage({
   currentStepIndex,
   theme = "light",
   paused = false,
+  voice = "plain",
+  depth = "standard",
 }: InstancedSwarmStageProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -116,8 +122,8 @@ export function InstancedSwarmStage({
       60
     );
 
-    const target = new THREE.Vector3(0.4, 0.35, 0);
-    const baseDist = 11.2;
+    const target = new THREE.Vector3(-0.35, 0.35, 0.25);
+    const baseDist = 13.6;
 
     const key = new THREE.DirectionalLight("#FFFFFF", isDark ? 1.55 : 1.35);
     key.position.set(-5, 9, 6);
@@ -175,12 +181,15 @@ export function InstancedSwarmStage({
       const activeIdx = stepRef.current % n;
       const spacing = 0.28;
 
-      // 0..n-1: O(N) Linear Vector Column on left
+      // 0..n-1: O(N) Linear Vector Column on left (centered cleanly inside viewport at N=8,12,16)
+      const matWidth = (n - 1) * spacing;
+      const linearX = -matWidth / 2 - 1.55;
+      const matStartX = -matWidth / 2 + 0.85;
       for (let i = 0; i < n; i += 1) {
         const isHit = i === activeIdx;
         const pulse = simActiveRef.current && !visState.reducedMotion ? Math.sin(timeSec * 3.5 + i * 0.45) * 0.08 : 0;
         const hScale = (isHit ? 2.2 : 1.0) + pulse;
-        dummy.position.set(-3.4, 0.14 * hScale, (i - (n - 1) / 2) * spacing);
+        dummy.position.set(linearX, 0.14 * hScale, (i - (n - 1) / 2) * spacing);
         dummy.scale.set(1.0, hScale, 1.0);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
@@ -188,7 +197,6 @@ export function InstancedSwarmStage({
 
       // n..n+n*n-1: O(N^2) Nested Matrix on right
       let idx = n;
-      const matStartX = -0.3;
       for (let r = 0; r < n; r += 1) {
         for (let c = 0; c < n; c += 1) {
           const activeCell = r === activeIdx || c === activeIdx;
@@ -406,9 +414,13 @@ export function InstancedSwarmStage({
     });
     const linearGeo = new THREE.PlaneGeometry(1.75, 0.88);
     const linearMat = new THREE.MeshBasicMaterial({ map: linearTex, toneMapped: false });
+    const spacing = 0.28;
+    const matWidth = (n - 1) * spacing;
+    const linearX = -matWidth / 2 - 1.55;
+    const matStartX = -matWidth / 2 + 0.85;
     const linearPlate = new THREE.Mesh(linearGeo, linearMat);
     linearPlate.rotation.x = -Math.PI / 2;
-    linearPlate.position.set(-3.4, 0.02, (n * 0.28) / 2 + 0.72);
+    linearPlate.position.set(linearX, 0.02, (n * spacing) / 2 + 0.72);
     rt.dynamicGroup.add(linearPlate);
 
     const quadTex = buildPlateTexture({
@@ -425,7 +437,7 @@ export function InstancedSwarmStage({
     const quadMat = new THREE.MeshBasicMaterial({ map: quadTex, toneMapped: false });
     const quadPlate = new THREE.Mesh(quadGeo, quadMat);
     quadPlate.rotation.x = -Math.PI / 2;
-    quadPlate.position.set(-0.3 + ((n - 1) * 0.28) / 2, 0.02, (n * 0.28) / 2 + 0.72);
+    quadPlate.position.set(matStartX + matWidth / 2, 0.02, (n * spacing) / 2 + 0.72);
     rt.dynamicGroup.add(quadPlate);
 
     rt.disposables.push(boxGeo, boxMat, linearTex, linearGeo, linearMat, quadTex, quadGeo, quadMat);
@@ -434,10 +446,13 @@ export function InstancedSwarmStage({
 
   return (
     <div
-      ref={containerRef}
-      className="relative h-full min-h-[340px] w-full overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--stage-bg)]"
+      className="flex flex-col overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]"
       data-engine="instanced_swarm"
     >
+      <div
+        ref={containerRef}
+        className="relative h-[340px] w-full overflow-hidden bg-[var(--stage-bg)]"
+      >
       <canvas
         ref={canvasRef}
         className="block h-full w-full touch-none cursor-grab active:cursor-grabbing"
@@ -509,6 +524,20 @@ export function InstancedSwarmStage({
           Drag to orbit &middot; Scroll to zoom
         </span>
       </div>
+      </div>
+
+      <VisualExplanationFooter
+        title="3D Big-O Scaling Swarm"
+        depth={depth}
+        voice={voice}
+        liveMetricLabel={`N=${effectiveN} ratio`}
+        liveMetricValue={`${effectiveN} vs ${effectiveN * effectiveN} (${effectiveN}x slower)`}
+        whatPlain={`Left shows one O(N) strip of ${effectiveN} cubes; right shows an O(N²) grid of ${effectiveN * effectiveN} cubes. Every highlighted cross-pair marks one extra comparison when nested loops rescan the array.`}
+        whatStory={`Imagine checking ${effectiveN} lockers in a single hallway walk (left) versus opening every possible pair of lockers across a giant floor grid (right) — ${effectiveN}× more work!`}
+        beginnerTip="Try switching N=8 → N=12 → N=16 and notice the left strip grows steadily while the right square explodes in area."
+        whyThisViewHelps="Seeing volume and area side-by-side makes quadratic blowup immediately memorable compared to formulas alone."
+        deepNote={`All ${effectiveN + effectiveN * effectiveN} blocks render inside a single WebGL2 \`InstancedMesh\` draw call using matrix transforms, keeping GPU cost O(1) draw calls.`}
+      />
     </div>
   );
 }

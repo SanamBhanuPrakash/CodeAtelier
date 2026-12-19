@@ -1,0 +1,381 @@
+{
+  "id": "knapsack-zero-one",
+  "title": "Single-Use Cargo Packing",
+  "sourceRef": "CodeAtelier Mastery · 2-D DP",
+  "patternId": "2d-dp-intervals",
+  "patternTag": "0/1 Knapsack DP",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "max_knapsack_value",
+  "oracleMode": "exact",
+  "oneLiner": "Sweep capacity backward so each item can be packed at most once in O(W) space.",
+  "timeTarget": "O(N * W)",
+  "spaceTarget": "O(W)",
+  "contentHash": "3e0f9588722e",
+  "rawStatement": "You have `weights` and `values` arrays describing distinct items (each usable at most once) and a crate limit `capacity`. Return the highest combined value whose total weight stays at or below `capacity`.",
+  "statement": {
+    "original": "You have `weights` and `values` arrays describing distinct items (each usable at most once) and a crate limit `capacity`. Return the highest combined value whose total weight stays at or below `capacity`.",
+    "plain": "Maintain 1D array `dp[c]` holding best value achievable within weight `c`. For each item `(w, v)`, sweep `c` downward from `capacity` to `w` setting `dp[c] = max(dp[c], dp[c - w] + v)`.",
+    "story": "Pack one unique item at a time onto a shelf of capacities `0..W`. Sweeping right-to-left ensures each weight slot looks only at totals from *previous* items, never double-packing the same item.",
+    "breaks": "Breaks if you sweep capacity forward (`0..W`), which lets the same item get packed multiple times, or greedily sort by value-per-weight ratio (leaves wasted slack)."
+  },
+  "asked": {
+    "inputShape": "`weights: list[int]`, `values: list[int]`, `capacity: int`",
+    "outputShape": "`int` maximum total value with total weight `<= capacity`",
+    "hiddenRules": [
+      {
+        "id": "at-most-one-copy",
+        "clause": "each item index may be packed at most once (sweep 1D capacity backward)",
+        "highlightExampleTokens": [
+          "range(capacity, w - 1, -1)",
+          "dp[c - w] + v"
+        ],
+        "plainExplain": "Updating low capacities first lets high capacities read the freshly updated cell in the same iteration, reusing the item.",
+        "storyExplain": "Read from the untouched left side of the table before overwriting larger slots so you never clone a crate item."
+      },
+      {
+        "id": "no-greedy-density",
+        "clause": "items are indivisible, so highest value/weight ratio does not guarantee optimality",
+        "highlightExampleTokens": [
+          "[3, 4, 5]",
+          "[30, 50, 60]",
+          "capacity = 8"
+        ],
+        "plainExplain": "Greedy density picks weight `4` (12.5/kg) leaving slack `4`, yielding `80` instead of packing `3 + 5 = 90`.",
+        "storyExplain": "Because you cannot saw a solid item in half, packing the highest-ratio piece first can leave awkward empty room."
+      }
+    ],
+    "glossaryWords": [
+      "0/1 knapsack",
+      "backward sweep"
+    ]
+  },
+  "starterCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function max_knapsack_value(weights, values, capacity) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function max_knapsack_value(weights: number[], values: number[], capacity: number): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int max_knapsack_value(vector<int>& weights, vector<int>& values, int capacity) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int max_knapsack_value(int[] weights, int[] values, int capacity) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func max_knapsack_value(weights []int, values []int, capacity int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    dp = [0] * (capacity + 1)\n    for i in range(len(weights)):\n        w, v = weights[i], values[i]\n        for c in range(capacity, w - 1, -1):\n            cand = dp[c - w] + v\n            if cand > dp[c]:\n                dp[c] = cand\n    return dp[capacity]",
+    "javascript": "function max_knapsack_value(weights, values, capacity) {\n  const dp = new Array(capacity + 1).fill(0);\n  for (let i = 0; i < weights.length; i++) {\n    const w = weights[i];\n    const v = values[i];\n    for (let c = capacity; c >= w; c--) {\n      const cand = dp[c - w] + v;\n      if (cand > dp[c]) {\n        dp[c] = cand;\n      }\n    }\n  }\n  return dp[capacity];\n}",
+    "typescript": "function max_knapsack_value(weights: number[], values: number[], capacity: number): number {\n  const dp: number[] = new Array(capacity + 1).fill(0);\n  for (let i = 0; i < weights.length; i++) {\n    const w: number = weights[i];\n    const v: number = values[i];\n    for (let c = capacity; c >= w; c--) {\n      const cand: number = dp[c - w] + v;\n      if (cand > dp[c]) {\n        dp[c] = cand;\n      }\n    }\n  }\n  return dp[capacity];\n}",
+    "cpp": "class Solution {\npublic:\n    int max_knapsack_value(vector<int>& weights, vector<int>& values, int capacity) {\n        vector<int> dp(capacity + 1, 0);\n        for (int i = 0; i < weights.size(); i++) {\n            int w = weights[i];\n            int v = values[i];\n            for (int c = capacity; c >= w; c--) {\n                int cand = dp[c - w] + v;\n                if (cand > dp[c]) {\n                    dp[c] = cand;\n                }\n            }\n        }\n        return dp[capacity];\n    }\n};",
+    "java": "class Solution {\n    public int max_knapsack_value(int[] weights, int[] values, int capacity) {\n        int[] dp = new int[capacity + 1];\n        for (int i = 0; i < weights.length; i++) {\n            int w = weights[i];\n            int v = values[i];\n            for (int c = capacity; c >= w; c--) {\n                int cand = dp[c - w] + v;\n                if (cand > dp[c]) {\n                    dp[c] = cand;\n                }\n            }\n        }\n        return dp[capacity];\n    }\n}",
+    "go": "func max_knapsack_value(weights []int, values []int, capacity int) int {\n    dp := make([]int, capacity+1)\n    for i := 0; i < len(weights); i++ {\n        w := weights[i]\n        v := values[i]\n        for c := capacity; c >= w; c-- {\n            cand := dp[c-w] + v\n            if cand > dp[c] {\n                dp[c] = cand\n            }\n        }\n    }\n    return dp[capacity]\n}"
+  },
+  "userCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    \"\"\"Return maximum total value packable within capacity using each item at most once.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ks-e1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            4,
+            5,
+            7
+          ]
+        },
+        7
+      ],
+      "expected": 9,
+      "label": "Exact fit beats heavier singleton"
+    },
+    {
+      "id": "ks-e2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4,
+            5
+          ]
+        },
+        5
+      ],
+      "expected": 7,
+      "label": "Two light crates fill capacity"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ks-h1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            3,
+            4,
+            5
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            30,
+            50,
+            60
+          ]
+        },
+        8
+      ],
+      "expected": 90,
+      "label": "Breaks both greedy ratio and unbounded loop"
+    },
+    {
+      "id": "ks-h2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            5,
+            6
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            10,
+            20
+          ]
+        },
+        4
+      ],
+      "expected": 0,
+      "label": "Every item exceeds capacity"
+    },
+    {
+      "id": "ks-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            2,
+            3
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            6,
+            10,
+            12
+          ]
+        },
+        5
+      ],
+      "expected": 22,
+      "label": "Duplicate weights with distinct values"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ks-u1",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            6,
+            10,
+            12
+          ]
+        },
+        5
+      ],
+      "expected": 22,
+      "label": "Classic ratio trap favors full 2 + 3"
+    },
+    {
+      "id": "ks-u2",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        {
+          "__pyType": "list",
+          "items": []
+        },
+        10
+      ],
+      "expected": 0,
+      "label": "Empty item inventory"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "forward-unbounded-loop",
+      "name": "Robot A (Forward Capacity Sweep)",
+      "misconceptionSummary": "Sweeps `c` from `w` up to `capacity`, accidentally allowing items to be packed multiple times.",
+      "buggyPython": "def max_knapsack_value(weights, values, capacity):\n    dp = [0] * (capacity + 1)\n    for w, v in zip(weights, values):\n        for c in range(w, capacity + 1):\n            cand = dp[c - w] + v\n            if cand > dp[c]:\n                dp[c] = cand\n    return dp[capacity]",
+      "whyCaughtPlain": "On `[3, 4, 5], [30, 50, 60], capacity = 8`, packs weight `4` twice for `100` instead of `90`.",
+      "whyCaughtStory": "Cloned the best-value item out of thin air instead of packing each crate only once.",
+      "violatedRuleId": "at-most-one-copy"
+    },
+    {
+      "id": "greedy-value-density",
+      "name": "Robot B (Greedy Value-Per-Weight)",
+      "misconceptionSummary": "Sorts items by `value / weight` ratio and grabs items greedily until full.",
+      "buggyPython": "def max_knapsack_value(weights, values, capacity):\n    order = sorted(range(len(weights)), key=lambda i: values[i] / weights[i], reverse=True)\n    rem = capacity\n    total = 0\n    for i in order:\n        if weights[i] <= rem:\n            rem -= weights[i]\n            total += values[i]\n    return total",
+      "whyCaughtPlain": "On `[3, 4, 5], [30, 50, 60], capacity = 8`, takes `4` then `3` for `80` instead of `3 + 5 = 90`.",
+      "whyCaughtStory": "Grabbed the priciest-per-pound crate first and got stuck with unusable leftover room.",
+      "violatedRuleId": "no-greedy-density"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    n = len(weights)\n    def dfs(i: int, rem: int) -> int:\n        if i == n or rem == 0:\n            return 0\n        best = dfs(i + 1, rem)\n        if weights[i] <= rem:\n            take = values[i] + dfs(i + 1, rem - weights[i])\n            if take > best:\n                best = take\n        return best\n    return dfs(0, capacity)",
+      "subgoals": [
+        {
+          "label": "1. Base cases when done or full",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Stop once all items are considered or remaining capacity hits `0`.",
+          "storyWhy": "No more items or zero room left in the crate adds zero extra value."
+        },
+        {
+          "label": "2. Branch exclude vs feasible include",
+          "startLine": 6,
+          "endLine": 11,
+          "plainWhy": "Compare skipping item `i` against taking it when `weights[i] <= rem`.",
+          "storyWhy": "Test leaving the item on the dock versus loading it if it fits."
+        },
+        {
+          "label": "3. Begin search at item 0, full limit",
+          "startLine": 12,
+          "endLine": 12,
+          "plainWhy": "Start recursive exploration from full crate capacity.",
+          "storyWhy": "Open the empty crate at index `0`."
+        }
+      ],
+      "complexity": {
+        "time": "O(2^N)",
+        "space": "O(N)",
+        "plain": "Evaluates overlapping `(i, rem)` subproblems across every binary include/exclude choice.",
+        "story": "Re-solves the exact same leftover crate room repeatedly across subsets."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    n = len(weights)\n    dp = [[0] * (capacity + 1) for _ in range(n + 1)]\n    for i in range(1, n + 1):\n        w, v = weights[i - 1], values[i - 1]\n        for c in range(capacity + 1):\n            dp[i][c] = dp[i - 1][c]\n            if w <= c:\n                cand = dp[i - 1][c - w] + v\n                if cand > dp[i][c]:\n                    dp[i][c] = cand\n    return dp[n][capacity]",
+      "subgoals": [
+        {
+          "label": "1. Allocate (n+1) x (W+1) DP grid",
+          "startLine": 2,
+          "endLine": 3,
+          "plainWhy": "Row `i` holds best values achievable using only the first `i` items.",
+          "storyWhy": "Set up a ledger with one row per item and one column per weight limit."
+        },
+        {
+          "label": "2. Carry skip option from previous row",
+          "startLine": 4,
+          "endLine": 7,
+          "plainWhy": "Initialize `dp[i][c]` to skipping item `i - 1` cleanly.",
+          "storyWhy": "Copy the previous row's best packing before testing the new item."
+        },
+        {
+          "label": "3. Test including item if weight fits",
+          "startLine": 8,
+          "endLine": 11,
+          "plainWhy": "Read strictly from row `i - 1` (`dp[i - 1][c - w] + v`) so each item is used at most once.",
+          "storyWhy": "Check if loading this item onto the remaining weight from the *previous* row improves the total."
+        },
+        {
+          "label": "4. Return bottom-right optimum",
+          "startLine": 12,
+          "endLine": 12,
+          "plainWhy": "`dp[n][capacity]` holds the maximum achievable total value.",
+          "storyWhy": "Read the final packing value from the corner cell."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * W)",
+        "space": "O(N * W)",
+        "plain": "Solves every `(item, capacity)` state once in a full 2D matrix.",
+        "story": "Trades table memory to banish exponential subset branching."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def max_knapsack_value(weights: list[int], values: list[int], capacity: int) -> int:\n    dp = [0] * (capacity + 1)\n    for i in range(len(weights)):\n        w, v = weights[i], values[i]\n        for c in range(capacity, w - 1, -1):\n            cand = dp[c - w] + v\n            if cand > dp[c]:\n                dp[c] = cand\n    return dp[capacity]",
+      "subgoals": [
+        {
+          "label": "1. Seed 1D capacity array with zeros",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "With zero items considered, every capacity `0..W` achieves value `0`.",
+          "storyWhy": "Start with one empty shelf of weight slots `0..W`."
+        },
+        {
+          "label": "2. Iterate items & sweep capacity backward",
+          "startLine": 3,
+          "endLine": 5,
+          "plainWhy": "Walking `c` down from `capacity` to `w` ensures `dp[c - w]` still reflects the previous item round.",
+          "storyWhy": "Walk right-to-left across the shelf so you never overwrite a smaller slot before reading it."
+        },
+        {
+          "label": "3. Relax slot & return full capacity",
+          "startLine": 6,
+          "endLine": 9,
+          "plainWhy": "Keep `max(dp[c], dp[c - w] + v)` and return `dp[capacity]` after all items.",
+          "storyWhy": "Record each better crate value and read the rightmost slot at the end."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * W)",
+        "space": "O(W)",
+        "plain": "Compresses the 2D table down to one 1D array via reverse inner-loop ordering.",
+        "story": "Keeps just a single moving shelf instead of saving every prior row."
+      }
+    }
+  ],
+  "followUps": [
+    "How does changing only the inner loop direction from backward to forward convert 0/1 Knapsack into Unbounded Knapsack (unlimited item copies)?",
+    "If `capacity` is huge (e.g., `10^9`) while total `sum(values)` is small (e.g., `10^4`), how can you invert the DP state to run in `O(N * sum(values))`?"
+  ],
+  "relatedProblemIds": [
+    "coin-change-min-dp",
+    "house-robber-dp",
+    "subset-combinations-dfs"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}

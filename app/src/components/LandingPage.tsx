@@ -374,6 +374,12 @@ export function LandingPage() {
               Problems
             </Link>
             <Link
+              href="/learn"
+              className="py-1.5 transition-colors hover:text-[var(--ink-primary)]"
+            >
+              Learn
+            </Link>
+            <Link
               href="/studio"
               className="py-1.5 transition-colors hover:text-[var(--ink-primary)]"
             >

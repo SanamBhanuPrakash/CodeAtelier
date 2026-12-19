@@ -90,6 +90,15 @@ const CATALOG_TOPOLOGY_MAP: Readonly<Record<string, DomainTopologyKind>> = {
   "median-two-sorted-hard": "sequence_pointers",
   "valid-palindrome-clean": "sequence_pointers",
   "sum-range-loop-basics": "sequence_pointers",
+  // Wave 6 Pillar II/III expansion (45..52)
+  "subarray-sum-equals-k": "sequence_pointers",
+  "sliding-window-maximum": "stack_queue_pipe",
+  "find-duplicate-floyd": "linked_list",
+  "counting-bits-dp": "bitwise_register",
+  "longest-common-subsequence": "matrix_2d_dp",
+  "longest-increasing-subseq": "dp_1d_lattice",
+  "knapsack-zero-one": "matrix_2d_dp",
+  "union-find-components": "graph_topology",
 };
 
 export function classifyDomainTopology(

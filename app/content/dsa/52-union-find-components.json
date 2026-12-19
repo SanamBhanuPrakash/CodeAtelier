@@ -1,0 +1,327 @@
+{
+  "order": 52,
+  "id": "union-find-components",
+  "title": "Count Disjoint Network Groups",
+  "sourceRef": "CodeAtelier Mastery · Graphs",
+  "patternId": "graphs",
+  "patternTag": "Union-Find / Disjoint Set",
+  "difficulty": "medium",
+  "mode": "function",
+  "entryFunction": "count_connected_groups",
+  "oracleMode": "exact",
+  "oneLiner": "Merge undirected links using path-compressed Union-Find counting surviving roots.",
+  "timeTarget": "O(N + E * alpha(N))",
+  "spaceTarget": "O(N)",
+  "rawStatement": "Given `n` nodes labeled `0` through `n - 1` and a list of undirected `edges` `[u, v]`, return how many separate connected groups exist (isolated nodes count as their own group).",
+  "statement": {
+    "original": "Given `n` nodes labeled `0` through `n - 1` and a list of undirected `edges` `[u, v]`, return how many separate connected groups exist (isolated nodes count as their own group).",
+    "plain": "Initialize `n` singleton sets (`parent[i] = i`, `size[i] = 1`, `groups = n`). For each edge `[u, v]`, compress paths while finding both roots; only when `rootU != rootV`, attach the smaller tree under the larger and decrement `groups`.",
+    "story": "Every computer starts in its own solo cluster. Each cable links the leaders of two clusters—if both endpoints already answer to the same leader (cycle or duplicate cable), nothing merges and the group count stays put.",
+    "breaks": "Breaks if you subtract `len(edges)` blindly (cycles and duplicate edges over-subtract) or count only nodes listed inside `edges` (drops isolated standalone nodes)."
+  },
+  "asked": {
+    "inputShape": "`n: int`, `edges: list[list[int]]` (undirected `[u, v]` pairs with `0 <= u, v < n`)",
+    "outputShape": "`int` count of connected components",
+    "hiddenRules": [
+      {
+        "id": "skip-redundant-unions",
+        "clause": "decrement `groups` strictly when `find(u) != find(v)`",
+        "highlightExampleTokens": [
+          "if u != v",
+          "[[0, 1], [1, 2], [2, 0]]"
+        ],
+        "plainExplain": "Edges inside an already-connected component (cycles or duplicates) do not reduce the number of groups.",
+        "storyExplain": "Running a second wire between friends in the same group never merges two separate islands."
+      },
+      {
+        "id": "include-isolated-nodes",
+        "clause": "nodes absent from `edges` still count as individual singleton components",
+        "highlightExampleTokens": [
+          "n = 4, edges = []",
+          "groups = n"
+        ],
+        "plainExplain": "Starting with `groups = n` ensures every untouched vertex contributes `1` to the final count.",
+        "storyExplain": "A lonely server with zero cables plugged in is still its own network of size one."
+      }
+    ],
+    "glossaryWords": [
+      "Union-Find",
+      "path halving"
+    ]
+  },
+  "starterCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+  "starterStub": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+  "starterStubs": {
+    "python": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+    "javascript": "function count_connected_groups(n, edges) {\n  // TODO: implement\n  return 0;\n}",
+    "typescript": "function count_connected_groups(n: number, edges: number[][]): number {\n  // TODO: implement\n  return 0;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_connected_groups(int n, vector<vector<int>>& edges) {\n        // TODO: implement\n        return 0;\n    }\n};",
+    "java": "class Solution {\n    public int count_connected_groups(int n, int[][] edges) {\n        // TODO: implement\n        return 0;\n    }\n}",
+    "go": "func count_connected_groups(n int, edges [][]int) int {\n    // TODO: implement\n    return 0\n}"
+  },
+  "languageSolutions": {
+    "python": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    parent = list(range(n))\n    size = [1] * n\n    groups = n\n    for u, v in edges:\n        while parent[u] != u:\n            parent[u] = parent[parent[u]]\n            u = parent[u]\n        while parent[v] != v:\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        if u != v:\n            if size[u] < size[v]:\n                u, v = v, u\n            parent[v] = u\n            size[u] += size[v]\n            groups -= 1\n    return groups",
+    "javascript": "function count_connected_groups(n, edges) {\n  const parent = new Array(n).fill(0);\n  const size = new Array(n).fill(1);\n  for (let i = 0; i < n; i++) parent[i] = i;\n  let groups = n;\n  for (const pair of edges) {\n    let u = pair[0];\n    let v = pair[1];\n    while (parent[u] !== u) {\n      parent[u] = parent[parent[u]];\n      u = parent[u];\n    }\n    while (parent[v] !== v) {\n      parent[v] = parent[parent[v]];\n      v = parent[v];\n    }\n    if (u !== v) {\n      if (size[u] < size[v]) {\n        const tmp = u;\n        u = v;\n        v = tmp;\n      }\n      parent[v] = u;\n      size[u] += size[v];\n      groups--;\n    }\n  }\n  return groups;\n}",
+    "typescript": "function count_connected_groups(n: number, edges: number[][]): number {\n  const parent: number[] = new Array(n).fill(0);\n  const size: number[] = new Array(n).fill(1);\n  for (let i = 0; i < n; i++) parent[i] = i;\n  let groups: number = n;\n  for (const pair of edges) {\n    let u: number = pair[0];\n    let v: number = pair[1];\n    while (parent[u] !== u) {\n      parent[u] = parent[parent[u]];\n      u = parent[u];\n    }\n    while (parent[v] !== v) {\n      parent[v] = parent[parent[v]];\n      v = parent[v];\n    }\n    if (u !== v) {\n      if (size[u] < size[v]) {\n        const tmp: number = u;\n        u = v;\n        v = tmp;\n      }\n      parent[v] = u;\n      size[u] += size[v];\n      groups--;\n    }\n  }\n  return groups;\n}",
+    "cpp": "class Solution {\npublic:\n    int count_connected_groups(int n, vector<vector<int>>& edges) {\n        vector<int> parent(n, 0);\n        vector<int> size(n, 1);\n        for (int i = 0; i < n; i++) parent[i] = i;\n        int groups = n;\n        for (const auto& pair : edges) {\n            int u = pair[0];\n            int v = pair[1];\n            while (parent[u] != u) {\n                parent[u] = parent[parent[u]];\n                u = parent[u];\n            }\n            while (parent[v] != v) {\n                parent[v] = parent[parent[v]];\n                v = parent[v];\n            }\n            if (u != v) {\n                if (size[u] < size[v]) {\n                    int tmp = u;\n                    u = v;\n                    v = tmp;\n                }\n                parent[v] = u;\n                size[u] += size[v];\n                groups--;\n            }\n        }\n        return groups;\n    }\n};",
+    "java": "class Solution {\n    public int count_connected_groups(int n, int[][] edges) {\n        int[] parent = new int[n];\n        int[] size = new int[n];\n        for (int i = 0; i < n; i++) {\n            parent[i] = i;\n            size[i] = 1;\n        }\n        int groups = n;\n        for (int[] pair : edges) {\n            int u = pair[0];\n            int v = pair[1];\n            while (parent[u] != u) {\n                parent[u] = parent[parent[u]];\n                u = parent[u];\n            }\n            while (parent[v] != v) {\n                parent[v] = parent[parent[v]];\n                v = parent[v];\n            }\n            if (u != v) {\n                if (size[u] < size[v]) {\n                    int tmp = u;\n                    u = v;\n                    v = tmp;\n                }\n                parent[v] = u;\n                size[u] += size[v];\n                groups--;\n            }\n        }\n        return groups;\n    }\n}",
+    "go": "func count_connected_groups(n int, edges [][]int) int {\n    parent := make([]int, n)\n    size := make([]int, n)\n    for i := 0; i < n; i++ {\n        parent[i] = i\n        size[i] = 1\n    }\n    groups := n\n    for _, pair := range edges {\n        u := pair[0]\n        v := pair[1]\n        for parent[u] != u {\n            parent[u] = parent[parent[u]]\n            u = parent[u]\n        }\n        for parent[v] != v {\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        }\n        if u != v {\n            if size[u] < size[v] {\n                tmp := u\n                u = v\n                v = tmp\n            }\n            parent[v] = u\n            size[u] += size[v]\n            groups--\n        }\n    }\n    return groups\n}"
+  },
+  "userCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    \"\"\"Return number of connected components among nodes 0..n-1 given undirected edges.\"\"\"\n    pass  # TODO: implement",
+  "examples": [
+    {
+      "id": "ufc-e1",
+      "input": [
+        5,
+        {
+          "__pyType": "list",
+          "items": [
+            { "__pyType": "list", "items": [0, 1] },
+            { "__pyType": "list", "items": [1, 2] },
+            { "__pyType": "list", "items": [3, 4] }
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Two disjoint clusters"
+    },
+    {
+      "id": "ufc-e2",
+      "input": [
+        5,
+        {
+          "__pyType": "list",
+          "items": [
+            { "__pyType": "list", "items": [0, 1] },
+            { "__pyType": "list", "items": [1, 2] },
+            { "__pyType": "list", "items": [2, 3] },
+            { "__pyType": "list", "items": [3, 4] }
+          ]
+        }
+      ],
+      "expected": 1,
+      "label": "Single spanning chain"
+    }
+  ],
+  "hiddenTests": [
+    {
+      "id": "ufc-h1",
+      "input": [
+        4,
+        {
+          "__pyType": "list",
+          "items": [
+            { "__pyType": "list", "items": [0, 1] },
+            { "__pyType": "list", "items": [1, 2] },
+            { "__pyType": "list", "items": [2, 0] }
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Triangle cycle plus isolated vertex"
+    },
+    {
+      "id": "ufc-h2",
+      "input": [
+        4,
+        { "__pyType": "list", "items": [] }
+      ],
+      "expected": 4,
+      "label": "Zero edges leaves all isolated"
+    },
+    {
+      "id": "ufc-h3",
+      "input": [
+        3,
+        {
+          "__pyType": "list",
+          "items": [
+            { "__pyType": "list", "items": [0, 1] },
+            { "__pyType": "list", "items": [1, 0] },
+            { "__pyType": "list", "items": [0, 1] }
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Duplicate parallel edges ignored"
+    }
+  ],
+  "unseenDay3Tests": [
+    {
+      "id": "ufc-u1",
+      "input": [
+        6,
+        {
+          "__pyType": "list",
+          "items": [
+            { "__pyType": "list", "items": [0, 2] },
+            { "__pyType": "list", "items": [1, 3] },
+            { "__pyType": "list", "items": [4, 5] },
+            { "__pyType": "list", "items": [2, 4] }
+          ]
+        }
+      ],
+      "expected": 2,
+      "label": "Bridge joins two separate pairs"
+    },
+    {
+      "id": "ufc-u2",
+      "input": [
+        1,
+        { "__pyType": "list", "items": [] }
+      ],
+      "expected": 1,
+      "label": "Single standalone node"
+    }
+  ],
+  "chaffs": [
+    {
+      "id": "subtract-edge-count",
+      "name": "Robot A (Subtracts Edge Count)",
+      "misconceptionSummary": "Assumes every edge always merges two distinct components (`max(1, n - len(edges))`).",
+      "buggyPython": "def count_connected_groups(n, edges):\n    return max(1, n - len(edges))",
+      "whyCaughtPlain": "On `n = 4, [[0, 1], [1, 2], [2, 0]]`, the triangle edge over-subtracts and returns `1` instead of `2`.",
+      "whyCaughtStory": "Counted redundant loop cables as if they bridged brand-new islands.",
+      "violatedRuleId": "skip-redundant-unions"
+    },
+    {
+      "id": "ignore-isolated-nodes",
+      "name": "Robot B (Ignores Isolated Nodes)",
+      "misconceptionSummary": "Only builds sets over vertices mentioned in `edges`, skipping vertices with degree zero.",
+      "buggyPython": "def count_connected_groups(n, edges):\n    parent = {}\n    for u, v in edges:\n        parent.setdefault(u, u)\n        parent.setdefault(v, v)\n    groups = len(parent)\n    for u, v in edges:\n        while parent[u] != u:\n            u = parent[u]\n        while parent[v] != v:\n            v = parent[v]\n        if u != v:\n            parent[v] = u\n            groups -= 1\n    return groups",
+      "whyCaughtPlain": "On `n = 4, edges = []`, drops all four disconnected vertices and returns `0` instead of `4`.",
+      "whyCaughtStory": "Only handed out group badges to computers that had cables plugged in.",
+      "violatedRuleId": "include-isolated-nodes"
+    }
+  ],
+  "solutions": [
+    {
+      "level": "brute",
+      "cleanCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    label = list(range(n))\n    for u, v in edges:\n        old_lbl = label[u]\n        new_lbl = label[v]\n        if old_lbl != new_lbl:\n            for i in range(n):\n                if label[i] == old_lbl:\n                    label[i] = new_lbl\n    return len(set(label))",
+      "subgoals": [
+        {
+          "label": "1. Give every node its own color label",
+          "startLine": 2,
+          "endLine": 2,
+          "plainWhy": "Seed `label[i] = i` so isolated nodes retain unique colors automatically.",
+          "storyWhy": "Paint each node a unique starting team color."
+        },
+        {
+          "label": "2. Skip edges sharing the same label",
+          "startLine": 3,
+          "endLine": 6,
+          "plainWhy": "Read both endpoint labels and do nothing when they already belong to the same group.",
+          "storyWhy": "Ignore cables connecting two nodes already wearing the same team color."
+        },
+        {
+          "label": "3. Repaint full old component & count unique",
+          "startLine": 7,
+          "endLine": 10,
+          "plainWhy": "Scan all `n` nodes to merge colors, then count distinct labels surviving.",
+          "storyWhy": "Repaint the whole old team one node at a time, then tally remaining colors."
+        }
+      ],
+      "complexity": {
+        "time": "O(N * E)",
+        "space": "O(N)",
+        "plain": "Rescans all `n` nodes on every merging edge (Quick-Find), slow on large graphs.",
+        "story": "Calls every member of the team individually just to hand them a new badge."
+      }
+    },
+    {
+      "level": "better",
+      "cleanCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    adj: list[list[int]] = [[] for _ in range(n)]\n    for u, v in edges:\n        adj[u].append(v)\n        adj[v].append(u)\n    visited = [False] * n\n    groups = 0\n    for start in range(n):\n        if visited[start]:\n            continue\n        groups += 1\n        stack = [start]\n        visited[start] = True\n        while stack:\n            curr = stack.pop()\n            for nxt in adj[curr]:\n                if not visited[nxt]:\n                    visited[nxt] = True\n                    stack.append(nxt)\n    return groups",
+      "subgoals": [
+        {
+          "label": "1. Build undirected adjacency lists",
+          "startLine": 2,
+          "endLine": 5,
+          "plainWhy": "Insert both `u -> v` and `v -> u` so DFS explores edges in either direction.",
+          "storyWhy": "List every two-way cable connected to each machine."
+        },
+        {
+          "label": "2. Sweep all nodes & skip visited",
+          "startLine": 6,
+          "endLine": 10,
+          "plainWhy": "Ensure isolated vertices and disconnected clusters each launch a traversal.",
+          "storyWhy": "Check every node `0..n-1` so unlinked machines are never overlooked."
+        },
+        {
+          "label": "3. Flood-fill component with iterative DFS",
+          "startLine": 11,
+          "endLine": 19,
+          "plainWhy": "Count one new group and mark every reachable neighbor before popping the stack empty.",
+          "storyWhy": "Walk the entire linked island stamping every neighbor visited."
+        },
+        {
+          "label": "4. Return total islands found",
+          "startLine": 20,
+          "endLine": 20,
+          "plainWhy": "Return the number of DFS launches required to cover all `n` nodes.",
+          "storyWhy": "Report how many separate islands you discovered."
+        }
+      ],
+      "complexity": {
+        "time": "O(N + E)",
+        "space": "O(N + E)",
+        "plain": "Linear traversal time, though it materializes full adjacency lists for all edges.",
+        "story": "Fast exploration, at the cost of storing a full map of every cable."
+      }
+    },
+    {
+      "level": "best",
+      "cleanCode": "def count_connected_groups(n: int, edges: list[list[int]]) -> int:\n    parent = list(range(n))\n    size = [1] * n\n    groups = n\n    for u, v in edges:\n        while parent[u] != u:\n            parent[u] = parent[parent[u]]\n            u = parent[u]\n        while parent[v] != v:\n            parent[v] = parent[parent[v]]\n            v = parent[v]\n        if u != v:\n            if size[u] < size[v]:\n                u, v = v, u\n            parent[v] = u\n            size[u] += size[v]\n            groups -= 1\n    return groups",
+      "subgoals": [
+        {
+          "label": "1. Seed singleton roots, sizes & count",
+          "startLine": 2,
+          "endLine": 4,
+          "plainWhy": "Each vertex starts as its own parent root of size `1`, giving `groups = n`.",
+          "storyWhy": "Crown every computer leader of its own solo network."
+        },
+        {
+          "label": "2. Find both roots with path halving",
+          "startLine": 5,
+          "endLine": 11,
+          "plainWhy": "Point each visited node directly to its grandparent iteratively to flatten trees in O(alpha(N)).",
+          "storyWhy": "Climb to each node's top leader while shortening every jump along the way."
+        },
+        {
+          "label": "3. Union by size & decrement iff distinct",
+          "startLine": 12,
+          "endLine": 17,
+          "plainWhy": "Attach the smaller tree under the larger root only when `u != v`, decrementing `groups` once per true merge.",
+          "storyWhy": "Keep trees shallow by merging smaller teams into larger ones—ignoring redundant loop wires."
+        },
+        {
+          "label": "4. Return surviving component count",
+          "startLine": 18,
+          "endLine": 18,
+          "plainWhy": "Every successful union reduces distinct roots by one.",
+          "storyWhy": "Report how many independent networks remain."
+        }
+      ],
+      "complexity": {
+        "time": "O(N + E * alpha(N))",
+        "space": "O(N)",
+        "plain": "Never builds adjacency lists and runs nearly constant amortized time per edge using path halving plus union-by-size.",
+        "story": "Processes cables on the fly with tiny memory and nearly flat leader chains."
+      }
+    }
+  ],
+  "followUps": [
+    "How do you adapt Union-Find to return the exact redundant edge that creates the first cycle in an undirected graph (Redundant Connection)?",
+    "Why is Union-Find ideal for streaming dynamic edge insertions, and why can't it easily handle edge deletions without extra structures?"
+  ],
+  "relatedProblemIds": [
+    "island-cluster-count",
+    "course-schedule-cycle",
+    "word-ladder-bfs-hard"
+  ],
+  "solutionRevealed": false,
+  "solvedUnaided": false,
+  "explainBackTier": "none",
+  "explainBackText": "",
+  "gotItConfirmed": false,
+  "reviewStepDays": 0
+}
