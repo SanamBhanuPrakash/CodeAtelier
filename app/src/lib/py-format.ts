@@ -87,27 +87,76 @@ export function isSequenceOrDict(val: TaggedPyValue | undefined): boolean {
   return val.__pyType === "list" || val.__pyType === "tuple" || val.__pyType === "set" || val.__pyType === "dict";
 }
 
+export type PointerRole = "primary" | "secondary" | "mid" | "row" | "col" | "pivot" | "slow" | "fast";
+
 export interface DetectedPointerBadge {
   varName: string;
   index: number;
   slot: "A" | "B";
+  role?: PointerRole | undefined;
 }
 
-const PTR_A_NAMES = new Set(["i", "left", "l", "low", "lo", "slow", "start", "head", "idx"]);
-const PTR_B_NAMES = new Set(["j", "right", "r", "high", "hi", "fast", "end", "k", "cur"]);
+const PTR_A_NAMES = new Set(["i", "left", "l", "low", "lo", "slow", "start", "head", "idx", "prev", "row"]);
+const PTR_B_NAMES = new Set([
+  "j",
+  "right",
+  "r",
+  "high",
+  "hi",
+  "fast",
+  "end",
+  "k",
+  "cur",
+  "curr",
+  "mid",
+  "nxt",
+  "top",
+  "col",
+  "c",
+  "mask",
+  "pivot",
+]);
+
+const SPECIALIZED_PTR_ROLES: Readonly<Record<string, PointerRole>> = {
+  mid: "mid",
+  row: "row",
+  col: "col",
+  c: "col",
+  pivot: "pivot",
+  slow: "slow",
+  fast: "fast",
+};
+
+export function getPointerRole(varName: string): PointerRole | undefined {
+  const specialized = SPECIALIZED_PTR_ROLES[varName];
+  if (specialized) return specialized;
+  if (PTR_A_NAMES.has(varName)) return "primary";
+  if (PTR_B_NAMES.has(varName)) return "secondary";
+  return undefined;
+}
 
 export function detectIndexPointers(
   locals: ReadonlyMap<string, TaggedPyValue>,
   seqLength: number
 ): DetectedPointerBadge[] {
+  if (seqLength <= 0) return [];
   const badges: DetectedPointerBadge[] = [];
   for (const [name, rawVal] of locals.entries()) {
     if (typeof rawVal !== "number" || !Number.isInteger(rawVal)) continue;
     if (rawVal < 0 || rawVal >= seqLength) continue;
+    const specializedRole = SPECIALIZED_PTR_ROLES[name];
     if (PTR_A_NAMES.has(name)) {
-      badges.push({ varName: name, index: rawVal, slot: "A" });
+      badges.push(
+        specializedRole
+          ? { varName: name, index: rawVal, slot: "A", role: specializedRole }
+          : { varName: name, index: rawVal, slot: "A" }
+      );
     } else if (PTR_B_NAMES.has(name)) {
-      badges.push({ varName: name, index: rawVal, slot: "B" });
+      badges.push(
+        specializedRole
+          ? { varName: name, index: rawVal, slot: "B", role: specializedRole }
+          : { varName: name, index: rawVal, slot: "B" }
+      );
     }
   }
   return badges;

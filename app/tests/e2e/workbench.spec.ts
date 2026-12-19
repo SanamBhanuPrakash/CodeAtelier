@@ -410,4 +410,93 @@ test.describe("CodeAtelier Wave 3 — Architectural UI, 12 Lenses, Accessibility
       }
     }
   });
+
+  test("8. Wave 5 — Domain Visualizers (Binary Tree, Rain Water), Depth Switcher, Active Do, Common Traps, Escalation Ladder & 7-Mode Particle Field", async ({
+    page,
+  }) => {
+    const { consoleErrors, pageErrors } = attachErrorCollectors(page);
+
+    // 1. Binary Tree domain topology renders tidy SVG tree edges
+    await page.goto("/solve/tree-max-depth-dfs", { waitUntil: "domcontentloaded" });
+    const treeStage = page.getByTestId("domain-diagram-stage");
+    await expect(treeStage).toBeVisible({ timeout: 20_000 });
+    await expect(treeStage).toHaveAttribute("data-topology", "binary_tree");
+    await expect(treeStage.locator("svg[role='img']")).toBeVisible();
+
+    // 2. Trapping Rain Water renders elevation bars + Cobalt water overlay
+    await page.goto("/solve/trapping-rain-water-hard", { waitUntil: "domcontentloaded" });
+    const rainStage = page.getByTestId("domain-diagram-stage");
+    await expect(rainStage).toBeVisible({ timeout: 20_000 });
+    await expect(rainStage).toHaveAttribute("data-topology", "elevation_bars");
+    await expect(rainStage.locator("svg[role='img']")).toBeVisible();
+
+    // 3. Depth switcher toggles Beginner / Standard / Deep cleanly
+    const depthGroup = page.getByTestId("depth-switcher");
+    await depthGroup.getByRole("button", { name: "beginner" }).click();
+    await expect(depthGroup.getByRole("button", { name: "beginner" })).toHaveAttribute("aria-pressed", "true");
+    await depthGroup.getByRole("button", { name: "deep" }).click();
+    await expect(depthGroup.getByRole("button", { name: "deep" })).toHaveAttribute("aria-pressed", "true");
+
+    // 4. Active Do: Predict -> Parsons (Move Up/Check) -> Common Traps Red/Emerald diff
+    await page.getByTestId("open-active-do-btn").click();
+    const doStage = page.getByTestId("active-do-stage");
+    await expect(doStage).toBeVisible();
+    await expect(doStage).toHaveAttribute("data-do-mode", "predict");
+
+    await doStage.getByRole("tab", { name: "Parsons" }).click();
+    await expect(doStage).toHaveAttribute("data-do-mode", "parsons");
+    await doStage.getByRole("button", { name: /Check Order/i }).click();
+
+    await page.getByTestId("open-common-traps-btn").click();
+    await expect(doStage).toHaveAttribute("data-do-mode", "traps");
+    await expect(doStage.getByText(/Buggy Trap/i).first()).toBeVisible();
+    await expect(doStage.getByText(/Valid Fix/i).first()).toBeVisible();
+
+    // 5. Non-repeating "Try another angle" escalation advances counter without repeating
+    const nextAngleBtn = page.getByTestId("next-angle-btn");
+    const labelBefore = (await nextAngleBtn.innerText()).trim();
+    await nextAngleBtn.click();
+    await expect(page.getByTestId("escalation-hint")).toBeVisible();
+    const labelAfter1 = (await nextAngleBtn.innerText()).trim();
+    expect(labelAfter1).not.toBe(labelBefore);
+    await nextAngleBtn.click();
+    const labelAfter2 = (await nextAngleBtn.innerText()).trim();
+    expect(labelAfter2).not.toBe(labelAfter1);
+
+    // 6. Semantic Particle Field on Trapping Rain Water uses "pointers" mode
+    await page.getByRole("button", { name: /All 12 Lenses/i }).click();
+    await page.getByRole("menuitem", { name: /Particle Field/i }).click();
+    const pStage = page.getByTestId("particle-algo-stage");
+    await expect(pStage).toBeVisible();
+    await expect(pStage).toHaveAttribute("data-particle-mode", "pointers");
+
+    // 7. Mobile 390x844 zero horizontal overflow on Wave 5 domain stage + pedagogical bar
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)).toBe(false);
+
+    // 8. Axe WCAG 2.2 AA check on Wave 5 Rain Water + Active Do (light & dark modes)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByTestId("open-active-do-btn").click();
+    await expect(page.getByTestId("active-do-stage")).toBeVisible();
+    for (const scheme of ["light", "dark"] as const) {
+      await page.evaluate((s) => {
+        document.documentElement.dataset.theme = s;
+      }, scheme);
+      await page.waitForTimeout(150);
+      const axeResults = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+        .disableRules(["color-contrast-enhanced"])
+        .analyze();
+      const severe = axeResults.violations.filter(
+        (v) => v.impact === "critical" || v.impact === "serious"
+      );
+      expect(
+        severe,
+        `Wave 5 Active Do (${scheme}) WCAG violations: ${JSON.stringify(severe.map((v) => ({ id: v.id, help: v.help })))}`
+      ).toEqual([]);
+    }
+
+    expect(pageErrors).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
 });

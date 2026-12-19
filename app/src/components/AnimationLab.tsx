@@ -1481,7 +1481,7 @@ export function AnimationLab() {
                     : "border border-[var(--border-control)] bg-[var(--bg-inset)] text-[var(--ink-primary)] hover:border-[var(--accent-primary)]"
                 }`}
               >
-                <span className="mr-1 opacity-80">{mod.level}:</span>
+                <span className="mr-1 font-normal">{mod.level}:</span>
                 {mod.title.split("+")[0]?.trim()}
               </button>
             );

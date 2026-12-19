@@ -10,12 +10,13 @@ import {
   Boxes,
   CheckCircle2,
   ChevronDown,
+  Compass,
   Cpu,
-  Download,
   Film,
   GitCommitHorizontal,
   History,
   Layers,
+  Lightbulb,
   Lock,
   Maximize2,
   Minimize2,
@@ -23,6 +24,7 @@ import {
   Pause,
   Play,
   Share2,
+  ShieldAlert,
   SkipBack,
   SkipForward,
   Sparkles,
@@ -39,7 +41,10 @@ import {
   type TaggedPyValue,
   type WorkbenchProblem,
 } from "@/lib/schemas";
-import { PlaybackClock } from "@/lib/playback-clock";
+import {
+  computeNextEscalationLens,
+  type ExplanationDepth,
+} from "@/lib/explanation-engine";
 import { computeAnchoredPopoverPosition, type AnchoredPopoverCoords } from "@/lib/popover-position";
 import { formatTaggedPyValue } from "@/lib/py-format";
 import { StepperStore, useStepperSelector, type MaterializedStep } from "@/lib/stepper-store";
@@ -48,7 +53,6 @@ import {
   deriveMemoryFlowModel,
   extractStepSceneModel,
 } from "@/lib/trace-narration";
-import { getVizThemePalette } from "@/lib/viz-tokens";
 import { RichCodeProse, stripProseMarkers } from "@/components/ui/RichCodeProse";
 import {
   VISUAL_ENGINES,
@@ -59,6 +63,9 @@ import {
   type CanonicalVisualEngineId,
   type VisualEngineId,
 } from "./EngineRegistry";
+import { ActiveDoStage, type ActiveDoMode } from "./ActiveDoStage";
+import { ConceptVideoReel } from "./ConceptVideoReel";
+import { DomainDiagramStage } from "./DomainDiagramStage";
 import { MemoryFlowStage } from "./MemoryFlowStage";
 import { ComplexityLatticeStage } from "./ComplexityLatticeStage";
 import { VerletPointerGraph } from "./VerletPointerGraph";
@@ -66,7 +73,6 @@ import { PaperCadExplainer } from "./PaperCadExplainer";
 import { ParticleAlgoStage } from "./ParticleAlgoStage";
 import { ProtocolNetworkStage } from "./ProtocolNetworkStage";
 import { SequenceDiagramView } from "./SequenceDiagramView";
-import { SequenceFlipStage } from "./SequenceFlipStage";
 
 type ComplexityProbeResult = z.infer<typeof ComplexityProbeResultSchema>;
 
@@ -351,322 +357,6 @@ function buildExamplePreviewArtifact(problem: WorkbenchProblem): CompiledEventsA
   });
 }
 
-function ConceptVideoReel({
-  problem,
-  voice,
-  theme,
-}: {
-  problem: WorkbenchProblem;
-  voice: "story" | "plain";
-  theme: "light" | "dark";
-}) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const clockRef = useRef<PlaybackClock | null>(null);
-  const scrubberRef = useRef<HTMLInputElement | null>(null);
-  const progressLabelRef = useRef<HTMLSpanElement | null>(null);
-  const recFinishCbRef = useRef<(() => void) | null>(null);
-
-  const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useState<1 | 1.5 | 2>(1);
-  const [activeChapter, setActiveChapter] = useState(0);
-  const [recording, setRecording] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  const chapters = useMemo(() => {
-    const ex = problem.examples[0];
-    const items = ex?.input[0] !== undefined ? formatTaggedPyValue(ex.input[0]) : "[2, 7, 11, 15]";
-    const expected = ex ? formatTaggedPyValue(ex.expected) : "[0, 1]";
-    const trap = problem.asked?.hiddenRules[0];
-    const best = problem.solutions.find((s) => s.level === "best") ?? problem.solutions[0];
-    return [
-      {
-        title: "1. Input Contract",
-        caption: `Inspect ${items} against goal ${expected} (${problem.patternTag}).`,
-      },
-      {
-        title: "2. Edge & Trap Guard",
-        caption: trap
-          ? voice === "story"
-            ? trap.storyExplain
-            : trap.plainExplain
-          : "Avoid quadratic rescans and off-by-one boundary reads.",
-      },
-      {
-        title: `3. Optimal ${best?.complexity.time ?? "O(N)"} Pass`,
-        caption: best?.complexity[voice] ?? "Trade constant auxiliary lookup state for linear time.",
-      },
-      {
-        title: "4. Return Verified Answer",
-        caption: `Emit ${expected} matching all hidden invariants in ${best?.complexity.space ?? "O(N)"} space.`,
-      },
-    ];
-  }, [problem, voice]);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const pal = getVizThemePalette(theme);
-    const clock = new PlaybackClock({ durationSec: 10, loop: true });
-    clockRef.current = clock;
-    clock.setSpeed(speed);
-
-    const ex = problem.examples[0];
-    let items: string[] = ["2", "7", "11", "15"];
-    if (ex?.input[0] !== undefined) {
-      const f = ex.input[0];
-      if (typeof f === "string") items = Array.from(f.slice(0, 8));
-      else if (typeof f === "object" && f !== null && "__pyType" in f && "items" in f) {
-        items = f.items.slice(0, 8).map((v) => formatTaggedPyValue(v));
-      }
-    }
-
-    const drawFrame = (progress: number) => {
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      const cssW = Math.max(300, canvas.clientWidth || 540);
-      const cssH = 220;
-      if (canvas.width !== Math.round(cssW * dpr) || canvas.height !== Math.round(cssH * dpr)) {
-        canvas.width = Math.round(cssW * dpr);
-        canvas.height = Math.round(cssH * dpr);
-      }
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-
-      const chap = Math.min(3, Math.floor(progress * 4));
-      const localT = (progress * 4) % 1;
-      const c = chapters[chap] ?? chapters[0]!;
-
-      ctx.save();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = pal.stageBg;
-      ctx.fillRect(0, 0, cssW, cssH);
-
-      // Chapter chip
-      ctx.fillStyle = pal.bgSurface;
-      ctx.fillRect(14, 12, 210, 24);
-      ctx.strokeStyle = pal.accentPrimary;
-      ctx.lineWidth = 1.25;
-      ctx.strokeRect(14, 12, 210, 24);
-      ctx.fillStyle = pal.accentPrimary;
-      ctx.font = "700 11px 'JetBrains Mono', ui-monospace, monospace";
-      ctx.textAlign = "left";
-      ctx.fillText(`CH ${chap + 1}/4 · ${c.title.slice(3)}`, 22, 28);
-
-      // Sequence tiles
-      const bw = Math.min(50, (cssW - 64) / Math.max(1, items.length) - 8);
-      const totalW = items.length * (bw + 8) - 8;
-      const sx = (cssW - totalW) / 2;
-      const by = 60;
-      const hitIdx = chap % items.length;
-
-      items.forEach((lbl, idx) => {
-        const x = sx + idx * (bw + 8);
-        const lit = idx === hitIdx || (chap === 3 && idx === Math.min(items.length - 1, 1));
-        const lift = lit ? -Math.sin(localT * Math.PI) * 7 : 0;
-
-        ctx.fillStyle = lit ? pal.bgSurface : pal.bgInset;
-        ctx.fillRect(x, by + lift, bw, 42);
-        ctx.strokeStyle = lit ? pal.accentPrimary : pal.borderControl;
-        ctx.lineWidth = lit ? 2 : 1.2;
-        ctx.strokeRect(x, by + lift, bw, 42);
-
-        ctx.fillStyle = pal.inkPrimary;
-        ctx.font = "700 12px 'JetBrains Mono', ui-monospace, monospace";
-        ctx.textAlign = "center";
-        ctx.fillText(lbl.slice(0, 6), x + bw / 2, by + 26 + lift);
-
-        ctx.fillStyle = pal.inkMuted;
-        ctx.font = "10px 'JetBrains Mono', ui-monospace, monospace";
-        ctx.fillText(`[${idx}]`, x + bw / 2, by + 56);
-      });
-
-      // Bottom caption plaque
-      ctx.fillStyle = pal.bgSurface;
-      ctx.fillRect(14, cssH - 64, cssW - 28, 50);
-      ctx.strokeStyle = pal.borderSubtle;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(14, cssH - 64, cssW - 28, 50);
-
-      ctx.textAlign = "left";
-      ctx.fillStyle = pal.inkPrimary;
-      ctx.font = "700 12px sans-serif";
-      ctx.fillText(c.title, 24, cssH - 44);
-      ctx.fillStyle = pal.inkSecondary;
-      ctx.font = "11px sans-serif";
-      const snippet = stripProseMarkers(c.caption).slice(0, 88);
-      ctx.fillText(snippet + (c.caption.length > 88 ? "..." : ""), 24, cssH - 25);
-
-      ctx.restore();
-    };
-
-    drawFrame(0);
-    let lastChap = -1;
-    const unsub = clock.subscribe((st) => {
-      if (scrubberRef.current) scrubberRef.current.value = String(Math.round(st.progress * 100));
-      if (progressLabelRef.current) progressLabelRef.current.textContent = `${Math.round(st.progress * 100)}%`;
-      const chap = Math.min(3, Math.floor(st.progress * 4));
-      if (chap !== lastChap) {
-        lastChap = chap;
-        setActiveChapter(chap);
-      }
-      drawFrame(st.progress);
-      if (recFinishCbRef.current && st.progress >= 0.97) {
-        const done = recFinishCbRef.current;
-        recFinishCbRef.current = null;
-        done();
-      }
-    });
-
-    return () => {
-      unsub();
-      clock.dispose();
-      clockRef.current = null;
-      recFinishCbRef.current = null;
-    };
-  }, [chapters, problem, speed, theme]);
-
-  const handleExportVideo = () => {
-    const canvas = canvasRef.current;
-    const clock = clockRef.current;
-    if (!canvas || !clock || typeof MediaRecorder === "undefined" || typeof canvas.captureStream !== "function") {
-      setNotice("Canvas video capture is unavailable in this browser.");
-      return;
-    }
-    const candidates = ["video/webm;codecs=vp9", "video/webm", "video/mp4"];
-    const mimeType = candidates.find((m) => MediaRecorder.isTypeSupported(m));
-    if (!mimeType) {
-      setNotice("No supported MediaRecorder video codec found.");
-      return;
-    }
-    setNotice(null);
-    const stream = canvas.captureStream(30);
-    const rec = new MediaRecorder(stream, { mimeType });
-    const chunks: BlobPart[] = [];
-    rec.ondataavailable = (ev) => {
-      if (ev.data.size > 0) chunks.push(ev.data);
-    };
-    rec.onstop = () => {
-      stream.getTracks().forEach((tr) => tr.stop());
-      const ext = mimeType.includes("mp4") ? "mp4" : "webm";
-      const blob = new Blob(chunks, { type: mimeType });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${problem.id}-reel.${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setRecording(false);
-    };
-    setRecording(true);
-    setPlaying(true);
-    clock.setProgress(0);
-    clock.setDuration(8);
-    clock.play();
-    rec.start();
-    recFinishCbRef.current = () => {
-      if (rec.state !== "inactive") rec.stop();
-    };
-  };
-
-  return (
-    <div
-      data-engine="video_reel"
-      className="space-y-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"
-    >
-      <canvas
-        ref={canvasRef}
-        className="block h-[220px] w-full rounded-md border border-[var(--border-subtle)]"
-        aria-label={`2D Concept Reel for ${problem.title}`}
-      />
-      {notice ? <p className="text-xs text-[var(--accent-danger-ink)]">{notice}</p> : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            data-testid="video-play-btn"
-            onClick={() => {
-              const clk = clockRef.current;
-              if (!clk) return;
-              if (playing) {
-                clk.pause();
-                setPlaying(false);
-              } else {
-                clk.play();
-                setPlaying(true);
-              }
-            }}
-            className="inline-flex min-h-[28px] items-center gap-1 rounded bg-[var(--accent-primary)] px-2.5 py-1 font-semibold text-[var(--accent-primary-ink)]"
-          >
-            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
-            <span>{playing ? "Pause Reel" : "Play Reel"}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setSpeed((s) => (s === 1 ? 1.5 : s === 1.5 ? 2 : 1))}
-            className="min-h-[28px] rounded border border-[var(--border-control)] bg-[var(--bg-inset)] px-2 py-1 font-mono font-semibold text-[var(--ink-primary)]"
-          >
-            {speed}x
-          </button>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <input
-            ref={scrubberRef}
-            type="range"
-            min={0}
-            max={100}
-            defaultValue={0}
-            aria-label="Concept reel timeline scrub"
-            onChange={(e) => {
-              const p = Number(e.target.value) / 100;
-              clockRef.current?.setProgress(p);
-              if (progressLabelRef.current) progressLabelRef.current.textContent = `${e.target.value}%`;
-            }}
-            className="w-24 accent-[var(--accent-primary)]"
-          />
-          <span ref={progressLabelRef} className="w-8 font-mono text-[10px] tabular-nums text-[var(--ink-muted)]">
-            0%
-          </span>
-          <button
-            type="button"
-            disabled={recording}
-            onClick={handleExportVideo}
-            className="inline-flex min-h-[28px] items-center gap-1 rounded border border-[var(--border-control)] bg-[var(--bg-inset)] px-2 py-1 font-semibold text-[var(--ink-primary)] disabled:opacity-50"
-          >
-            <Download className="size-3.5" />
-            <span>{recording ? "Recording..." : "Save Video"}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-        {chapters.map((ch, idx) => (
-          <button
-            key={ch.title}
-            type="button"
-            onClick={() => {
-              clockRef.current?.setProgress(idx / 4 + 0.02);
-              setActiveChapter(idx);
-            }}
-            className={`rounded border p-2 text-left transition-colors ${
-              activeChapter === idx
-                ? "border-[var(--accent-primary)] bg-[var(--bg-inset)]"
-                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-control)]"
-            }`}
-          >
-            <div className="font-mono text-[11px] font-semibold text-[var(--ink-primary)]">{ch.title}</div>
-            <div className="mt-0.5 text-[11px] text-[var(--ink-secondary)]">
-              <RichCodeProse text={ch.caption} />
-            </div>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /**
  * Unified Stage Orchestrator (`<= 76px` Dual-Strip Header + Viewport-Clamped 12-Lens Popover + Error AST Autopsy).
  * Preserves full backwards compatibility with `StageOrchestratorProps` and lazy-loads Three.js strictly on demand.
@@ -699,15 +389,58 @@ export function StageOrchestrator({
 
   const [activeEngineState, setActiveEngineState] = useState<CanonicalVisualEngineId>("flow_2d_exact");
   const activeEngine = normalizeVisualEngineId(requestedEngine ?? activeEngineState);
+  const markLensSeen = (lensId: string) => {
+    setSeenLenses((prev) => (prev.includes(lensId) ? prev : [...prev, lensId]));
+  };
   const setActiveEngine = (next: VisualEngineId) => {
     const canonical = normalizeVisualEngineId(next);
     setActiveEngineState(canonical);
+    markLensSeen(canonical);
     onEngineChange?.(canonical);
+  };
+  const openDoOverlay = (mode: ActiveDoMode) => {
+    setAutopsyUnlocked(true);
+    setViewingLastGood(false);
+    setShowConsole(false);
+    setDoMode(mode);
+    setEscalationHint(null);
+    markLensSeen(mode === "traps" ? "traps_autopsy" : "active_do");
+  };
+  const handleTryAnotherAngle = () => {
+    const rec = computeNextEscalationLens(problem.patternTag, seenLenses);
+    setAutopsyUnlocked(true);
+    setViewingLastGood(false);
+    setShowConsole(false);
+    if (rec.nextLens === "active_do") {
+      setDoMode("predict");
+    } else if (rec.nextLens === "traps_autopsy") {
+      setDoMode("traps");
+    } else {
+      setDoMode(null);
+      const canonical = normalizeVisualEngineId(rec.nextLens);
+      setActiveEngineState(canonical);
+      onEngineChange?.(canonical);
+    }
+    setSeenLenses((prev) =>
+      rec.cycleComplete ? [rec.nextLens] : prev.includes(rec.nextLens) ? prev : [...prev, rec.nextLens]
+    );
+    setEscalationHint(
+      rec.cycleComplete
+        ? `Explored all ${rec.totalCount} modes — cycling back: ${rec.reason}`
+        : `${rec.reason} (${rec.visitedCount}/${rec.totalCount} explored)`
+    );
   };
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [popoverCoords, setPopoverCoords] = useState<AnchoredPopoverCoords | null>(null);
   const [showConsole, setShowConsole] = useState(false);
+  const [depth, setDepth] = useState<ExplanationDepth>("standard");
+  const [doMode, setDoMode] = useState<ActiveDoMode | null>(null);
+  const [flow2dSubTab, setFlow2dSubTab] = useState<"domain" | "trace">("domain");
+  const [seenLenses, setSeenLenses] = useState<string[]>(() => [
+    normalizeVisualEngineId(requestedEngine ?? "flow_2d_exact"),
+  ]);
+  const [escalationHint, setEscalationHint] = useState<string | null>(null);
   const [autopsyUnlocked, setAutopsyUnlocked] = useState(false);
   const [viewingLastGood, setViewingLastGood] = useState(false);
   const [sequenceSubTab, setSequenceSubTab] = useState<"swimlane" | "memory">(
@@ -1049,14 +782,16 @@ export function StageOrchestrator({
               <button
                 type="button"
                 role="tab"
-                aria-selected={!errorLocked && !showConsole && is2DCategory}
+                aria-selected={!errorLocked && !showConsole && doMode === null && is2DCategory}
                 onClick={() => {
                   setAutopsyUnlocked(true);
                   setShowConsole(false);
+                  setDoMode(null);
+                  setEscalationHint(null);
                   setActiveEngine(is2DCategory ? activeEngine : "flow_2d_exact");
                 }}
                 className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-                  !errorLocked && !showConsole && is2DCategory
+                  !errorLocked && !showConsole && doMode === null && is2DCategory
                     ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-control)]"
                 }`}
@@ -1068,14 +803,16 @@ export function StageOrchestrator({
               <button
                 type="button"
                 role="tab"
-                aria-selected={!errorLocked && !showConsole && is3DCategory}
+                aria-selected={!errorLocked && !showConsole && doMode === null && is3DCategory}
                 onClick={() => {
                   setAutopsyUnlocked(true);
                   setShowConsole(false);
+                  setDoMode(null);
+                  setEscalationHint(null);
                   setActiveEngine(is3DCategory ? activeEngine : default3d);
                 }}
                 className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-md px-2.5 text-xs font-semibold transition-colors ${
-                  !errorLocked && !showConsole && is3DCategory
+                  !errorLocked && !showConsole && doMode === null && is3DCategory
                     ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
                     : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-control)]"
                 }`}
@@ -1096,7 +833,13 @@ export function StageOrchestrator({
             >
               <Cpu className="size-3.5 shrink-0 text-[var(--accent-primary)]" aria-hidden="true" />
               <span className="truncate">
-                {showConsole ? "Console" : activeSpec.shortLabel}
+                {showConsole
+                  ? "Console"
+                  : doMode === "traps"
+                    ? "Common Traps"
+                    : doMode !== null
+                      ? "Active Do"
+                      : activeSpec.shortLabel}
               </span>
               <span className="sr-only"> (All 12 Lenses)</span>
               <span className="hidden rounded bg-[var(--bg-inset)] px-1 font-mono text-[10px] text-[var(--ink-muted)] sm:inline" aria-hidden="true">
@@ -1171,6 +914,8 @@ export function StageOrchestrator({
                           setAutopsyUnlocked(true);
                           setViewingLastGood(false);
                           setShowConsole(false);
+                          setDoMode(null);
+                          setEscalationHint(null);
                           setActiveEngine(eng.id);
                           setMenuOpen(false);
                         }}
@@ -1235,6 +980,95 @@ export function StageOrchestrator({
 
       {/* Main Stage Body */}
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-0.5">
+        {/* Compact Pedagogical Bar: Depth + Active Do + Common Traps + Non-Repeating Escalation */}
+        {!errorLocked ? (
+          <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1">
+            <div
+              className="inline-flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5"
+              role="group"
+              aria-label="Explanation depth"
+              data-testid="depth-switcher"
+            >
+              {(["beginner", "standard", "deep"] as const).map((lvl) => (
+                <button
+                  key={lvl}
+                  type="button"
+                  aria-pressed={depth === lvl}
+                  onClick={() => setDepth(lvl)}
+                  className={`min-h-[24px] rounded px-2 text-[10px] font-semibold capitalize ${
+                    depth === lvl
+                      ? "bg-[var(--bg-surface)] text-[var(--accent-primary)] shadow-2xs"
+                      : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                  }`}
+                >
+                  {lvl}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                data-testid="open-active-do-btn"
+                aria-pressed={doMode !== null && doMode !== "traps" && !showConsole}
+                onClick={() => openDoOverlay("predict")}
+                className={`inline-flex min-h-[24px] items-center gap-1 rounded border px-2 text-[10px] font-semibold ${
+                  doMode !== null && doMode !== "traps" && !showConsole
+                    ? "border-[var(--accent-primary)] bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--ink-primary)] hover:border-[var(--border-control)]"
+                }`}
+              >
+                <Lightbulb className="size-3 shrink-0" aria-hidden="true" />
+                <span>Active Do</span>
+              </button>
+              <button
+                type="button"
+                data-testid="open-common-traps-btn"
+                aria-pressed={doMode === "traps" && !showConsole}
+                onClick={() => openDoOverlay("traps")}
+                className={`inline-flex min-h-[24px] items-center gap-1 rounded border px-2 text-[10px] font-semibold ${
+                  doMode === "traps" && !showConsole
+                    ? "border-[var(--accent-danger)] bg-[var(--accent-danger)]/12 text-[var(--accent-danger-ink)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--ink-primary)] hover:border-[var(--border-control)]"
+                }`}
+              >
+                <ShieldAlert className="size-3 shrink-0" aria-hidden="true" />
+                <span>Common Traps</span>
+              </button>
+              <button
+                type="button"
+                data-testid="next-angle-btn"
+                onClick={handleTryAnotherAngle}
+                title="Jump to the highest-contrast unvisited explanation mode"
+                className="inline-flex min-h-[24px] items-center gap-1 rounded border border-[var(--border-control)] bg-[var(--bg-surface)] px-2 text-[10px] font-semibold text-[var(--accent-primary)] hover:border-[var(--accent-primary)]"
+              >
+                <Compass className="size-3 shrink-0" aria-hidden="true" />
+                <span>Try another angle</span>
+                <span className="font-mono text-[9px] text-[var(--ink-muted)]">
+                  {Math.min(14, seenLenses.length)}/14
+                </span>
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {escalationHint && !errorLocked ? (
+          <div
+            role="status"
+            data-testid="escalation-hint"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--accent-primary)]/40 bg-[var(--bg-inset)] px-3 py-1.5 text-[11px] text-[var(--ink-primary)]"
+          >
+            <span>{escalationHint}</span>
+            <button
+              type="button"
+              onClick={() => setEscalationHint(null)}
+              className="text-[10px] font-semibold text-[var(--ink-secondary)] underline hover:text-[var(--ink-primary)]"
+            >
+              Dismiss
+            </button>
+          </div>
+        ) : null}
+
         {/* Global Truncation & Static Pitfall Banners */}
         {artifact && artifact.truncatedReason !== "none" ? (
           <div className="rounded-md border border-[var(--accent-compare)] bg-[var(--bg-inset)] px-3 py-1.5 text-xs text-[var(--ink-primary)]">
@@ -1466,6 +1300,23 @@ export function StageOrchestrator({
               {snapshot?.stdoutSoFar || artifact?.stdout || "(No print output produced yet at current step.)"}
             </pre>
           </div>
+        ) : doMode !== null ? (
+          <ActiveDoStage
+            key={`${problem.id}-${doMode}`}
+            problem={problem}
+            sceneModel={sceneModel}
+            voice={voice}
+            depth={depth}
+            initialMode={doMode}
+            onLoadFixCode={
+              onLoadCode
+                ? (code) => {
+                    setDoMode(null);
+                    onLoadCode(code);
+                  }
+                : undefined
+            }
+          />
         ) : activeEngine === "spatial_3d_memory" ? (
           <SpatialMemoryDiorama
             memFlow={memFlow}
@@ -1505,6 +1356,7 @@ export function StageOrchestrator({
             sceneModel={sceneModel}
             memFlow={memFlow}
             activeBeatIdx={curStepIndex}
+            depth={depth}
             theme={theme}
             paused={false}
             voice={voice}
@@ -1583,24 +1435,69 @@ export function StageOrchestrator({
             theme={theme}
           />
         ) : activeEngine === "video_reel" ? (
-          <ConceptVideoReel problem={problem} voice={voice} theme={theme} />
+          <ConceptVideoReel problem={problem} voice={voice} theme={theme} depth={depth} />
         ) : activeEngine === "complexity_probe" ? (
           <ComplexityLatticeStage
             problem={problem}
             voice={voice}
+            depth={depth}
             measuredProbe={complexityProbe}
             probeBusy={complexityBusy}
             onRunComplexityProbe={onRunComplexityProbe}
           />
         ) : (
-          children2DFlow ?? (
-            <SequenceFlipStage
-              sceneModel={sceneModel}
-              problemTitle={problem.title}
-              onRunTrace={onRunTrace}
-              onHoverEntity={onHoverEntity}
-            />
-          )
+          <div className="space-y-2">
+            {children2DFlow ? (
+              <div className="flex items-center justify-between rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs">
+                <div className="inline-flex rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5">
+                  <button
+                    type="button"
+                    data-testid="flow2d-domain-tab"
+                    onClick={() => setFlow2dSubTab("domain")}
+                    className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                      flow2dSubTab === "domain"
+                        ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    Domain Diagram
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="flow2d-trace-tab"
+                    onClick={() => setFlow2dSubTab("trace")}
+                    className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                      flow2dSubTab === "trace"
+                        ? "bg-[var(--accent-primary)] text-[var(--accent-primary-ink)]"
+                        : "text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]"
+                    }`}
+                  >
+                    Stack &amp; Heap Trace
+                  </button>
+                </div>
+                {!hasRealTrace ? (
+                  <span className="font-mono text-[10px] text-[var(--ink-muted)]">
+                    Previewing Example 1
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+            {flow2dSubTab === "trace" && children2DFlow ? (
+              children2DFlow
+            ) : (
+              <DomainDiagramStage
+                problem={problem}
+                sceneModel={sceneModel}
+                memFlow={memFlow}
+                artifact={effectiveArtifact}
+                depth={depth}
+                voice={voice}
+                theme={theme}
+                onHoverEntity={onHoverEntity}
+                onRunTrace={onRunTrace}
+              />
+            )}
+          </div>
         )}
       </div>
     </div>
