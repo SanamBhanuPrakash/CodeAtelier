@@ -7705,7 +7705,7 @@ export const GENERATED_SEED_PROBLEMS: WorkbenchProblem[] = [
     "oneLiner": "Partition smaller array in O(log min(m, n)) so left boundaries sit below right.",
     "timeTarget": "O(log min(m, n))",
     "spaceTarget": "O(1)",
-    "contentHash": "4e3de081b53f",
+    "contentHash": "ba6412198834",
     "rawStatement": "Given two sorted arrays `a` and `b`, return the median in `O(log(min(m, n)))` logarithmic time without merging.",
     "statement": {
       "original": "Given two sorted arrays `a` and `b`, return the median in `O(log(min(m, n)))` logarithmic time without merging.",
@@ -7830,6 +7830,30 @@ export const GENERATED_SEED_PROBLEMS: WorkbenchProblem[] = [
         ],
         "expected": 0,
         "label": "All zeroes"
+      },
+      {
+        "id": "md-h3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              7
+            ]
+          }
+        ],
+        "expected": 4,
+        "label": "Asymmetric larger left array"
       }
     ],
     "unseenDay3Tests": [
@@ -7880,6 +7904,44 @@ export const GENERATED_SEED_PROBLEMS: WorkbenchProblem[] = [
         ],
         "expected": 2,
         "label": "Skewed outlier safety"
+      },
+      {
+        "id": "md-u3",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              2,
+              3,
+              4
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": [
+              1
+            ]
+          }
+        ],
+        "expected": 2.5,
+        "label": "Asymmetric even fractional swap"
+      },
+      {
+        "id": "md-u4",
+        "input": [
+          {
+            "__pyType": "list",
+            "items": [
+              7
+            ]
+          },
+          {
+            "__pyType": "list",
+            "items": []
+          }
+        ],
+        "expected": 7,
+        "label": "Asymmetric empty right array"
       }
     ],
     "chaffs": [

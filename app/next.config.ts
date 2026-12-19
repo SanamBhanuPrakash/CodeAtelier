@@ -64,6 +64,19 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/sandbox/:file([^/]+\\.bundle\\.js)",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        ],
+      },
+      {
+        source: "/pyodide/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+      {
         source: "/sandbox/:path*",
         headers: [
           { key: "Access-Control-Allow-Origin", value: "*" },

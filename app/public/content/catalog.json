@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17T07:49:34.439Z",
+  "generatedAt": "2026-12-19T04:48:12.740Z",
   "totalProblems": 44,
   "entries": [
     {
@@ -481,11 +481,11 @@
       "timeTarget": "O(log min(m, n))",
       "spaceTarget": "O(1)",
       "chaffCount": 2,
-      "hiddenTestCount": 2,
-      "unseenDay3Count": 2,
+      "hiddenTestCount": 3,
+      "unseenDay3Count": 4,
       "tierCount": 3,
-      "contentHash": "4e3de081b53f",
-      "practicePath": "/content/practice/median-two-sorted-hard.4e3de081b53f.json"
+      "contentHash": "ba6412198834",
+      "practicePath": "/content/practice/median-two-sorted-hard.ba6412198834.json"
     },
     {
       "id": "merge-sorted-chains",

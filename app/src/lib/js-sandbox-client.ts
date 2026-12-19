@@ -1,6 +1,7 @@
 "use client";
 
 import type { SupportedLanguage } from "./language-config";
+import manifest from "./sandbox-manifest.json";
 import {
   CompiledEventsArtifactSchema,
   ComplexityProbeResultSchema,
@@ -120,7 +121,8 @@ export class JsSandboxClient {
     iframe.setAttribute("sandbox", "allow-scripts");
     iframe.setAttribute("aria-hidden", "true");
     iframe.style.display = "none";
-    iframe.src = `/sandbox/js-runner.html?v=${Date.now()}`;
+    const sandboxHash = manifest.jsRunnerSri.replace(/[^A-Za-z0-9]/g, "").slice(6, 18);
+    iframe.src = `/sandbox/js-runner.html?h=${sandboxHash}`;
 
     await new Promise<void>((resolve, reject) => {
       const timeout = setTimeout(() => {

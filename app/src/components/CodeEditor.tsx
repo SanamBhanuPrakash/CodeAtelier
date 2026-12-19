@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Editor, { loader, type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
 import {
@@ -201,15 +201,23 @@ export function CodeEditor({
 }: CodeEditorProps) {
   const langMeta = getLanguageMeta(language);
   const fileName = LANGUAGE_FILE_NAMES[language];
+  const isWasmNative = langMeta.executionTier === "wasm_native";
+  const isCompiledDialect = language === "cpp" || language === "java" || language === "go";
   const [isDark, setIsDark] = useState<boolean>(false);
   const [isNarrowViewport, setIsNarrowViewport] = useState(false);
   const [showMinimap, setShowMinimap] = useState(false);
   const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({ line: 1, col: 1 });
+  const [tierPopoverOpen, setTierPopoverOpen] = useState(false);
+  const [remoteProbe, setRemoteProbe] = useState<"idle" | "loading" | "online" | "local_only">("idle");
+  const tierPopoverId = useId();
 
   const editorRef = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<typeof Monaco | null>(null);
   const decorationsRef = useRef<Monaco.editor.IEditorDecorationsCollection | null>(null);
   const lastDocKeyRef = useRef<string | undefined>(docKey);
+  const tierContainerRef = useRef<HTMLDivElement | null>(null);
+  const tierTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const probeAbortRef = useRef<AbortController | null>(null);
 
   const onChangeRef = useRef(onChange);
   const onCursorTokenRef = useRef(onCursorToken);
@@ -299,8 +307,80 @@ export function CodeEditor({
   useEffect(() => {
     return () => {
       if (editorFocusRef) editorFocusRef.current = null;
+      probeAbortRef.current?.abort();
+      probeAbortRef.current = null;
     };
   }, [editorFocusRef]);
+
+  useEffect(() => {
+    if (!tierPopoverOpen || !isCompiledDialect) return;
+    const handlePointerDown = (ev: PointerEvent) => {
+      if (
+        tierContainerRef.current &&
+        ev.target instanceof Node &&
+        !tierContainerRef.current.contains(ev.target)
+      ) {
+        setTierPopoverOpen(false);
+      }
+    };
+    const handleKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        setTierPopoverOpen(false);
+        tierTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [tierPopoverOpen, isCompiledDialect]);
+
+  const handleToggleTierPopover = () => {
+    const nextOpen = !tierPopoverOpen;
+    setTierPopoverOpen(nextOpen);
+    if (nextOpen && remoteProbe === "idle" && !probeAbortRef.current) {
+      const controller = new AbortController();
+      probeAbortRef.current = controller;
+      setRemoteProbe("loading");
+      void (async () => {
+        try {
+          const res = await fetch("/api/v1/execute/remote", {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            signal: controller.signal,
+          });
+          if (!res.ok) {
+            setRemoteProbe("local_only");
+            return;
+          }
+          const data: unknown = await res.json();
+          const isOnline =
+            typeof data === "object" &&
+            data !== null &&
+            "configured" in data &&
+            (data as { configured?: unknown }).configured === true;
+          setRemoteProbe(isOnline ? "online" : "local_only");
+        } catch {
+          if (!controller.signal.aborted) {
+            setRemoteProbe("local_only");
+          }
+        } finally {
+          if (probeAbortRef.current === controller) {
+            probeAbortRef.current = null;
+          }
+        }
+      })();
+    }
+  };
+
+  const tierStatusMessage =
+    remoteProbe === "online"
+      ? "Tier-2 native compiler online"
+      : remoteProbe === "loading"
+        ? "Checking optional Tier-2 native compiler..."
+        : "Tier-1 browser AST dialect (instant stepping). Native Tier-2 Linux compiler not attached in local mode.";
 
   // Reset undo history when switching problems or languages cleanly
   useEffect(() => {
@@ -473,9 +553,81 @@ export function CodeEditor({
               {entryFunction}(...)
             </span>
           ) : null}
-          <span className="hidden truncate text-[10px] text-[var(--ink-muted)] 2xl:inline">
-            · {langMeta.engineBadge}
-          </span>
+          {isWasmNative ? (
+            <span
+              data-testid="execution-tier-badge"
+              title={`${langMeta.engineBadge} ${langMeta.toolchainVersion} — ${langMeta.dialectNotes}`}
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--accent-success-ink)] sm:inline-flex"
+            >
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-success)]"
+                aria-hidden="true"
+              />
+              <span>Pyodide WASM</span>
+            </span>
+          ) : isCompiledDialect ? (
+            <div ref={tierContainerRef} className="relative hidden shrink-0 sm:inline-flex">
+              <button
+                ref={tierTriggerRef}
+                type="button"
+                data-testid="execution-tier-badge"
+                aria-expanded={tierPopoverOpen}
+                aria-controls={tierPopoverId}
+                title={tierStatusMessage}
+                onClick={handleToggleTierPopover}
+                className={`btn-tactile inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium hover:border-[var(--accent-primary)] ${
+                  remoteProbe === "online"
+                    ? "text-[var(--accent-success-ink)]"
+                    : "text-[var(--accent-compare-ink)]"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                    remoteProbe === "online"
+                      ? "bg-[var(--accent-success)]"
+                      : "bg-[var(--accent-compare)]"
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>AST Dialect</span>
+              </button>
+              {tierPopoverOpen ? (
+                <div
+                  id={tierPopoverId}
+                  role="status"
+                  aria-live="polite"
+                  aria-label={`${langMeta.label} execution tier status`}
+                  className="absolute top-full left-0 z-40 mt-1.5 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-[var(--border-control)] bg-[var(--bg-surface)] p-2.5 text-[11px] leading-relaxed text-[var(--ink-primary)] shadow-md"
+                >
+                  <div className="mb-1 flex items-center justify-between gap-2 font-mono-code text-[10px] font-semibold">
+                    <span
+                      className={
+                        remoteProbe === "online"
+                          ? "text-[var(--accent-success-ink)]"
+                          : "text-[var(--accent-compare-ink)]"
+                      }
+                    >
+                      {langMeta.engineBadge}
+                    </span>
+                    <span className="text-[var(--ink-muted)]">{langMeta.toolchainVersion}</span>
+                  </div>
+                  <p className="text-[var(--ink-secondary)]">{tierStatusMessage}</p>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <span
+              data-testid="execution-tier-badge"
+              title={`${langMeta.engineBadge} (${langMeta.toolchainVersion}) — ${langMeta.dialectNotes}`}
+              className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--ink-secondary)] sm:inline-flex"
+            >
+              <span
+                className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent-primary)]"
+                aria-hidden="true"
+              />
+              <span>Zero-Eval AST</span>
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">

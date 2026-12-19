@@ -136,6 +136,30 @@
       ],
       "expected": 0,
       "label": "All zeroes"
+    },
+    {
+      "id": "md-h3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            7
+          ]
+        }
+      ],
+      "expected": 4,
+      "label": "Asymmetric larger left array"
     }
   ],
   "unseenDay3Tests": [
@@ -186,6 +210,44 @@
       ],
       "expected": 2,
       "label": "Skewed outlier safety"
+    },
+    {
+      "id": "md-u3",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            2,
+            3,
+            4
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": [
+            1
+          ]
+        }
+      ],
+      "expected": 2.5,
+      "label": "Asymmetric even fractional swap"
+    },
+    {
+      "id": "md-u4",
+      "input": [
+        {
+          "__pyType": "list",
+          "items": [
+            7
+          ]
+        },
+        {
+          "__pyType": "list",
+          "items": []
+        }
+      ],
+      "expected": 7,
+      "label": "Asymmetric empty right array"
     }
   ],
   "chaffs": [

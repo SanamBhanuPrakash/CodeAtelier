@@ -23,6 +23,7 @@ const MAX_CALL_DEPTH = 60;
 const MAX_STDOUT = 32768;
 const MAX_WALL_MS = 1200;
 const MAX_ARRAY_LEN = 50_000;
+const MAX_REGEX_LEN = 200;
 
 const FORBIDDEN_KEYS = new Set([
   "__proto__",
@@ -32,6 +33,36 @@ const FORBIDDEN_KEYS = new Set([
   "__defineSetter__",
   "__lookupGetter__",
   "__lookupSetter__",
+]);
+
+const DSA_MAP_METHODS = new Set([
+  "has",
+  "count",
+  "containsKey",
+  "get",
+  "getOrDefault",
+  "set",
+  "put",
+  "delete",
+  "erase",
+  "clear",
+  "keys",
+  "keySet",
+  "values",
+  "entries",
+]);
+
+const DSA_SET_METHODS = new Set([
+  "has",
+  "contains",
+  "count",
+  "add",
+  "insert",
+  "delete",
+  "erase",
+  "remove",
+  "clear",
+  "values",
 ]);
 
 class SecurityViolationError extends Error {
@@ -57,6 +88,20 @@ class RecursionBudgetError extends Error {
   }
 }
 
+class UnsupportedSyntaxError extends Error {
+  readonly nodeType: string;
+  readonly line: number;
+  constructor(nodeType: string, line: number, message?: string) {
+    super(
+      message ??
+        `Syntax '${nodeType}' is not supported in the browser AST stepper (line ${line}). Switch to the Tier-2 Native Compiler for full language support.`
+    );
+    this.name = "UnsupportedSyntaxError";
+    this.nodeType = nodeType;
+    this.line = line;
+  }
+}
+
 class ReturnSignal {
   constructor(public readonly value: unknown) {}
 }
@@ -64,104 +109,333 @@ class ReturnSignal {
 class BreakSignal {}
 class ContinueSignal {}
 
+function isUncatchableError(err: unknown): boolean {
+  return (
+    err instanceof ReturnSignal ||
+    err instanceof BreakSignal ||
+    err instanceof ContinueSignal ||
+    err instanceof SecurityViolationError ||
+    err instanceof StepBudgetError ||
+    err instanceof RecursionBudgetError ||
+    err instanceof UnsupportedSyntaxError
+  );
+}
+
+function assertValidArrayLen(len: number): void {
+  if (!Number.isFinite(len) || !Number.isInteger(len) || len < 0 || len > MAX_ARRAY_LEN) {
+    throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+  }
+}
+
+function assertSafeRegExp(pattern: string): void {
+  if (pattern.length > MAX_REGEX_LEN) {
+    throw new SecurityViolationError("unsafe-regex");
+  }
+  if (/\\[1-9]/.test(pattern)) {
+    throw new SecurityViolationError("unsafe-regex");
+  }
+  // Collapse escaped tokens and character classes before checking quantifier nesting
+  let stripped = "";
+  let inCharClass = false;
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i]!;
+    if (ch === "\\") {
+      i++;
+      stripped += "a";
+      continue;
+    }
+    if (ch === "[" && !inCharClass) {
+      inCharClass = true;
+      stripped += "c";
+      continue;
+    }
+    if (ch === "]" && inCharClass) {
+      inCharClass = false;
+      continue;
+    }
+    if (!inCharClass) stripped += ch;
+  }
+  // Block adjacent quantifiers (allow single lazy `?` modifier such as `+?`, `*?`, `??`, `{m,n}?`)
+  if (/(?:[+*]|\{\d+(?:,\d*)?\})\s*(?:[+*]|\{\d+(?:,\d*)?\})/.test(stripped)) {
+    throw new SecurityViolationError("unsafe-regex");
+  }
+  if (/\?\s*[+*]|\?\s*\{\d/.test(stripped)) {
+    throw new SecurityViolationError("unsafe-regex");
+  }
+  // Block nested quantifiers across arbitrary group depth: (a+)+, ((a)b*)+, (?:a+)*, etc.
+  const groupHasQuant: boolean[] = [];
+  for (let i = 0; i < stripped.length; i++) {
+    const ch = stripped[i]!;
+    if (ch === "(") {
+      groupHasQuant.push(false);
+    } else if (ch === ")") {
+      const hasInnerQuant = groupHasQuant.pop() ?? false;
+      const rest = stripped.slice(i + 1);
+      const isOuterQuant = /^(?:[+*]|\{\d+(?:,\d*)?\})/.test(rest);
+      if (hasInnerQuant && isOuterQuant) {
+        throw new SecurityViolationError("unsafe-regex");
+      }
+      if ((hasInnerQuant || isOuterQuant) && groupHasQuant.length > 0) {
+        groupHasQuant[groupHasQuant.length - 1] = true;
+      }
+    } else if (ch === "+" || ch === "*" || (ch === "{" && /^\{\d+(?:,\d*)?\}/.test(stripped.slice(i)))) {
+      if (groupHasQuant.length > 0) {
+        groupHasQuant[groupHasQuant.length - 1] = true;
+      }
+    }
+  }
+  // Extra guard matching non-lazy nested/repeated quantifier patterns
+  const withoutLazy = stripped.replace(/([+*?]|\{\d+(?:,\d*)?\})\?(?![+*?{])/g, "$1");
+  if (/(\([^()]*[+*][^()]*\)|[+*?])\s*[+*?{]/.test(withoutLazy)) {
+    throw new SecurityViolationError("unsafe-regex");
+  }
+}
+
 class DsaMap {
-  readonly defaultVal: unknown;
-  readonly map = new Map<unknown, unknown>();
+  readonly #defaultVal: unknown;
+  readonly #map = new Map<unknown, unknown>();
   constructor(defaultVal: unknown = undefined) {
-    this.defaultVal = defaultVal;
+    this.#defaultVal = defaultVal;
   }
   get size(): number {
-    return this.map.size;
+    return this.#map.size;
   }
   has(k: unknown): boolean {
-    return this.map.has(k);
+    return this.#map.has(k);
   }
   count(k: unknown): number {
-    return this.map.has(k) ? 1 : 0;
+    return this.#map.has(k) ? 1 : 0;
   }
   containsKey(k: unknown): boolean {
-    return this.map.has(k);
+    return this.#map.has(k);
   }
   get(k: unknown): unknown {
-    return this.map.has(k) ? this.map.get(k) : this.defaultVal;
+    return this.#map.has(k) ? this.#map.get(k) : this.#defaultVal;
   }
   getOrDefault(k: unknown, fallback: unknown): unknown {
-    return this.map.has(k) ? this.map.get(k) : fallback;
+    return this.#map.has(k) ? this.#map.get(k) : fallback;
   }
   set(k: unknown, v: unknown): this {
-    this.map.set(k, v);
+    this.#map.set(k, v);
     return this;
   }
   put(k: unknown, v: unknown): unknown {
-    const prev = this.map.get(k);
-    this.map.set(k, v);
+    const prev = this.#map.get(k);
+    this.#map.set(k, v);
     return prev;
   }
   delete(k: unknown): boolean {
-    return this.map.delete(k);
+    return this.#map.delete(k);
   }
   erase(k: unknown): boolean {
-    return this.map.delete(k);
+    return this.#map.delete(k);
   }
   clear(): void {
-    this.map.clear();
+    this.#map.clear();
   }
   keys(): unknown[] {
-    return Array.from(this.map.keys());
+    return Array.from(this.#map.keys());
   }
   keySet(): unknown[] {
-    return Array.from(this.map.keys());
+    return Array.from(this.#map.keys());
   }
   values(): unknown[] {
-    return Array.from(this.map.values());
+    return Array.from(this.#map.values());
   }
   entries(): [unknown, unknown][] {
-    return Array.from(this.map.entries());
+    return Array.from(this.#map.entries());
   }
 }
 
 class DsaSet {
-  readonly set = new Set<unknown>();
+  readonly #set = new Set<unknown>();
   get size(): number {
-    return this.set.size;
+    return this.#set.size;
   }
   has(v: unknown): boolean {
-    return this.set.has(v);
+    return this.#set.has(v);
   }
   contains(v: unknown): boolean {
-    return this.set.has(v);
+    return this.#set.has(v);
   }
   count(v: unknown): number {
-    return this.set.has(v) ? 1 : 0;
+    return this.#set.has(v) ? 1 : 0;
   }
   add(v: unknown): this {
-    this.set.add(v);
+    this.#set.add(v);
     return this;
   }
   insert(v: unknown): this {
-    this.set.add(v);
+    this.#set.add(v);
     return this;
   }
   delete(v: unknown): boolean {
-    return this.set.delete(v);
+    return this.#set.delete(v);
   }
   erase(v: unknown): boolean {
-    return this.set.delete(v);
+    return this.#set.delete(v);
   }
   remove(v: unknown): boolean {
-    return this.set.delete(v);
+    return this.#set.delete(v);
   }
   clear(): void {
-    this.set.clear();
+    this.#set.clear();
   }
   values(): unknown[] {
-    return Array.from(this.set.values());
+    return Array.from(this.#set.values());
   }
 }
 
 interface IterMarker {
   __iterTarget: unknown[];
   kind: "begin" | "end";
+}
+
+interface PreprocessMeta {
+  code: string;
+  floatVarsByFn: Map<string, Set<string>>;
+}
+
+function addFloatVar(map: Map<string, Set<string>>, fnName: string, varName: string): void {
+  let set = map.get(fnName);
+  if (!set) {
+    set = new Set<string>();
+    map.set(fnName, set);
+  }
+  set.add(varName);
+}
+
+function makeLitPrefix(source: string): string {
+  let prefix = "__CALIT";
+  while (source.includes(prefix)) {
+    prefix += "X";
+  }
+  return prefix;
+}
+
+interface MaskedLine {
+  code: string;
+  comment: string;
+  literals: string[];
+  inBlockComment: boolean;
+}
+
+function maskLineLiteralsAndComments(
+  line: string,
+  prefix: string,
+  inBlockCommentInit: boolean,
+  opts: { rawBacktick?: boolean; tsTemplate?: boolean } = {}
+): MaskedLine {
+  const literals: string[] = [];
+  let code = "";
+  let comment = "";
+  let inBlockComment = inBlockCommentInit;
+  let i = 0;
+
+  while (i < line.length) {
+    const ch = line[i]!;
+    const next = line[i + 1];
+
+    if (inBlockComment) {
+      const endIdx = line.indexOf("*/", i);
+      if (endIdx === -1) {
+        comment += line.slice(i);
+        i = line.length;
+        break;
+      }
+      comment += line.slice(i, endIdx + 2);
+      code += " ";
+      inBlockComment = false;
+      i = endIdx + 2;
+      continue;
+    }
+
+    if (ch === "/" && next === "/") {
+      comment += line.slice(i);
+      break;
+    }
+
+    if (ch === "/" && next === "*") {
+      const endIdx = line.indexOf("*/", i + 2);
+      if (endIdx === -1) {
+        inBlockComment = true;
+        comment += line.slice(i);
+        break;
+      }
+      // Preserve inline block comment safely as a space token
+      code += " ";
+      i = endIdx + 2;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'") {
+      let j = i + 1;
+      while (j < line.length) {
+        if (line[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (line[j] === ch) {
+          j++;
+          break;
+        }
+        j++;
+      }
+      const token = `${prefix}${literals.length}__`;
+      literals.push(line.slice(i, j));
+      code += token;
+      i = j;
+      continue;
+    }
+
+    if (ch === "`" && (opts.rawBacktick || opts.tsTemplate)) {
+      if (opts.rawBacktick) {
+        const endIdx = line.indexOf("`", i + 1);
+        const end = endIdx === -1 ? line.length : endIdx + 1;
+        const token = `${prefix}${literals.length}__`;
+        literals.push(line.slice(i, end));
+        code += token;
+        i = end;
+        continue;
+      }
+      // TS template literal: mask static portions only if no interpolation `${` exists on line
+      let j = i + 1;
+      let hasInterp = false;
+      while (j < line.length) {
+        if (line[j] === "\\") {
+          j += 2;
+          continue;
+        }
+        if (line[j] === "$" && line[j + 1] === "{") {
+          hasInterp = true;
+          break;
+        }
+        if (line[j] === "`") {
+          j++;
+          break;
+        }
+        j++;
+      }
+      if (!hasInterp) {
+        const token = `${prefix}${literals.length}__`;
+        literals.push(line.slice(i, j));
+        code += token;
+        i = j;
+        continue;
+      }
+    }
+
+    code += ch;
+    i++;
+  }
+
+  return { code, comment, literals, inBlockComment };
+}
+
+function restoreLineLiterals(code: string, literals: string[], prefix: string): string {
+  if (literals.length === 0) return code;
+  const re = new RegExp(`${prefix}(\\d+)__`, "g");
+  return code.replace(re, (_, idx: string) => literals[Number(idx)] ?? "");
 }
 
 function assertSafeKey(key: string): void {
@@ -211,9 +485,9 @@ function stripParamsTypes(paramList: string): string {
         const colonIdx = p.indexOf(":");
         return p.slice(0, colonIdx).replace(/^(\.\.\.)/, "$1").trim();
       }
-      // C++/Java typed param: vector<int>& nums, const string& s, int[] nums, int target
+      // C++/Java typed param: vector<int>& nums, const string& s, int[] nums, int target, readonly int x
       const cleaned = p
-        .replace(/\bconst\b/g, "")
+        .replace(/\b(?:const|readonly|final)\b/g, "")
         .replace(/<[^>]*>/g, "")
         .replace(/\[\s*\]/g, "")
         .replace(/[&*]/g, " ")
@@ -238,13 +512,116 @@ function stripGoParams(paramList: string): string {
   return out.join(", ");
 }
 
-function maskTsNonNullAndGenerics(line: string): string {
+function stripTsTypeKeywordAssertion(code: string, keyword: "as" | "satisfies"): string {
+  const re = new RegExp(`\\s+${keyword}\\s+`, "g");
+  let out = "";
+  let cursor = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = re.exec(code)) !== null) {
+    // Skip `import * as name`
+    const before = code.slice(0, match.index);
+    if (keyword === "as" && /^\s*import\b/.test(before)) {
+      continue;
+    }
+    const start = match.index;
+    let i = match.index + match[0].length;
+    if (keyword === "as" && /^const\b/.test(code.slice(i))) {
+      out += code.slice(cursor, start);
+      i += "const".length;
+      cursor = i;
+      re.lastIndex = i;
+      continue;
+    }
+    // Consume optional leading `readonly `
+    const roMatch = /^readonly\s+/.exec(code.slice(i));
+    if (roMatch) i += roMatch[0].length;
+
+    let angle = 0;
+    let paren = 0;
+    let brace = 0;
+    let bracket = 0;
+    while (i < code.length) {
+      const ch = code[i]!;
+      if (ch === "<") {
+        // Only treat `<` as generic open when directly following an identifier char (not `x as number < 5`)
+        const prev = i > 0 ? code[i - 1]! : "";
+        if (/[A-Za-z0-9_$\])]/.test(prev) || angle > 0) {
+          angle++;
+          i++;
+          continue;
+        }
+        break;
+      }
+      if (ch === ">" && angle > 0) {
+        angle--;
+        i++;
+        continue;
+      }
+      if (ch === "(") { paren++; i++; continue; }
+      if (ch === ")") {
+        if (paren > 0) { paren--; i++; continue; }
+        break;
+      }
+      if (ch === "{") { brace++; i++; continue; }
+      if (ch === "}") {
+        if (brace > 0) { brace--; i++; continue; }
+        break;
+      }
+      if (ch === "[") { bracket++; i++; continue; }
+      if (ch === "]") {
+        if (bracket > 0) { bracket--; i++; continue; }
+        break;
+      }
+      if (angle === 0 && paren === 0 && brace === 0 && bracket === 0) {
+        if (ch === "," || ch === ";" || ch === "." || ch === "?" || ch === ":") {
+          break;
+        }
+        if (ch === "=" || ch === "+" || ch === "-" || ch === "*" || ch === "/" || ch === "%" || ch === ">") {
+          break;
+        }
+        if (ch === "!" && (code[i + 1] === "=")) {
+          break;
+        }
+        if ((ch === "&" && code[i + 1] === "&") || (ch === "|" && code[i + 1] === "|")) {
+          break;
+        }
+        if (/\s/.test(ch)) {
+          const rest = code.slice(i);
+          if (/^\s+(?:[|&](?![|&]))/.test(rest)) {
+            i += /^\s+[|&]/.exec(rest)![0].length;
+            while (i < code.length && /\s/.test(code[i]!)) i++;
+            continue;
+          }
+          if (/^\s+(?:as|satisfies)\b/.test(rest)) {
+            break;
+          }
+          if (/^\s*(?:[=<>!+\-*/%,;)\]}?:.]|&&|\|\||\?\?)/.test(rest)) {
+            break;
+          }
+          break;
+        }
+      }
+      i++;
+    }
+    out += code.slice(cursor, start);
+    cursor = i;
+    re.lastIndex = i;
+  }
+  out += code.slice(cursor);
+  return out;
+}
+
+function maskTsNonNullAndGenerics(code: string): string {
   // Remove explicit type assertions like "seen.get(ch)!" without clobbering "!=" / "!==" / "!flag"
-  let out = line.replace(/([a-zA-Z0-9_)\]])!(?!=)/g, "$1");
+  let out = code.replace(/([a-zA-Z0-9_)\]])!(?!=)/g, "$1");
   // Remove new Map<K, V>() or new Set<T>() generic arguments safely
   out = out.replace(/\bnew\s+(Map|Set|Array)\s*<[^>]+>/g, "new $1");
-  // Strip `as Type` assertions outside quotes naively on common DSA types
-  out = out.replace(/\s+as\s+[A-Z_a-z]\w*(?:<[^>]+>)?(?:\[\])*/g, "");
+  // Strip `readonly ` modifiers in parameter lists/declarations outside strings/comments
+  out = out.replace(/\breadonly\s+(?=[A-Za-z_\[{])/g, "");
+  // Strip `satisfies <Type>` then `as const` / `as <Type>` assertions outside strings/comments
+  out = stripTsTypeKeywordAssertion(out, "satisfies");
+  out = stripTsTypeKeywordAssertion(out, "as");
   return out;
 }
 
@@ -463,21 +840,19 @@ function stripTsArrowAnnotations(line: string): string {
 
 function preprocessTypeScript(source: string): string {
   const lines = source.split("\n");
+  const litPrefix = makeLitPrefix(source);
   let inBlockComment = false;
   let skippingBlockType = 0;
 
   return lines
     .map((raw) => {
-      let line = raw;
-      const trimmed = line.trim();
-
-      if (inBlockComment) {
-        if (trimmed.includes("*/")) inBlockComment = false;
-        return line;
-      }
-      if (trimmed.startsWith("/*") && !trimmed.includes("*/")) {
-        inBlockComment = true;
-        return line;
+      const masked = maskLineLiteralsAndComments(raw, litPrefix, inBlockComment, {
+        tsTemplate: true,
+      });
+      inBlockComment = masked.inBlockComment;
+      const trimmed = masked.code.trim();
+      if (!trimmed) {
+        return raw;
       }
 
       if (skippingBlockType > 0) {
@@ -485,21 +860,22 @@ function preprocessTypeScript(source: string): string {
           if (ch === "{") skippingBlockType++;
           if (ch === "}") skippingBlockType = Math.max(0, skippingBlockType - 1);
         }
-        return `// ${trimmed}`;
+        return `// ${restoreLineLiterals(trimmed, masked.literals, litPrefix)}${masked.comment}`;
       }
 
       if (/^(?:export\s+)?(?:interface|type)\s+[A-Za-z_]\w*/.test(trimmed)) {
         if (trimmed.includes("{") && !trimmed.includes("}")) {
           skippingBlockType = 1;
         }
-        return `// ${trimmed}`;
+        return `// ${restoreLineLiterals(trimmed, masked.literals, litPrefix)}${masked.comment}`;
       }
 
-      line = stripTsFunctionSignature(line);
-      line = stripTsVarAnnotations(line);
-      line = stripTsArrowAnnotations(line);
-      line = maskTsNonNullAndGenerics(line);
-      return line;
+      let code = masked.code;
+      code = stripTsFunctionSignature(code);
+      code = stripTsVarAnnotations(code);
+      code = stripTsArrowAnnotations(code);
+      code = maskTsNonNullAndGenerics(code);
+      return restoreLineLiterals(code, masked.literals, litPrefix) + masked.comment;
     })
     .join("\n");
 }
@@ -539,17 +915,122 @@ function wrapGoCondParens(cond: string): string {
   return c;
 }
 
-function preprocessCpp(source: string): string {
+function lookupContainerKind<T extends string>(
+  scopes: Map<string, T>[],
+  name: string
+): T | undefined {
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    const found = scopes[i]!.get(name);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function hasScopedName(scopes: Set<string>[], name: string): boolean {
+  for (let i = scopes.length - 1; i >= 0; i--) {
+    if (scopes[i]!.has(name)) return true;
+  }
+  return false;
+}
+
+function extractCommaDeclaredNames(tail: string): string[] {
+  const cleaned = tail.replace(/;\s*$/, "").trim();
+  const parts = splitTopLevelCommas(cleaned);
+  const names: string[] = [];
+  for (const part of parts) {
+    const m = /^([A-Za-z_]\w*)\b/.exec(part.trim());
+    if (m?.[1]) names.push(m[1]);
+  }
+  return names;
+}
+
+function rewriteCppSwapCalls(code: string): string {
+  const re = /(^|[;{}]\s*)swap\s*\(/g;
+  let out = "";
+  let cursor = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code)) !== null) {
+    const openIdx = code.indexOf("(", m.index + m[1]!.length);
+    const closeIdx = findMatchingDelimiter(code, openIdx, "(", ")");
+    if (closeIdx === -1) break;
+    const args = splitTopLevelCommas(code.slice(openIdx + 1, closeIdx)).map((s) => s.trim());
+    if (args.length === 2 && args[0] && args[1]) {
+      out += code.slice(cursor, m.index + m[1]!.length);
+      out += `[${args[0]}, ${args[1]}] = [${args[1]}, ${args[0]}]`;
+      cursor = closeIdx + 1;
+      re.lastIndex = cursor;
+    }
+  }
+  out += code.slice(cursor);
+  return out;
+}
+
+function rewriteCppFloatCasts(code: string): string {
+  return code.replace(
+    /\(\s*(?:double|float)\s*\)\s*(\([^()]+\)|[A-Za-z_]\w*(?:\([^()]*\)|\[[^\]]*\])*|\d+(?:\.\d+)?)/g,
+    "__toFloat($1)"
+  );
+}
+
+function rewriteCppContainerCalls(
+  code: string,
+  containerScopes: Map<string, "stack" | "queue" | "deque">[]
+): string {
+  return code.replace(
+    /(?<![A-Za-z0-9_$.])([A-Za-z_]\w*)\s*\.\s*(top|pop|front|back|push_front|push_back|pop_front|pop_back)\s*\(/g,
+    (full, varName: string, method: string) => {
+      const kind = lookupContainerKind(containerScopes, varName);
+      if (kind === "stack") {
+        if (method === "top") return `${varName}.back(`;
+        if (method === "pop") return `${varName}.pop(`;
+        return full;
+      }
+      if (kind === "queue") {
+        if (method === "front") return `${varName}.__peekFront(`;
+        if (method === "back") return `${varName}.back(`;
+        if (method === "pop") return `${varName}.shift(`;
+        return full;
+      }
+      if (kind === "deque") {
+        if (method === "push_front") return `${varName}.unshift(`;
+        if (method === "push_back") return `${varName}.push(`;
+        if (method === "pop_front") return `${varName}.shift(`;
+        if (method === "pop_back") return `${varName}.pop(`;
+        if (method === "front") return `${varName}.__peekFront(`;
+        if (method === "back") return `${varName}.back(`;
+        return full;
+      }
+      return full;
+    }
+  );
+}
+
+function preprocessCppWithMeta(source: string): PreprocessMeta {
   const lines = source.split("\n");
+  const litPrefix = makeLitPrefix(source);
+  const floatVarsByFn = new Map<string, Set<string>>();
+  let inBlockComment = false;
   let classBraceDepth = 0;
+  let braceDepth = 0;
+  let currentFnName = "<global>";
+  let fnStartDepth = -1;
 
-  return lines
+  const containerScopes: Map<string, "stack" | "queue" | "deque">[] = [new Map()];
+  const mapScopes: Set<string>[] = [new Set()];
+  let pendingContainers = new Map<string, "stack" | "queue" | "deque">();
+  let pendingMaps = new Set<string>();
+  let pendingFloats = new Set<string>();
+  let pendingFnName: string | null = null;
+
+  const transformed = lines
     .map((raw) => {
-      let line = raw;
-      const trimmed = line.trim();
+      const masked = maskLineLiteralsAndComments(raw, litPrefix, inBlockComment);
+      inBlockComment = masked.inBlockComment;
+      let code = masked.code;
+      const trimmed = code.trim();
 
-      if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) {
-        return line;
+      if (!trimmed) {
+        return raw;
       }
       if (
         trimmed.startsWith("#include") ||
@@ -558,109 +1039,290 @@ function preprocessCpp(source: string): string {
         trimmed === "private:" ||
         trimmed === "protected:"
       ) {
-        return `// ${trimmed}`;
+        return `// ${raw.trim()}`;
       }
 
-      // Unwrap class Solution { ... };
+      // Safe std:: prefix stripping outside strings/comments
+      code = code.replace(
+        /\bstd::(vector|unordered_map|unordered_set|map|set|stack|queue|deque|pair|make_pair|string|max|min|abs|sort|reverse|cout|endl|swap)\b/g,
+        "$1"
+      );
+
+      // Unwrap class Solution { ... }; using masked braces (supports both multi-line and single-line classes)
+      let dropLineAsComment = false;
+      const preOpens = (code.match(/\{/g) || []).length;
+      const preCloses = (code.match(/\}/g) || []).length;
       if (classBraceDepth === 0 && /^class\s+Solution\b/.test(trimmed)) {
-        classBraceDepth = trimmed.includes("{") ? 1 : -1;
-        return `// ${trimmed}`;
-      }
-      if (classBraceDepth === -1) {
-        const stripped = trimmed.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*$/g, "");
-        const opens = (stripped.match(/\{/g) || []).length;
-        const closes = (stripped.match(/\}/g) || []).length;
-        if (opens > 0) {
-          classBraceDepth = opens - closes;
-          if (trimmed === "{") return "// {";
+        const classOpenIdx = code.indexOf("{");
+        if (classOpenIdx !== -1 && code.slice(classOpenIdx + 1).trim().length > 0) {
+          const classCloseIdx = findMatchingDelimiter(code, classOpenIdx, "{", "}");
+          if (classCloseIdx !== -1) {
+            code = code
+              .slice(classOpenIdx + 1, classCloseIdx)
+              .replace(/^\s*(?:public|private|protected)\s*:\s*/, "");
+          } else {
+            classBraceDepth = preOpens - preCloses;
+            code = code
+              .slice(classOpenIdx + 1)
+              .replace(/^\s*(?:public|private|protected)\s*:\s*/, "");
+          }
         } else {
-          return line;
+          classBraceDepth = code.includes("{") ? 1 : -1;
+          dropLineAsComment = true;
+        }
+      } else if (classBraceDepth === -1) {
+        if (preOpens > 0) {
+          classBraceDepth = preOpens - preCloses;
+          if (trimmed === "{") dropLineAsComment = true;
         }
       } else if (classBraceDepth > 0) {
-        const stripped = trimmed.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/.*$/g, "");
-        const opens = (stripped.match(/\{/g) || []).length;
-        const closes = (stripped.match(/\}/g) || []).length;
-        classBraceDepth += opens - closes;
+        classBraceDepth += preOpens - preCloses;
         if (classBraceDepth <= 0) {
           classBraceDepth = 0;
           if (/^};?$/.test(trimmed)) {
-            return "// }";
+            dropLineAsComment = true;
           }
         }
       }
 
-      line = line.replace(/\bNULL\b|\bnullptr\b/g, "null");
+      if (dropLineAsComment) {
+        for (let k = 0; k < preOpens; k++) {
+          braceDepth++;
+          containerScopes.push(new Map());
+          mapScopes.push(new Set());
+        }
+        for (let k = 0; k < preCloses; k++) {
+          braceDepth = Math.max(0, braceDepth - 1);
+          if (containerScopes.length > 1) containerScopes.pop();
+          if (mapScopes.length > 1) mapScopes.pop();
+          if (fnStartDepth !== -1 && braceDepth < fnStartDepth) {
+            currentFnName = "<global>";
+            fnStartDepth = -1;
+          }
+        }
+        return `// ${restoreLineLiterals(code.trim(), masked.literals, litPrefix)}${masked.comment}`;
+      }
 
-      // Function declarations MUST require `{` so `vector<int> dp(n, 0);` is never mistaken for a function definition
-      line = line.replace(
-        /^(\s*)(?:inline\s+|static\s+|virtual\s+|public\s+|private\s+)?(?:(?:unsigned\s+|signed\s+|long\s+)*(?:vector\s*<(?:[^<>]|<[^<>]*>)+>|unordered_map\s*<(?:[^<>]|<[^<>]*>)+>|map\s*<(?:[^<>]|<[^<>]*>)+>|set\s*<(?:[^<>]|<[^<>]*>)+>|pair\s*<[^>]+>|int|long|double|float|bool|string|void|auto|char))\s*[&*]?\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{)/,
-        (_, indent: string, fnName: string, params: string, tail: string) =>
-          `${indent}function ${fnName}(${stripParamsTypes(params)})${tail}`
+      // Detect function header and inspect params BEFORE stripping types
+      const fnMatch =
+        /^(\s*)(?:inline\s+|static\s+|virtual\s+|public\s+|private\s+)?(?:(?:unsigned\s+|signed\s+|long\s+)*(?:vector\s*<(?:[^<>]|<[^<>]*>)+>|unordered_map\s*<(?:[^<>]|<[^<>]*>)+>|map\s*<(?:[^<>]|<[^<>]*>)+>|set\s*<(?:[^<>]|<[^<>]*>)+>|stack\s*<(?:[^<>]|<[^<>]*>)+>|queue\s*<(?:[^<>]|<[^<>]*>)+>|deque\s*<(?:[^<>]|<[^<>]*>)+>|pair\s*<[^>]+>|int|long|double|float|bool|string|void|auto|char))\s*[&*]?\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{)/.exec(
+          code
+        );
+      if (fnMatch) {
+        const fnName = fnMatch[2]!;
+        const rawParams = fnMatch[3]!;
+        pendingFnName = fnName;
+        pendingContainers = new Map();
+        pendingMaps = new Set();
+        pendingFloats = new Set();
+        for (const rawP of splitTopLevelCommas(rawParams)) {
+          const p = rawP.trim();
+          const cm = /\b(stack|queue|deque)\s*<(?:[^<>]|<[^>]*>)+>\s*[&*]?\s*([A-Za-z_]\w*)$/.exec(p);
+          if (cm?.[1] && cm[2]) {
+            pendingContainers.set(cm[2], cm[1] as "stack" | "queue" | "deque");
+          }
+          const mm = /\b(?:unordered_map|map)\s*<(?:[^<>]|<[^>]*>)+>\s*[&*]?\s*([A-Za-z_]\w*)$/.exec(p);
+          if (mm?.[1]) pendingMaps.add(mm[1]);
+          const fm = /^(?:const\s+)?(?:vector\s*<\s*(?:double|float)\s*>|double|float)\s*[&*]?\s*([A-Za-z_]\w*)$/.exec(p);
+          if (fm?.[1]) pendingFloats.add(fm[1]);
+        }
+        code =
+          code.slice(0, fnMatch.index) +
+          `${fnMatch[1]}function ${fnName}(${stripParamsTypes(rawParams)})${fnMatch[4]}` +
+          code.slice(fnMatch.index + fnMatch[0].length);
+      }
+
+      // Advance scope stack BEFORE recording local vars when line opens a new block/function
+      const opensCount = (code.match(/\{/g) || []).length;
+      const closesCount = (code.match(/\}/g) || []).length;
+      // Only treat `{` as pushing scope if not an initializer brace literal like `= {1, 2}`
+      const codeNoBraces = code
+        .replace(/\breturn\s+\{[^{}]*\}/g, "return []")
+        .replace(/=\s*\{[^{};]*\}/g, "= []")
+        .replace(/\.push_back\(\s*\{[^{}]*\}\s*\)/g, ".push_back([])")
+        .replace(/\bvector\s*<(?:[^<>]|<[^>]*>)+>\s*\{[^{}]*\}/g, "[]");
+      const scopeOpens = (codeNoBraces.match(/\{/g) || []).length;
+      const scopeCloses = (codeNoBraces.match(/\}/g) || []).length;
+      void opensCount;
+      void closesCount;
+
+      if (pendingFnName && scopeOpens > 0) {
+        currentFnName = pendingFnName;
+        fnStartDepth = braceDepth + 1;
+        pendingFnName = null;
+        for (const fVar of pendingFloats) {
+          addFloatVar(floatVarsByFn, currentFnName, fVar);
+        }
+        braceDepth++;
+        containerScopes.push(new Map(pendingContainers));
+        mapScopes.push(new Set(pendingMaps));
+        pendingContainers = new Map();
+        pendingMaps = new Set();
+        pendingFloats = new Set();
+        for (let k = 1; k < scopeOpens; k++) {
+          braceDepth++;
+          containerScopes.push(new Map());
+          mapScopes.push(new Set());
+        }
+      } else {
+        for (let k = 0; k < scopeOpens; k++) {
+          braceDepth++;
+          containerScopes.push(new Map());
+          mapScopes.push(new Set());
+        }
+      }
+
+      const activeContainers = containerScopes[containerScopes.length - 1]!;
+      const activeMaps = mapScopes[mapScopes.length - 1]!;
+
+      // Track container declarations (stack / queue / deque / map / double / float) before rewriting
+      const containerDeclRe =
+        /\b(stack|queue|deque)\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)\b/g;
+      let cdMatch: RegExpExecArray | null;
+      while ((cdMatch = containerDeclRe.exec(code)) !== null) {
+        activeContainers.set(cdMatch[2]!, cdMatch[1] as "stack" | "queue" | "deque");
+      }
+      const mapDeclRe =
+        /\b(?:unordered_map|map)\s*<(?:[^<>]|<[^>]*>)+,\s*(?:[^<>]|<[^>]*>)+\s*>\s+([A-Za-z_]\w*)\b/g;
+      let mdMatch: RegExpExecArray | null;
+      while ((mdMatch = mapDeclRe.exec(code)) !== null) {
+        activeMaps.add(mdMatch[1]!);
+      }
+
+      // Track double / float variable declarations (including comma lists, multiple per line, and vector<vector<double>>)
+      const floatVecRe =
+        /\bvector\s*<\s*(?:vector\s*<\s*)?(?:double|float)\s*>?\s*>\s+([A-Za-z_]\w*)\b/g;
+      let fvMatch: RegExpExecArray | null;
+      while ((fvMatch = floatVecRe.exec(code)) !== null) {
+        addFloatVar(floatVarsByFn, currentFnName, fvMatch[1]!);
+      }
+      const floatDeclRe = /\b(?:const\s+)?(?:double|float)\s*[&*]?\s+([^;]+);/g;
+      let fdMatch: RegExpExecArray | null;
+      while ((fdMatch = floatDeclRe.exec(code)) !== null) {
+        const before = code.slice(0, fdMatch.index);
+        const openP = (before.match(/\(/g) || []).length;
+        const closeP = (before.match(/\)/g) || []).length;
+        if (openP === closeP && fdMatch[1] && !/^\s*\(/.test(fdMatch[1])) {
+          for (const name of extractCommaDeclaredNames(fdMatch[1])) {
+            addFloatVar(floatVarsByFn, currentFnName, name);
+          }
+        }
+      }
+      const floatShortRe =
+        /\b(?:const\s+)?(?:double|float)\s*[&*]?\s+([A-Za-z_]\w*)\b(?=\s*(?:=|;|,|$))/g;
+      let fsMatch: RegExpExecArray | null;
+      while ((fsMatch = floatShortRe.exec(code)) !== null) {
+        const before = code.slice(0, fsMatch.index);
+        const openP = (before.match(/\(/g) || []).length;
+        const closeP = (before.match(/\)/g) || []).length;
+        if (openP === closeP) {
+          addFloatVar(floatVarsByFn, currentFnName, fsMatch[1]!);
+        }
+      }
+
+      code = code.replace(/\bNULL\b|\bnullptr\b/g, "null");
+      code = rewriteCppFloatCasts(code);
+
+      // Rewrite container method calls PER tracked variable name (NO global .pop() -> .shift()!)
+      code = rewriteCppContainerCalls(code, containerScopes);
+
+      // Structured bindings: for (const auto& [k, v] : mp) and auto [a, b] = ...;
+      code = code.replace(
+        /\bfor\s*\(\s*(?:const\s+)?auto\s*[&*]?\s*\[([^\]]+)\]\s*:\s*([^)]+)\)/g,
+        (_, binding: string, iterRaw: string) => {
+          const iter = iterRaw.trim();
+          if (hasScopedName(mapScopes, iter)) {
+            return `for (let [${binding}] of __entries(${iter}))`;
+          }
+          return `for (let [${binding}] of ${iter})`;
+        }
       );
-      line = line.replace(/\bqueue\s*<[^>]+>\s+([A-Za-z_]\w*)\b/g, "let $1 = []");
-      line = line.replace(/\.pop\(\)\s*;/g, ".shift();");
+      code = code.replace(
+        /\b(?:const\s+)?auto\s*[&*]?\s*\[([^\]]+)\]\s*=/g,
+        "let [$1] ="
+      );
+
+      // Rewrite stack / queue / deque declarations cleanly (supporting nested template args)
+      code = code.replace(
+        /\b(?:stack|queue|deque)\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)(?=\s*=)/g,
+        "let $1"
+      );
+      code = code.replace(
+        /\b(?:stack|queue|deque)\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)\b/g,
+        "let $1 = []"
+      );
 
       // C++ lambdas: [](const auto& a, auto b) { ... } -> (a, b) => { ... }
-      line = line.replace(
+      code = code.replace(
         /\[[^\]]*\]\s*\(([^)]*)\)\s*(?:->\s*[^{]+)?\{/g,
         (_, params: string) => `(${stripParamsTypes(params)}) => {`
       );
 
       // Inline C++ vector initializer expressions like `vector<int>{}` or `vector<int>{1, 2}`
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<(?:[^<>]|<[^>]*>)+>\s*\{([^{}]*)\}/g,
         (_, inner: string) => `[${inner}]`
       );
-      line = line.replace(/\.push_back\(\s*\{([^{}]*)\}\s*\)/g, ".push_back([$1])");
+      code = code.replace(/\.push_back\(\s*\{([^{}]*)\}\s*\)/g, ".push_back([$1])");
 
       // Nested vector<vector<int>> dp(rows, vector<int>(cols, val));
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*\(([^,]+),\s*vector\s*<[^>]+>\s*\(([^,]+),\s*([^)]+)\)\s*\)/g,
         "let $1 = Array.from({ length: $2 }, () => new Array($3).fill($4))"
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*=\s*\{([^{}]*)\}/g,
         "let $1 = [$2]"
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)\s*=/g,
         "let $1 ="
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<\s*vector\s*<[^>]+>\s*>\s+([A-Za-z_]\w*)(?!\s*=)/g,
         "let $1 = []"
       );
-      line = line.replace(
-        /\bstack\s*<[^>]+>\s+([A-Za-z_]\w*)\b/g,
-        "let $1 = []"
+
+      // C++ pair<T1, T2> and make_pair(a, b)
+      code = code.replace(
+        /\bpair\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)\s*=\s*\{([^{}]*)\}/g,
+        "let $1 = [$2]"
       );
-      line = line.replace(/\.top\(\)/g, ".back()");
-      line = line.replace(/\bINT_MAX\b/g, "2147483647");
-      line = line.replace(/\bINT_MIN\b/g, "-2147483648");
+      code = code.replace(
+        /\bpair\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)\s*=/g,
+        "let $1 ="
+      );
+      code = code.replace(
+        /\bpair\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)(?!\s*=)/g,
+        "let $1 = [0, 0]"
+      );
+      code = code.replace(/\bmake_pair\s*\(([^,()]+),\s*([^()]+)\)/g, "[$1, $2]");
+
+      code = code.replace(/\bINT_MAX\b/g, "2147483647");
+      code = code.replace(/\bINT_MIN\b/g, "-2147483648");
 
       // C++ STL containers
-      // vector<T> name(n, val); -> let name = new Array(n).fill(val);
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*\(((?:[^(),]|\([^)]*\))+),\s*((?:[^()]|\([^)]*\))+)\)(?=\s*[;=]|$)/g,
         "let $1 = new Array($2).fill($3)"
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*\(((?:[^()]|\([^)]*\))+)\)(?=\s*[;=]|$)/g,
         "let $1 = new Array($2).fill(0)"
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*=\s*\{([^{}]*)\}/g,
         "let $1 = [$2]"
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)\s*=/g,
         "let $1 ="
       );
-      line = line.replace(
+      code = code.replace(
         /\bvector\s*<[^>]+>\s+([A-Za-z_]\w*)(?!\s*=)/g,
         "let $1 = []"
       );
-      line = line.replace(
+      code = code.replace(
         /\b(?:unordered_map|map)\s*<(?:[^<>]|<[^>]*>)+,\s*((?:[^<>]|<[^>]*>)+)>\s+([A-Za-z_]\w*)/g,
         (_, valType: string, name: string) => {
           const defVal = /vector|</i.test(valType)
@@ -673,91 +1335,236 @@ function preprocessCpp(source: string): string {
           return `let ${name} = __dsaMap(${defVal})`;
         }
       );
-      line = line.replace(
+      code = code.replace(
         /\b(?:unordered_set|set)\s*<(?:[^<>]|<[^>]*>)+>\s+([A-Za-z_]\w*)/g,
         "let $1 = __dsaSet()"
       );
 
       // cout << a << b << endl; -> C++ stream concatenation without extra commas/spaces
-      if (/\bcout\s*<</.test(line)) {
-        const semi = line.trimEnd().endsWith(";") ? ";" : "";
-        const m = /\bcout\s*<<(.+?)(?:<<\s*(?:std::)?endl)?\s*;?\s*$/.exec(line);
+      if (/\bcout\s*<</.test(code)) {
+        const semi = code.trimEnd().endsWith(";") ? ";" : "";
+        const m = /\bcout\s*<<(.+?)(?:<<\s*endl)?\s*;?\s*$/.exec(code);
         if (m?.[1]) {
           const parts = m[1]
             .split("<<")
             .map((p) => p.trim())
-            .filter((p) => p && p !== "endl" && p !== "std::endl");
-          line = `${line.slice(0, line.indexOf("cout"))}console.log([${parts.join(", ")}].join(""))${semi}`;
+            .filter((p) => p && p !== "endl");
+          code = `${code.slice(0, code.indexOf("cout"))}console.log([${parts.join(", ")}].join(""))${semi}`;
         }
       }
 
       // Range-based for loops: for (auto ch : s) / for (int x : nums) / for (const auto& x : nums)
-      line = line.replace(
+      code = code.replace(
         /\bfor\s*\(\s*(?:const\s+)?(?:auto|int|long(?:\s+long)?|char|double|float|bool|string)\s*[&*]?\s*([A-Za-z_]\w*)\s*:\s*([^)]+)\)/g,
         "for (let $1 of $2)"
       );
 
       // Standard for loops: for (int i = 0; ...)
-      line = line.replace(
-        /\bfor\s*\(\s*(?:int|size_t|long(?:\s+long)?|auto)\s+/g,
+      code = code.replace(
+        /\bfor\s*\(\s*(?:int|size_t|long(?:\s+long)?|double|float|auto)\s+/g,
         "for (let "
       );
 
-      // Scalar variable declarations: int left = 0; / auto ch = s[right];
-      line = line.replace(
+      // Scalar variable declarations: int left = 0; / double avg = 0; / auto ch = s[right];
+      code = code.replace(
         /\b(?:const\s+)?(?:unsigned\s+|long\s+long|long|int|double|float|bool|char|string|auto)\s*[&*]?\s+([A-Za-z_]\w*)\b(?=\s*(=|;|,))/g,
         "let $1"
       );
 
+      // Standalone swap(a, b); -> [a, b] = [b, a];
+      code = rewriteCppSwapCalls(code);
+
       // C++ helpers
-      line = line.replace(/\.substr\(/g, ".__cppSubstr(");
-      line = convertCppBraceLiterals(line);
-      line = line.replace(/\bNULL\b|\bnullptr\b/g, "null");
-      return line;
+      code = code.replace(/\.substr\(/g, ".__cppSubstr(");
+      code = convertCppBraceLiterals(code);
+      code = code.replace(/\bNULL\b|\bnullptr\b/g, "null");
+
+      // Pop scopes for closing braces
+      for (let k = 0; k < scopeCloses; k++) {
+        braceDepth = Math.max(0, braceDepth - 1);
+        if (containerScopes.length > 1) containerScopes.pop();
+        if (mapScopes.length > 1) mapScopes.pop();
+        if (fnStartDepth !== -1 && braceDepth < fnStartDepth) {
+          currentFnName = "<global>";
+          fnStartDepth = -1;
+        }
+      }
+
+      return restoreLineLiterals(code, masked.literals, litPrefix) + masked.comment;
     })
     .join("\n");
+
+  return { code: transformed, floatVarsByFn };
 }
 
-function preprocessJava(source: string): string {
+function replaceJavaNewArrays(code: string): string {
+  const re = /\bnew\s+(int|long|double|float|boolean|String|char|Object|Integer)\s*\[/g;
+  let out = "";
+  let cursor = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code)) !== null) {
+    const elemType = m[1]!;
+    const open1 = code.indexOf("[", m.index);
+    const close1 = findMatchingDelimiter(code, open1, "[", "]");
+    if (close1 === -1) break;
+    const dim1 = code.slice(open1 + 1, close1).trim();
+    if (!dim1) {
+      // `new T[] { ... }` handled elsewhere
+      continue;
+    }
+    const defVal =
+      elemType === "boolean" ? "false" : elemType === "String" ? "null" : "0";
+
+    const after1 = code.slice(close1 + 1);
+    const open2Match = /^\s*\[/.exec(after1);
+    if (open2Match) {
+      const open2 = close1 + 1 + open2Match[0].length - 1;
+      const close2 = findMatchingDelimiter(code, open2, "[", "]");
+      if (close2 !== -1) {
+        const dim2 = code.slice(open2 + 1, close2).trim();
+        if (dim2) {
+          out += code.slice(cursor, m.index);
+          out += `Array.from({ length: ${dim1} }, () => new Array(${dim2}).fill(${defVal}))`;
+          cursor = close2 + 1;
+          re.lastIndex = cursor;
+          continue;
+        }
+      }
+    }
+
+    out += code.slice(cursor, m.index);
+    out += `new Array(${dim1}).fill(${defVal})`;
+    cursor = close1 + 1;
+    re.lastIndex = cursor;
+  }
+  out += code.slice(cursor);
+  return out;
+}
+
+function rewriteJavaContainerCalls(
+  code: string,
+  containerScopes: Map<string, "stack" | "queue">[]
+): string {
+  return code.replace(
+    /(?<![A-Za-z0-9_$.])([A-Za-z_]\w*)\s*\.\s*(peek|pop|push|offer|poll|addFirst|offerFirst|addLast|offerLast|pollFirst|removeFirst|pollLast|removeLast|peekFirst|peekLast)\s*\(/g,
+    (full, varName: string, method: string) => {
+      const kind = lookupContainerKind(containerScopes, varName);
+      if (kind === "stack") {
+        if (method === "peek") return `${varName}.back(`;
+        if (method === "pop") return `${varName}.pop(`;
+        if (method === "push") return `${varName}.push(`;
+        return full;
+      }
+      if (kind === "queue") {
+        if (method === "offer" || method === "addLast" || method === "offerLast") {
+          return `${varName}.push(`;
+        }
+        if (method === "poll" || method === "pollFirst" || method === "removeFirst") {
+          return `${varName}.shift(`;
+        }
+        if (method === "peek" || method === "peekFirst") {
+          return `${varName}.__peekFront(`;
+        }
+        if (method === "addFirst" || method === "offerFirst") {
+          return `${varName}.unshift(`;
+        }
+        if (method === "pollLast" || method === "removeLast") {
+          return `${varName}.pop(`;
+        }
+        if (method === "peekLast") {
+          return `${varName}.back(`;
+        }
+        return full;
+      }
+      return full;
+    }
+  );
+}
+
+function preprocessJavaWithMeta(source: string): PreprocessMeta {
   const lines = source.split("\n");
+  const litPrefix = makeLitPrefix(source);
+  const floatVarsByFn = new Map<string, Set<string>>();
+  let inBlockComment = false;
   let insideSolutionClass = false;
-  let braceBalance = 0;
+  let classBraceBalance = 0;
+  let braceDepth = 0;
+  let currentFnName = "<global>";
+  let fnStartDepth = -1;
 
-  return lines
+  const containerScopes: Map<string, "stack" | "queue">[] = [new Map()];
+  let pendingContainers = new Map<string, "stack" | "queue">();
+  let pendingFloats = new Set<string>();
+  let pendingFnName: string | null = null;
+
+  const transformed = lines
     .map((raw) => {
-      let line = raw;
-      const trimmed = line.trim();
+      const masked = maskLineLiteralsAndComments(raw, litPrefix, inBlockComment);
+      inBlockComment = masked.inBlockComment;
+      let code = masked.code;
+      const trimmed = code.trim();
 
-      if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) {
-        return line;
+      if (!trimmed) {
+        return raw;
       }
       if (/^(?:package|import)\s+/.test(trimmed)) {
-        return `// ${trimmed}`;
+        return `// ${raw.trim()}`;
       }
 
+      const preOpens = (code.match(/\{/g) || []).length;
+      const preCloses = (code.match(/\}/g) || []).length;
+
       if (!insideSolutionClass && /^(?:public\s+)?class\s+\w+\s*\{?/.test(trimmed)) {
-        insideSolutionClass = true;
-        braceBalance = trimmed.includes("{") ? 1 : 0;
-        return `// ${trimmed}`;
-      }
-      if (insideSolutionClass) {
-        const opens = (trimmed.match(/\{/g) || []).length;
-        const closes = (trimmed.match(/\}/g) || []).length;
-        braceBalance += opens - closes;
-        if (braceBalance <= 0 && trimmed === "}") {
+        const classOpenIdx = code.indexOf("{");
+        if (classOpenIdx !== -1 && code.slice(classOpenIdx + 1).trim().length > 0) {
+          const classCloseIdx = findMatchingDelimiter(code, classOpenIdx, "{", "}");
+          if (classCloseIdx !== -1) {
+            code = code.slice(classOpenIdx + 1, classCloseIdx);
+          } else {
+            insideSolutionClass = true;
+            classBraceBalance = preOpens - preCloses;
+            code = code.slice(classOpenIdx + 1);
+            for (let k = 0; k < preOpens - preCloses; k++) {
+              braceDepth++;
+              containerScopes.push(new Map());
+            }
+          }
+        } else {
+          insideSolutionClass = true;
+          classBraceBalance = preOpens;
+          for (let k = 0; k < preOpens; k++) {
+            braceDepth++;
+            containerScopes.push(new Map());
+          }
+          return `// ${restoreLineLiterals(code.trim(), masked.literals, litPrefix)}${masked.comment}`;
+        }
+      } else if (insideSolutionClass) {
+        classBraceBalance += preOpens - preCloses;
+        if (classBraceBalance <= 0 && trimmed === "}") {
           insideSolutionClass = false;
-          return "// }";
+          braceDepth = Math.max(0, braceDepth - 1);
+          if (containerScopes.length > 1) containerScopes.pop();
+          if (fnStartDepth !== -1 && braceDepth < fnStartDepth) {
+            currentFnName = "<global>";
+            fnStartDepth = -1;
+          }
+          return `// }${masked.comment}`;
         }
       }
 
       // Java static main -> function main()
-      line = line.replace(
+      code = code.replace(
         /\bpublic\s+static\s+void\s+main\s*\([^)]*\)/g,
-        "function main()"
+        () => {
+          pendingFnName = "main";
+          pendingContainers = new Map();
+          pendingFloats = new Set();
+          return "function main()";
+        }
       );
 
       // Method declaration inside class (require `{`, exclude control/return keywords)
-      line = line.replace(
+      code = code.replace(
         /^(\s*)(?:public|private|protected)?\s*(?:static\s+)?([A-Za-z_]\w*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)+>)?(?:\[\])*)\s+([A-Za-z_]\w*)\s*\(([^)]*)\)(\s*\{)/,
         (match, indent: string, retType: string, fnName: string, params: string, tail: string) => {
           if (
@@ -768,64 +1575,155 @@ function preprocessJava(source: string): string {
           ) {
             return match;
           }
+          pendingFnName = fnName;
+          pendingContainers = new Map();
+          pendingFloats = new Set();
+          for (const rawP of splitTopLevelCommas(params)) {
+            const p = rawP.trim();
+            const cm = /\b(Stack|Queue|Deque|ArrayDeque|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)+>)?\s+([A-Za-z_]\w*)$/.exec(p);
+            if (cm?.[1] && cm[2]) {
+              pendingContainers.set(cm[2], cm[1] === "Stack" ? "stack" : "queue");
+            }
+            const fm = /^(?:final\s+)?(?:double|float)(?:\[\])*\s+([A-Za-z_]\w*)$/.exec(p);
+            if (fm?.[1]) pendingFloats.add(fm[1]);
+          }
           return `${indent}function ${fnName}(${stripParamsTypes(params)})${tail}`;
         }
       );
 
-      // Constructors: new HashMap<>() / new HashSet<>() / new ArrayList<>() / new String(chars) / new int[] { a, b }
-      line = line.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Map\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "__dsaMap()");
-      line = line.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Set\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "__dsaSet()");
-      line = line.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "[]");
-      line = line.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(([^)]+)\)/g, "Array.from($1)");
-      line = line.replace(/\bnew\s+String\s*\(\s*([A-Za-z_]\w*)\s*\)/g, '$1.join("")');
-      line = line.replace(/\bArrays\.fill\s*\(\s*([^,]+),\s*([^)]+)\)/g, "$1.fill($2)");
-      line = line.replace(/\bnew\s+(?:int|long|double|boolean|String|char|Object|Integer)\[\]\s*\{([^}]*)\}/g, "[$1]");
-      line = line.replace(
-        /\bnew\s+(?:int|long|double|boolean|String|char|Object|Integer)\[([^\]]+)\]\[([^\]]+)\]/g,
-        "Array.from({ length: $1 }, () => new Array($2).fill(0))"
+      const codeNoArrayInit = code.replace(
+        /\bnew\s+(?:int|long|double|float|boolean|String|char|Object|Integer)\[\]\s*\{[^{}]*\}/g,
+        "[]"
       );
-      line = line.replace(/\bnew\s+(?:int|long|double|boolean|String|char|Object|Integer)\[([^\]]+)\]/g, "new Array($1).fill(0)");
+      const scopeOpens = (codeNoArrayInit.match(/\{/g) || []).length;
+      const scopeCloses = (codeNoArrayInit.match(/\}/g) || []).length;
 
-      // Local declarations: List<List<Integer>> res = ...; / Map<String, List<String>> buckets = ...;
-      line = line.replace(
-        /\b(?:final\s+)?(?:Map|HashMap|Set|HashSet|List|ArrayList|Queue|Deque|ArrayDeque|Stack)\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)+>\s+([A-Za-z_]\w*)\b/g,
+      if (pendingFnName && scopeOpens > 0) {
+        currentFnName = pendingFnName;
+        fnStartDepth = braceDepth + 1;
+        pendingFnName = null;
+        for (const fVar of pendingFloats) {
+          addFloatVar(floatVarsByFn, currentFnName, fVar);
+        }
+        braceDepth++;
+        containerScopes.push(new Map(pendingContainers));
+        pendingContainers = new Map();
+        pendingFloats = new Set();
+        for (let k = 1; k < scopeOpens; k++) {
+          braceDepth++;
+          containerScopes.push(new Map());
+        }
+      } else {
+        for (let k = 0; k < scopeOpens; k++) {
+          braceDepth++;
+          containerScopes.push(new Map());
+        }
+      }
+
+      const activeContainers = containerScopes[containerScopes.length - 1]!;
+
+      // Track Java Stack / Queue / Deque / ArrayDeque / LinkedList declarations BEFORE stripping types
+      const jDeclRe =
+        /\b(Stack|Queue|Deque|ArrayDeque|LinkedList)\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)+>)?\s+([A-Za-z_]\w*)\b/g;
+      let jdMatch: RegExpExecArray | null;
+      while ((jdMatch = jDeclRe.exec(code)) !== null) {
+        activeContainers.set(jdMatch[2]!, jdMatch[1] === "Stack" ? "stack" : "queue");
+      }
+      const varCtorRe =
+        /\bvar\s+([A-Za-z_]\w*)\s*=\s*new\s+(Stack|ArrayDeque|LinkedList)\b/g;
+      let vcMatch: RegExpExecArray | null;
+      while ((vcMatch = varCtorRe.exec(code)) !== null) {
+        activeContainers.set(vcMatch[1]!, vcMatch[2] === "Stack" ? "stack" : "queue");
+      }
+
+      // Track double / float variable declarations (including comma lists, multiple per line, and double[] arrays)
+      const jFloatFullRe = /\b(?:final\s+)?(?:double|float)(?:\[\])*\s+([^;]+);/g;
+      let jffMatch: RegExpExecArray | null;
+      while ((jffMatch = jFloatFullRe.exec(code)) !== null) {
+        const before = code.slice(0, jffMatch.index);
+        const openP = (before.match(/\(/g) || []).length;
+        const closeP = (before.match(/\)/g) || []).length;
+        if (openP === closeP && jffMatch[1] && !/^\s*\(/.test(jffMatch[1])) {
+          for (const name of extractCommaDeclaredNames(jffMatch[1])) {
+            addFloatVar(floatVarsByFn, currentFnName, name);
+          }
+        }
+      }
+      const jFloatShort =
+        /\b(?:final\s+)?(?:double|float)(?:\[\])*\s+([A-Za-z_]\w*)\b(?=\s*(?:=|;|,|$))/g;
+      let jfMatch: RegExpExecArray | null;
+      while ((jfMatch = jFloatShort.exec(code)) !== null) {
+        const before = code.slice(0, jfMatch.index);
+        const openP = (before.match(/\(/g) || []).length;
+        const closeP = (before.match(/\)/g) || []).length;
+        if (openP === closeP) {
+          addFloatVar(floatVarsByFn, currentFnName, jfMatch[1]!);
+        }
+      }
+
+      code = rewriteCppFloatCasts(code);
+
+      // Rewrite container methods PER tracked variable name (NO global .peek() -> .back()!)
+      code = rewriteJavaContainerCalls(code, containerScopes);
+
+      // Constructors: new HashMap<>() / new HashSet<>() / new ArrayList<>() / new String(chars) / new T[r][c]
+      code = code.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Map\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "__dsaMap()");
+      code = code.replace(/\bnew\s+(?:Hash|Tree|LinkedHash)?Set\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "__dsaSet()");
+      code = code.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g, "[]");
+      code = code.replace(/\bnew\s+(?:ArrayList|LinkedList)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(([^)]+)\)/g, "Array.from($1)");
+      code = code.replace(/\bnew\s+String\s*\(\s*([A-Za-z_]\w*)\s*\)/g, '$1.join("")');
+      code = code.replace(/\bArrays\.fill\s*\(\s*([^,]+),\s*([^)]+)\)/g, "$1.fill($2)");
+      code = code.replace(/\bnew\s+(?:int|long|double|float|boolean|String|char|Object|Integer)\[\]\s*\{([^}]*)\}/g, "[$1]");
+      code = replaceJavaNewArrays(code);
+
+      // Local declarations: List<List<Integer>> res = ...; / Queue<Integer> q = ...;
+      code = code.replace(
+        /\b(?:final\s+)?(?:Map|HashMap|TreeMap|LinkedHashMap|Set|HashSet|TreeSet|LinkedHashSet|List|ArrayList|LinkedList|Queue|Deque|ArrayDeque|Stack)\s*<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)+>\s+([A-Za-z_]\w*)\b/g,
         "let $1"
       );
-      line = line.replace(
+      code = code.replace(
         /\bnew\s+(?:ArrayDeque|Stack)\s*(?:<(?:[^<>]|<[^>]*>)*>)?\s*\(\s*\)/g,
         "[]"
       );
-      line = line.replace(/\.toCharArray\(\)/g, ".split('')");
-      line = line.replace(/\.charAt\(/g, ".charAt(");
-      line = line.replace(/\.peek\(\)/g, ".back()");
-      line = line.replace(/\.push\(/g, ".push(");
-      line = line.replace(/\.pop\(\)/g, ".pop()");
-      line = line.replace(
+      code = code.replace(/\.toCharArray\(\)/g, ".split('')");
+      code = code.replace(
         /\bfor\s*\(\s*(?:(?:int|long|double|float|boolean|char|String|Integer|Object|var)(?:\[\])*|List\s*<[^>]+>)\s+([A-Za-z_]\w*)\s*:\s*([^)]+)\)/g,
         "for (let $1 of $2)"
       );
-      line = line.replace(
+      code = code.replace(
         /\b(?:final\s+)?(?:int|long|double|float|boolean|char|String|Object|Integer)\s*(?:\[\])*\s+([A-Za-z_]\w*)\b(?=\s*(=|;|,))/g,
         "let $1"
       );
-      line = line.replace(
-        /\bfor\s*\(\s*(?:int|long|char|String|var)\s+/g,
+      code = code.replace(
+        /\bfor\s*\(\s*(?:int|long|double|float|char|String|var)\s+/g,
         "for (let "
       );
 
-      line = line.replace(/\bSystem\.out\.println\b/g, "console.log");
-      line = line.replace(/\bSystem\.out\.print\b/g, "console.log");
-      line = line.replace(/\bInteger\.MAX_VALUE\b/g, "2147483647");
-      line = line.replace(/\bInteger\.MIN_VALUE\b/g, "-2147483648");
-      line = line.replace(/(\([^()]*\))\s*->/g, (_, params: string) => `(${stripParamsTypes(params.slice(1, -1))}) =>`);
-      line = line.replace(/(?<![A-Za-z0-9_])([A-Za-z_]\w*)\s*->/g, "$1 =>");
-      return line;
+      code = code.replace(/\bSystem\.out\.println\b/g, "console.log");
+      code = code.replace(/\bSystem\.out\.print\b/g, "console.log");
+      code = code.replace(/\bInteger\.MAX_VALUE\b/g, "2147483647");
+      code = code.replace(/\bInteger\.MIN_VALUE\b/g, "-2147483648");
+      code = code.replace(/(\([^()]*\))\s*->/g, (_, params: string) => `(${stripParamsTypes(params.slice(1, -1))}) =>`);
+      code = code.replace(/(?<![A-Za-z0-9_])([A-Za-z_]\w*)\s*->/g, "$1 =>");
+
+      for (let k = 0; k < scopeCloses; k++) {
+        braceDepth = Math.max(0, braceDepth - 1);
+        if (containerScopes.length > 1) containerScopes.pop();
+        if (fnStartDepth !== -1 && braceDepth < fnStartDepth) {
+          currentFnName = "<global>";
+          fnStartDepth = -1;
+        }
+      }
+
+      return restoreLineLiterals(code, masked.literals, litPrefix) + masked.comment;
     })
     .join("\n");
+
+  return { code: transformed, floatVarsByFn };
 }
 
 function replaceGoSliceLiterals(line: string): string {
-  const re = /(?:^|[^A-Za-z0-9_])((?:\[\])+(?:int|string|bool|float64)\s*\{)/g;
+  const re = /(?:^|[^A-Za-z0-9_])((?:\[\])+(?:int|int64|int32|uint|byte|rune|string|bool|float64|float32)\s*\{)/g;
   let out = line;
   // Iteratively convert from outermost occurrences inside-out safe enough since literals don't cross strings
   let safety = 0;
@@ -1020,43 +1918,243 @@ function wrapGoIfConds(line: string): string {
   return out;
 }
 
-function preprocessGo(source: string): string {
+function collectGoParamFloats(paramList: string): Set<string> {
+  const out = new Set<string>();
+  const parts = splitTopLevelCommas(paramList);
+  let pendingNames: string[] = [];
+  for (const raw of parts) {
+    const p = raw.trim();
+    if (!p) continue;
+    const m = /^([A-Za-z_]\w*)(?:\s+(.+))?$/.exec(p);
+    if (!m) continue;
+    pendingNames.push(m[1]!);
+    if (m[2]) {
+      const typeStr = m[2].trim();
+      if (/^(?:\[\])*float(?:64|32)\b/.test(typeStr)) {
+        for (const n of pendingNames) out.add(n);
+      }
+      pendingNames = [];
+    }
+  }
+  return out;
+}
+
+function goDefaultForType(elemType: string): string {
+  if (elemType === "bool") return "false";
+  if (elemType === "string") return '""';
+  return "0";
+}
+
+function replaceGoMake(code: string): string {
+  const re = /\bmake\s*\(/g;
+  let out = "";
+  let cursor = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(code)) !== null) {
+    const openIdx = code.indexOf("(", m.index);
+    const closeIdx = findMatchingDelimiter(code, openIdx, "(", ")");
+    if (closeIdx === -1) break;
+    const args = splitTopLevelCommas(code.slice(openIdx + 1, closeIdx)).map((s) => s.trim());
+    const typeArg = args[0] ?? "";
+    let replacement: string | null = null;
+
+    const mapMatch = /^map\[[^\]]+\]\s*([\[\]A-Za-z0-9_]+)$/.exec(typeArg);
+    if (mapMatch?.[1]) {
+      const valType = mapMatch[1];
+      if (valType.startsWith("[]")) replacement = "__dsaMap(undefined)";
+      else replacement = `__dsaMap(${goDefaultForType(valType)})`;
+    } else {
+      const slice2dMatch = /^\[\]\[\](?:int|int64|int32|uint|byte|rune|string|bool|float64|float32)$/.exec(typeArg);
+      const slice1dMatch = /^\[\](int|int64|int32|uint|byte|rune|string|bool|float64|float32)$/.exec(typeArg);
+      if (slice2dMatch && args.length >= 2) {
+        replacement = `Array.from({ length: ${args[1]} }, () => [])`;
+      } else if (slice1dMatch?.[1] && args.length >= 2) {
+        // Supports both 2-arg make([]T, len) and 3-arg make([]T, len, cap)
+        replacement = `new Array(${args[1]}).fill(${goDefaultForType(slice1dMatch[1])})`;
+      }
+    }
+
+    if (replacement !== null) {
+      out += code.slice(cursor, m.index) + replacement;
+      cursor = closeIdx + 1;
+      re.lastIndex = cursor;
+    }
+  }
+  out += code.slice(cursor);
+  return out;
+}
+
+const GO_LVALUE_RE = /^[A-Za-z_]\w*(?:\[[^\]]+\]|\.[A-Za-z_]\w*)*$/;
+const GO_RESERVED_LHS = new Set([
+  "let",
+  "const",
+  "var",
+  "if",
+  "else",
+  "for",
+  "while",
+  "switch",
+  "case",
+  "return",
+  "func",
+  "function",
+  "break",
+  "continue",
+]);
+
+function rewriteGoMultiStatement(stmt: string): string {
+  const leadWs = /^(\s*)/.exec(stmt)?.[1] ?? "";
+  const trailSemi = stmt.trimEnd().endsWith(";") ? ";" : "";
+  const body = stmt.trim().replace(/;\s*$/, "");
+  if (!body) return stmt;
+
+  // Check multi-var short declaration `a, b := expr1, expr2` or `a, b := fn()`
+  const shortIdx = findTopLevelOperator(body, ":=");
+  if (shortIdx !== -1) {
+    const lhsRaw = body.slice(0, shortIdx).trim();
+    const rhsRaw = body.slice(shortIdx + 2).trim();
+    const lhsParts = splitTopLevelCommas(lhsRaw).map((p) => p.trim());
+    if (
+      lhsParts.length >= 2 &&
+      lhsParts.every((p) => /^[A-Za-z_]\w*$/.test(p) && !GO_RESERVED_LHS.has(p))
+    ) {
+      const lhsNorm = lhsParts.map((p) => (p === "_" ? "" : p)).join(", ");
+      const rhsParts = splitTopLevelCommas(rhsRaw).map((p) => p.trim());
+      if (rhsParts.length > 1) {
+        return `${leadWs}let [${lhsNorm}] = [${rhsParts.join(", ")}]${trailSemi}`;
+      }
+      return `${leadWs}let [${lhsNorm}] = ${rhsRaw}${trailSemi}`;
+    }
+    return stmt;
+  }
+
+  // Check multi-var swap / assignment `a, b = b, a` or `nums[i], nums[j] = nums[j], nums[i]`
+  const eqIdx = findTopLevelAssignEq(body);
+  if (eqIdx !== -1) {
+    const lhsRaw = body.slice(0, eqIdx).trim();
+    const rhsRaw = body.slice(eqIdx + 1).trim();
+    const lhsParts = splitTopLevelCommas(lhsRaw).map((p) => p.trim());
+    if (
+      lhsParts.length >= 2 &&
+      lhsParts.every((p) => GO_LVALUE_RE.test(p) && !GO_RESERVED_LHS.has(p.split(/[.[]/)[0] ?? ""))
+    ) {
+      const lhsNorm = lhsParts.map((p) => (p === "_" ? "" : p)).join(", ");
+      const rhsParts = splitTopLevelCommas(rhsRaw).map((p) => p.trim());
+      if (rhsParts.length > 1) {
+        return `${leadWs}[${lhsNorm}] = [${rhsParts.join(", ")}]${trailSemi}`;
+      }
+      return `${leadWs}[${lhsNorm}] = ${rhsRaw}${trailSemi}`;
+    }
+  }
+  return stmt;
+}
+
+function findTopLevelOperator(text: string, op: string): number {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && text.startsWith(op, i)) return i;
+  }
+  return -1;
+}
+
+function findTopLevelAssignEq(text: string): number {
+  let depth = 0;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!;
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && ch === "=") {
+      const prev = i > 0 ? text[i - 1]! : "";
+      const next = i + 1 < text.length ? text[i + 1]! : "";
+      if (prev === "=" || prev === "!" || prev === "<" || prev === ">" || prev === ":" || next === "=") {
+        i++;
+        continue;
+      }
+      return i;
+    }
+  }
+  return -1;
+}
+
+function rewriteGoMultiVarsInLine(code: string): string {
+  // Handle single-line blocks such as `if (a > b) { a, b = b, a }`
+  const inlineBlock = /^(.*\{\s*)([^{}]+?)(\s*\}.*)$/.exec(code);
+  if (inlineBlock && !/^\s*let\s/.test(inlineBlock[2]!)) {
+    const updated = rewriteGoMultiStatement(inlineBlock[2]!);
+    if (updated !== inlineBlock[2]) {
+      return `${inlineBlock[1]}${updated};${inlineBlock[3]}`;
+    }
+  }
+  const updated = rewriteGoMultiStatement(code);
+  if (updated !== code) {
+    const trimmed = updated.trimStart();
+    // Guard against JS ASI turning `x := 1\n[a, b] = [b, a]` into `1[a, b] = [b, a]`
+    const needsLeadingSemi = trimmed.startsWith("[");
+    const withSemi = updated.trimEnd().endsWith(";") ? updated : `${updated};`;
+    return needsLeadingSemi ? `;${withSemi}` : withSemi;
+  }
+  return code;
+}
+
+function preprocessGoWithMeta(source: string): PreprocessMeta {
   const lines = source.split("\n");
+  const litPrefix = makeLitPrefix(source);
+  const floatVarsByFn = new Map<string, Set<string>>();
+  let inBlockComment = false;
   let skippingImportBlock = false;
+  let braceDepth = 0;
+  let currentFnName = "<global>";
+  let fnStartDepth = -1;
+  let pendingFnName: string | null = null;
+  let pendingFloats = new Set<string>();
 
-  return lines
+  const transformed = lines
     .map((raw) => {
-      let line = raw;
-      const trimmed = line.trim();
+      const masked = maskLineLiteralsAndComments(raw, litPrefix, inBlockComment, {
+        rawBacktick: true,
+      });
+      inBlockComment = masked.inBlockComment;
+      let code = masked.code;
+      const trimmed = code.trim();
 
-      if (!trimmed || trimmed.startsWith("//") || trimmed.startsWith("/*")) {
-        return line;
+      if (!trimmed) {
+        return raw;
       }
       if (skippingImportBlock) {
         if (trimmed === ")") skippingImportBlock = false;
-        return `// ${trimmed}`;
+        return `// ${raw.trim()}`;
       }
-      if (/^package\s+\w+/.test(trimmed)) return `// ${trimmed}`;
+      if (/^package\s+\w+/.test(trimmed)) return `// ${raw.trim()}`;
       if (/^import\s+\($/.test(trimmed)) {
         skippingImportBlock = true;
-        return `// ${trimmed}`;
+        return `// ${raw.trim()}`;
       }
-      if (/^import\s+/.test(trimmed)) return `// ${trimmed}`;
+      if (/^import\s+/.test(trimmed)) return `// ${raw.trim()}`;
 
       // Function declarations: func two_sum(nums []int, target int) []int {
-      line = line.replace(
-        /^(\s*)func\s+([A-Za-z_]\w*)\s*\(([^)]*)\)[^{]*(\{?)/,
-        (_, indent: string, fnName: string, params: string, tail: string) =>
-          `${indent}function ${fnName}(${stripGoParams(params)}) ${tail}`
-      );
+      const fnMatch = /^(\s*)func\s+([A-Za-z_]\w*)\s*\(([^)]*)\)[^{]*(\{?)/.exec(code);
+      if (fnMatch) {
+        const fnName = fnMatch[2]!;
+        const rawParams = fnMatch[3]!;
+        pendingFnName = fnName;
+        pendingFloats = collectGoParamFloats(rawParams);
+        code =
+          code.slice(0, fnMatch.index) +
+          `${fnMatch[1]}function ${fnName}(${stripGoParams(rawParams)}) ${fnMatch[4]}` +
+          code.slice(fnMatch.index + fnMatch[0].length);
+      }
+
       // Anonymous function literals: func(a, b []int) int {
-      line = line.replace(
+      code = code.replace(
         /\bfunc\s*\(([^)]*)\)[^{]*\{/g,
         (_, params: string) => `function(${stripGoParams(params)}) {`
       );
 
       // Go map check pattern: if prevIdx, ok := seen[need]; ok {  OR  if prev, ok := seen[ch]; ok && prev >= left {
-      line = line.replace(
+      code = code.replace(
         /\bif\s+([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*:=\s*([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\[([^\]]+)\]\s*;\s*([^{]+)\{/,
         (_, valVar: string, okVar: string, target: string, keyExpr: string, condTail: string) => {
           const decl =
@@ -1067,8 +2165,8 @@ function preprocessGo(source: string): string {
         }
       );
 
-      // Range loops: for i, val := range nums {  |  for _, val := range nums {
-      line = line.replace(
+      // Two-variable range loops: for i, val := range nums {  |  for _, val := range nums {
+      code = code.replace(
         /\bfor\s+([A-Za-z_]\w*)\s*,\s*([A-Za-z_]\w*)\s*:=\s*range\s+([^{]+)\{/,
         (_, idxVar: string, valVar: string, iterExpr: string) => {
           const iter = iterExpr.trim();
@@ -1079,82 +2177,174 @@ function preprocessGo(source: string): string {
         }
       );
 
+      // Single-variable range loops: for i := range nums {
+      code = code.replace(
+        /\bfor\s+([A-Za-z_]\w*)\s*:=\s*range\s+([^{]+)\{/,
+        (_, idxVar: string, iterExpr: string) => {
+          const iter = iterExpr.trim();
+          if (idxVar === "_") {
+            return `for (let [] of __entries(${iter})) {`;
+          }
+          return `for (let [${idxVar}] of __entries(${iter})) {`;
+        }
+      );
+
       // C-style Go for loop: for i := 0; i < len(s); i++ {
-      line = line.replace(
+      code = code.replace(
         /\bfor\s+([^;{]+);([^;{]+);([^{]+)\{/,
         (_, init: string, cond: string, post: string) => {
-          const jsInit = init.replace(/\b([A-Za-z_]\w*)\s*:=/g, "let $1 =");
-          return `for (${jsInit.trim()}; ${cond.trim()}; ${post.trim()}) {`;
+          const jsInit = rewriteGoMultiStatement(init.trim()).replace(
+            /\b([A-Za-z_]\w*)\s*:=/g,
+            "let $1 ="
+          );
+          const jsPost = rewriteGoMultiStatement(post.trim());
+          return `for (${jsInit.trim()}; ${cond.trim()}; ${jsPost.trim()}) {`;
         }
       );
 
       // Go while-style for: only rewrite `for cond {` when NOT already `for (...`
-      line = line.replace(
+      code = code.replace(
         /\bfor\s+(?!\()([^;{]+)\{/,
         (_, cond: string) => `while ${wrapGoCondParens(cond)} {`
       );
 
-      // Unparenthesized if / else if (including `(m+n)%2 == 1`, single-line `if x < y { ... }`, and `"{"` inside quotes)
-      line = wrapGoIfConds(line);
+      // Unparenthesized if / else if
+      code = wrapGoIfConds(code);
 
-      // Map / Slice literals & constructors
-      line = line.replace(
-        /\bmake\s*\(\s*map\[[^\]]+\]\s*([\[\]A-Za-z0-9_]+)\s*\)/g,
-        (_, valType: string) => {
-          if (valType.startsWith("[]")) return "__dsaMap(undefined)";
-          const defVal = valType === "string" ? '""' : valType === "bool" ? "false" : "0";
-          return `__dsaMap(${defVal})`;
+      // Track brace depth for function-scoped float64/float32 variables (excluding slice literals)
+      const codeForBraces = replaceGoSliceLiterals(code);
+      const opensCount = (codeForBraces.match(/\{/g) || []).length;
+      const closesCount = (codeForBraces.match(/\}/g) || []).length;
+      if (pendingFnName && opensCount > 0) {
+        currentFnName = pendingFnName;
+        fnStartDepth = braceDepth + 1;
+        pendingFnName = null;
+        for (const fVar of pendingFloats) {
+          addFloatVar(floatVarsByFn, currentFnName, fVar);
         }
-      );
-      line = line.replace(/\bstring\(([^)]+)\)/g, "String($1)");
-      line = line.replace(/\bdelete\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, "$1.delete($2)");
-      line = line.replace(
-        /\bmake\s*\(\s*\[\]\[\](?:int|string|bool|float64)\s*,\s*((?:[^()]|\([^)]*\))+)\s*\)/g,
-        "Array.from({ length: $1 }, () => [])"
-      );
-      line = line.replace(
-        /\bmake\s*\(\s*\[\](?:int|string|bool|float64)\s*,\s*((?:[^()]|\([^)]*\))+)\s*\)/g,
-        "new Array($1).fill(0)"
-      );
-      line = replaceGoSliceLiterals(line);
-      // Go slice spread: path... -> ...path
-      line = line.replace(/\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.\.\./g, "...$1");
+        pendingFloats = new Set();
+      }
+      braceDepth += opensCount;
 
-      // Variable short declaration: x := expr
-      line = line.replace(/\b([A-Za-z_]\w*)\s*:=\s*/g, "let $1 = ");
-      line = line.replace(/\bvar\s+([A-Za-z_]\w*)\s+[^\n=]+=/g, "let $1 =");
+      // Track `var x float64 = ...` / `var a, b float32 = ...`
+      const varFloatMatch = /\bvar\s+([A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)\s+(?:\[\])*float(?:64|32)\b/.exec(code);
+      if (varFloatMatch?.[1]) {
+        for (const name of varFloatMatch[1].split(",").map((s) => s.trim()).filter(Boolean)) {
+          addFloatVar(floatVarsByFn, currentFnName, name);
+        }
+      }
+
+      // Map / Slice constructors (balanced-paren supporting 2-arg & 3-arg make)
+      code = replaceGoMake(code);
+      code = code.replace(/\bstring\(([^)]+)\)/g, "String($1)");
+      code = code.replace(/\b(?:float64|float32)\s*\(/g, "__toFloat(");
+      code = code.replace(/\bdelete\(\s*([^,]+)\s*,\s*([^)]+)\s*\)/g, "$1.delete($2)");
+      code = replaceGoSliceLiterals(code);
+      // Go slice spread: path... -> ...path
+      code = code.replace(/\b([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.\.\./g, "...$1");
+
+      // Multi-variable short declarations and swaps BEFORE single-var `:=`
+      code = rewriteGoMultiVarsInLine(code);
+
+      // Single-variable short declaration: x := expr
+      code = code.replace(/\b([A-Za-z_]\w*)\s*:=\s*/g, "let $1 = ");
+      code = code.replace(/\bvar\s+([A-Za-z_]\w*)\s+[^\n=]+=/g, "let $1 =");
 
       // Slice indexing s[a:b], s[:k], s[a:], s[:] -> __slice(...)
-      line = replaceGoSlices(line);
+      code = replaceGoSlices(code);
 
-      line = line.replace(/\bfmt\.Println\b/g, "console.log");
-      line = line.replace(/\bfmt\.Printf\b/g, "console.log");
-      line = line.replace(/\bnil\b/g, "null");
-      line = line.replace(/\bappend\(/g, "__goAppend(");
-      return line;
+      code = code.replace(/\bfmt\.Println\b/g, "console.log");
+      code = code.replace(/\bfmt\.Printf\b/g, "console.log");
+      code = code.replace(/\bnil\b/g, "null");
+      code = code.replace(/\bappend\(/g, "__goAppend(");
+
+      braceDepth = Math.max(0, braceDepth - closesCount);
+      if (fnStartDepth !== -1 && braceDepth < fnStartDepth) {
+        currentFnName = "<global>";
+        fnStartDepth = -1;
+      }
+
+      return restoreLineLiterals(code, masked.literals, litPrefix) + masked.comment;
     })
     .join("\n");
+
+  return { code: transformed, floatVarsByFn };
 }
 
-export function preprocessPolyglot(code: string, lang: SupportedLanguage): string {
+function preprocessWithMeta(code: string, lang: SupportedLanguage): PreprocessMeta {
   switch (lang) {
     case "javascript":
-      return code;
+      return { code, floatVarsByFn: new Map() };
     case "typescript":
-      return preprocessTypeScript(code);
+      return { code: preprocessTypeScript(code), floatVarsByFn: new Map() };
     case "cpp":
-      return preprocessCpp(code);
+      return preprocessCppWithMeta(code);
     case "java":
-      return preprocessJava(code);
+      return preprocessJavaWithMeta(code);
     case "go":
-      return preprocessGo(code);
+      return preprocessGoWithMeta(code);
     default:
-      return code;
+      return { code, floatVarsByFn: new Map() };
   }
 }
 
+export function preprocessPolyglot(code: string, lang: SupportedLanguage): string {
+  return preprocessWithMeta(code, lang).code;
+}
+
+const SAFE_ERROR = Object.freeze((msg?: unknown): Error => {
+  return new Error(msg === undefined ? "" : String(msg));
+});
+
+const SAFE_ARRAY = Object.freeze(
+  Object.assign(
+    (...args: unknown[]): unknown[] => {
+      if (args.length === 1 && typeof args[0] === "number") {
+        assertValidArrayLen(args[0]);
+        return new Array(args[0]);
+      }
+      if (args.length > MAX_ARRAY_LEN) {
+        throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+      }
+      return new Array(...args);
+    },
+    {
+      isArray: Array.isArray,
+      of: (...items: unknown[]): unknown[] => {
+        if (items.length > MAX_ARRAY_LEN) {
+          throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+        }
+        return Array.of(...items);
+      },
+      from: (src: unknown, mapFn?: (v: unknown, k: number) => unknown): unknown[] => {
+        if (src && typeof src === "object" && "length" in src) {
+          const len = Number((src as { length: unknown }).length);
+          if (!Number.isNaN(len) && (!Number.isFinite(len) || len < 0 || len > MAX_ARRAY_LEN)) {
+            throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+          }
+        }
+        if (typeof src === "string") assertValidArrayLen(src.length);
+        if (src instanceof DsaSet || src instanceof Set) assertValidArrayLen(src.size);
+        if (src instanceof DsaMap || src instanceof Map) assertValidArrayLen(src.size);
+        const iterable =
+          src instanceof DsaMap ? src.entries() : src instanceof DsaSet ? src.values() : src;
+        return mapFn
+          ? Array.from(iterable as ArrayLike<unknown>, mapFn)
+          : Array.from(iterable as ArrayLike<unknown>);
+      },
+    }
+  )
+);
+
+const SAFE_REGEXP = function (pattern: unknown, flags?: unknown): RegExp {
+  const pat = pattern instanceof RegExp ? pattern.source : String(pattern ?? "");
+  const fl = flags !== undefined ? String(flags) : pattern instanceof RegExp ? pattern.flags : "";
+  assertSafeRegExp(pat);
+  return new RegExp(pat, fl);
+};
+
 interface LexicalScope {
-  bindings: Map<string, { value: unknown; kind: "var" | "let" | "const" }>;
+  bindings: Map<string, { value: unknown; kind: "var" | "let" | "const"; isFloat?: boolean }>;
   parent: LexicalScope | null;
 }
 
@@ -1198,7 +2388,11 @@ class AstInterpreter {
   private lastKnownLine = 1;
   private readonly globalScope: LexicalScope;
 
-  constructor(private readonly originalSource: string, private readonly lang: SupportedLanguage) {
+  constructor(
+    private readonly originalSource: string,
+    private readonly lang: SupportedLanguage,
+    private readonly floatVarsByFn: Map<string, Set<string>> = new Map()
+  ) {
     this.sourceLines = originalSource.split("\n");
     this.lineCount = this.sourceLines.length;
     this.globalScope = { bindings: new Map(), parent: null };
@@ -1229,7 +2423,9 @@ class AstInterpreter {
     bind("Number", Number);
     bind("String", String);
     bind("Boolean", Boolean);
-    bind("Array", Array);
+    bind("Array", SAFE_ARRAY);
+    bind("RegExp", SAFE_REGEXP);
+    bind("Error", SAFE_ERROR);
     bind("Map", Map);
     bind("Set", Set);
     bind("Object", Object.freeze({
@@ -1263,6 +2459,7 @@ class AstInterpreter {
     // DSA / C++ / Java / Go runtime helpers (strictly isolated, no eval/Function)
     bind("__dsaMap", (defVal?: unknown) => new DsaMap(defVal));
     bind("__dsaSet", () => new DsaSet());
+    bind("__toFloat", (x: unknown) => Number(x));
     bind("len", (x: unknown) => {
       if (typeof x === "string" || Array.isArray(x)) return x.length;
       if (x instanceof DsaMap || x instanceof DsaSet || x instanceof Map || x instanceof Set) return x.size;
@@ -1330,7 +2527,13 @@ class AstInterpreter {
         if (Array.isArray(arr)) arr.reverse();
       },
       sort: (arr: unknown[]) => {
-        if (Array.isArray(arr)) arr.sort((x, y) => Number(x) - Number(y));
+        if (Array.isArray(arr)) {
+          arr.sort((x, y) =>
+            typeof x === "number" && typeof y === "number"
+              ? x - y
+              : String(x).localeCompare(String(y))
+          );
+        }
       },
     });
     bind("Character", {
@@ -1523,7 +2726,7 @@ class AstInterpreter {
 
     for (const f of this.frames) {
       f.line = cleanLine;
-      const locals = this.snapshotLocals(f);
+      const locals = this.snapshotLocals(f).slice(0, 64);
       const isNewFrame = !this.emittedFrameIds.has(f.frameId);
       if (isNewFrame) this.emittedFrameIds.add(f.frameId);
       if (frameDeltas.length < 64) {
@@ -1539,6 +2742,7 @@ class AstInterpreter {
 
     const heapDeltas: TraceStep["heapDelta"] = [];
     for (const [id, val] of this.heapSerialized.entries()) {
+      if (heapDeltas.length >= 128) break;
       const prev = prevHeap.get(id);
       if (!prev || JSON.stringify(prev) !== JSON.stringify(val)) {
         heapDeltas.push({ op: "set", objId: id, value: val });
@@ -1549,7 +2753,7 @@ class AstInterpreter {
     if (approxBytes > this.peakBytes) this.peakBytes = approxBytes;
 
     const stepNum = this.steps.length;
-    const stdoutDelta = this.stdout.slice(stdoutBefore.length);
+    const stdoutDelta = this.stdout.slice(stdoutBefore.length, stdoutBefore.length + 16_384);
     const stepObj: TraceStep = {
       step: stepNum,
       cleanLine,
@@ -1571,19 +2775,113 @@ class AstInterpreter {
     if (stepNum === 0 || stepNum % 50 === 0) {
       this.keyframes.push({
         step: stepNum,
-        stdoutSoFar: this.stdout,
+        stdoutSoFar: this.stdout.slice(0, 65_536),
         frames: this.frames.map((f) => ({
           frameId: f.frameId,
           name: f.name,
           line: f.line,
-          locals: this.snapshotLocals(f),
+          locals: this.snapshotLocals(f).slice(0, 64),
         })),
-        heap: Array.from(this.heapSerialized.entries()),
+        heap: Array.from(this.heapSerialized.entries()).slice(0, 500),
       });
     }
   }
 
-  private lookup(name: string, scope: LexicalScope): { value: unknown; kind: string } | null {
+  private isDeclaredFloat(name: string): boolean {
+    const active = this.frames[this.frames.length - 1];
+    const fnKey = active && active.name !== "<module>" ? active.name : "<global>";
+    return this.floatVarsByFn.get(fnKey)?.has(name) ?? false;
+  }
+
+  private exprIsFloat(node: acorn.Node, scope: LexicalScope): boolean {
+    switch (node.type) {
+      case "Literal": {
+        const lit = node as acorn.Literal;
+        return typeof lit.value === "number" && typeof lit.raw === "string" && /[.eE]/.test(lit.raw);
+      }
+      case "Identifier": {
+        const id = node as acorn.Identifier;
+        const entry = this.lookup(id.name, scope);
+        if (entry?.isFloat) return true;
+        return this.isDeclaredFloat(id.name);
+      }
+      case "MemberExpression": {
+        const mem = node as acorn.MemberExpression;
+        if (mem.computed && mem.object.type === "Identifier") {
+          const entry = this.lookup(mem.object.name, scope);
+          if (entry?.isFloat) return true;
+          return this.isDeclaredFloat(mem.object.name);
+        }
+        return false;
+      }
+      case "CallExpression": {
+        const call = node as acorn.CallExpression;
+        if (call.callee.type === "Identifier") {
+          const name = call.callee.name;
+          if (name === "__toFloat" || name === "sqrt" || name === "pow" || name === "parseFloat") {
+            return true;
+          }
+          if (name === "max" || name === "min" || name === "abs") {
+            return call.arguments.some((a) => this.exprIsFloat(a, scope));
+          }
+        }
+        if (
+          call.callee.type === "MemberExpression" &&
+          !call.callee.computed &&
+          call.callee.object.type === "Identifier" &&
+          call.callee.object.name === "Math"
+        ) {
+          const prop = (call.callee.property as acorn.Identifier).name;
+          if (
+            prop === "sqrt" ||
+            prop === "pow" ||
+            prop === "log2" ||
+            prop === "log10" ||
+            prop === "sin" ||
+            prop === "cos"
+          ) {
+            return true;
+          }
+          if (prop === "max" || prop === "min" || prop === "abs") {
+            return call.arguments.some((a) => this.exprIsFloat(a, scope));
+          }
+        }
+        return false;
+      }
+      case "BinaryExpression": {
+        const bin = node as acorn.BinaryExpression;
+        if (["+", "-", "*", "/", "%", "**"].includes(bin.operator)) {
+          return this.exprIsFloat(bin.left, scope) || this.exprIsFloat(bin.right, scope);
+        }
+        return false;
+      }
+      case "UnaryExpression": {
+        const un = node as acorn.UnaryExpression;
+        return (un.operator === "-" || un.operator === "+") && this.exprIsFloat(un.argument, scope);
+      }
+      case "ConditionalExpression": {
+        const cond = node as acorn.ConditionalExpression;
+        return this.exprIsFloat(cond.consequent, scope) || this.exprIsFloat(cond.alternate, scope);
+      }
+      case "ChainExpression": {
+        return this.exprIsFloat((node as acorn.ChainExpression).expression, scope);
+      }
+      case "SequenceExpression": {
+        const exprs = (node as acorn.SequenceExpression).expressions;
+        return exprs.length > 0 ? this.exprIsFloat(exprs[exprs.length - 1]!, scope) : false;
+      }
+      case "AssignmentExpression": {
+        return this.exprIsFloat((node as acorn.AssignmentExpression).right, scope);
+      }
+      default:
+        return false;
+    }
+  }
+
+  private lookup(
+    name: string,
+    scope: LexicalScope
+  ): { value: unknown; kind: string; isFloat?: boolean } | null {
     let cur: LexicalScope | null = scope;
     while (cur) {
       const entry = cur.bindings.get(name);
@@ -1593,7 +2891,12 @@ class AstInterpreter {
     return null;
   }
 
-  private setExistingOrBind(name: string, val: unknown, scope: LexicalScope): void {
+  private setExistingOrBind(
+    name: string,
+    val: unknown,
+    scope: LexicalScope,
+    isFloatHint = false
+  ): void {
     let cur: LexicalScope | null = scope;
     while (cur) {
       const entry = cur.bindings.get(name);
@@ -1602,64 +2905,151 @@ class AstInterpreter {
           throw new TypeError(`Assignment to constant variable '${name}'`);
         }
         entry.value = val;
+        if (isFloatHint || this.isDeclaredFloat(name)) {
+          entry.isFloat = true;
+        }
         return;
       }
       cur = cur.parent;
     }
     // Implicit bind in top frame
     const active = this.frames[this.frames.length - 1];
-    scope.bindings.set(name, { value: val, kind: "let" });
+    const isFloat = isFloatHint || this.isDeclaredFloat(name);
+    scope.bindings.set(name, { value: val, kind: "let", ...(isFloat ? { isFloat: true } : {}) });
     if (active && !active.exportedVars.includes(name)) active.exportedVars.push(name);
   }
 
-  private bindLocal(name: string, val: unknown, kind: "var" | "let" | "const", scope: LexicalScope): void {
-    scope.bindings.set(name, { value: val, kind });
+  private bindLocal(
+    name: string,
+    val: unknown,
+    kind: "var" | "let" | "const",
+    scope: LexicalScope,
+    isFloatHint = false
+  ): void {
+    const isFloat = isFloatHint || this.isDeclaredFloat(name);
+    scope.bindings.set(name, { value: val, kind, ...(isFloat ? { isFloat: true } : {}) });
     const active = this.frames[this.frames.length - 1];
     if (active && !active.exportedVars.includes(name)) {
       active.exportedVars.push(name);
     }
   }
 
-  private bindPattern(pattern: acorn.Pattern, val: unknown, kind: "var" | "let" | "const", scope: LexicalScope): void {
+  private resolvePatternPropertyKey(prop: acorn.AssignmentProperty, scope: LexicalScope): string {
+    let keyStr: string;
+    if (prop.computed) {
+      keyStr = String(this.evalExpr(prop.key as acorn.Expression, scope));
+    } else if (prop.key.type === "Identifier") {
+      keyStr = prop.key.name;
+    } else if (prop.key.type === "Literal") {
+      keyStr = String(prop.key.value);
+    } else {
+      throw new UnsupportedSyntaxError(prop.key.type, this.clampLine(prop.key.loc?.start.line));
+    }
+    assertSafeKey(keyStr);
+    return keyStr;
+  }
+
+  private toIterableElements(val: unknown): unknown[] {
+    if (Array.isArray(val)) return val.slice();
+    if (typeof val === "string") return Array.from(val);
+    if (val instanceof DsaMap) return val.entries();
+    if (val instanceof Map) return Array.from(val.entries());
+    if (val instanceof DsaSet) return val.values();
+    if (val instanceof Set) return Array.from(val.values());
+    throw new TypeError("Value is not iterable for array destructuring");
+  }
+
+  private bindPattern(
+    pattern: acorn.Pattern,
+    val: unknown,
+    kind: "var" | "let" | "const",
+    scope: LexicalScope,
+    isFloatHint = false,
+    initNode?: acorn.Expression | null
+  ): void {
     if (pattern.type === "Identifier") {
-      this.bindLocal(pattern.name, val, kind, scope);
+      this.bindLocal(pattern.name, val, kind, scope, isFloatHint);
       return;
     }
     if (pattern.type === "ArrayPattern") {
-      const arr = Array.isArray(val) ? val : val && typeof val === "string" ? Array.from(val) : [];
+      const arr = this.toIterableElements(val);
+      const initElems = initNode?.type === "ArrayExpression" ? initNode.elements : null;
       pattern.elements.forEach((el, idx) => {
         if (!el) return;
         if (el.type === "RestElement") {
           this.bindPattern(el.argument, arr.slice(idx), kind, scope);
         } else {
-          this.bindPattern(el, arr[idx], kind, scope);
+          const elemInit = initElems?.[idx] && initElems[idx]!.type !== "SpreadElement"
+            ? (initElems[idx] as acorn.Expression)
+            : null;
+          const elemIsFloat = elemInit ? this.exprIsFloat(elemInit, scope) : false;
+          this.bindPattern(el, arr[idx], kind, scope, elemIsFloat, elemInit);
         }
       });
       return;
     }
     if (pattern.type === "ObjectPattern") {
-      const obj = (val && typeof val === "object" ? val : {}) as Record<string, unknown>;
+      if (val === null || val === undefined || typeof val !== "object") {
+        throw new TypeError("Cannot destructure property of null, undefined, or primitive");
+      }
+      const obj = val as Record<string, unknown>;
+      const usedKeys = new Set<string>();
       for (const prop of pattern.properties) {
-        if (prop.type === "Property" && prop.key.type === "Identifier") {
-          assertSafeKey(prop.key.name);
-          this.bindPattern(prop.value, obj[prop.key.name], kind, scope);
+        if (prop.type === "RestElement") {
+          const restObj: Record<string, unknown> = Object.create(null);
+          for (const k of Object.keys(obj)) {
+            if (!usedKeys.has(k) && !FORBIDDEN_KEYS.has(k)) {
+              restObj[k] = obj[k];
+            }
+          }
+          this.bindPattern(prop.argument, restObj, kind, scope);
+        } else if (prop.type === "Property") {
+          const keyStr = this.resolvePatternPropertyKey(prop, scope);
+          usedKeys.add(keyStr);
+          const propVal = this.readMember(obj, keyStr, true);
+          this.bindPattern(prop.value, propVal, kind, scope);
         }
       }
       return;
     }
     if (pattern.type === "AssignmentPattern") {
       const resolved = val !== undefined ? val : this.evalExpr(pattern.right, scope);
-      this.bindPattern(pattern.left, resolved, kind, scope);
+      const defIsFloat = val === undefined ? this.exprIsFloat(pattern.right, scope) : isFloatHint;
+      this.bindPattern(pattern.left, resolved, kind, scope, defIsFloat, val === undefined ? pattern.right : initNode);
+      return;
+    }
+    if (pattern.type === "RestElement") {
+      this.bindPattern(pattern.argument, val, kind, scope);
+      return;
+    }
+    throw new UnsupportedSyntaxError(pattern.type, this.clampLine(pattern.loc?.start.line));
+  }
+
+  private writeMember(obj: unknown, prop: unknown, val: unknown): void {
+    const keyStr = String(prop);
+    assertSafeKey(keyStr);
+    if (obj instanceof DsaMap) {
+      obj.set(prop, val);
+    } else if (obj instanceof Map) {
+      obj.set(prop, val);
+    } else if (obj instanceof DsaSet || obj instanceof Set) {
+      throw new TypeError("Cannot assign properties on Set container");
+    } else if (obj && typeof obj === "object") {
+      if (Array.isArray(obj) && keyStr === "length") {
+        assertValidArrayLen(Number(val));
+      }
+      (obj as Record<string, unknown>)[keyStr] = val;
     }
   }
 
   private assignTarget(
     left: acorn.Pattern | acorn.Expression,
     val: unknown,
-    scope: LexicalScope
+    scope: LexicalScope,
+    isFloatHint = false
   ): unknown {
     if (left.type === "Identifier") {
-      this.setExistingOrBind(left.name, val, scope);
+      this.setExistingOrBind(left.name, val, scope, isFloatHint);
       return val;
     }
     if (left.type === "MemberExpression") {
@@ -1667,18 +3057,52 @@ class AstInterpreter {
       const prop = left.computed
         ? this.evalExpr(left.property, scope)
         : (left.property as acorn.Identifier).name;
-      const keyStr = String(prop);
-      assertSafeKey(keyStr);
-      if (obj instanceof DsaMap) {
-        obj.set(prop, val);
-      } else if (obj instanceof Map) {
-        obj.set(prop, val);
-      } else if (obj && typeof obj === "object") {
-        (obj as Record<string, unknown>)[keyStr] = val;
+      this.writeMember(obj, prop, val);
+      return val;
+    }
+    if (left.type === "ArrayPattern") {
+      const arr = this.toIterableElements(val);
+      left.elements.forEach((el, idx) => {
+        if (!el) return;
+        if (el.type === "RestElement") {
+          this.assignTarget(el.argument, arr.slice(idx), scope);
+        } else {
+          this.assignTarget(el, arr[idx], scope);
+        }
+      });
+      return val;
+    }
+    if (left.type === "ObjectPattern") {
+      if (val === null || val === undefined || typeof val !== "object") {
+        throw new TypeError("Cannot destructure property of null, undefined, or primitive");
+      }
+      const obj = val as Record<string, unknown>;
+      const usedKeys = new Set<string>();
+      for (const prop of left.properties) {
+        if (prop.type === "RestElement") {
+          const restObj: Record<string, unknown> = Object.create(null);
+          for (const k of Object.keys(obj)) {
+            if (!usedKeys.has(k) && !FORBIDDEN_KEYS.has(k)) {
+              restObj[k] = obj[k];
+            }
+          }
+          this.assignTarget(prop.argument, restObj, scope);
+        } else if (prop.type === "Property") {
+          const keyStr = this.resolvePatternPropertyKey(prop, scope);
+          usedKeys.add(keyStr);
+          const propVal = this.readMember(obj, keyStr, true);
+          this.assignTarget(prop.value, propVal, scope);
+        }
       }
       return val;
     }
-    return val;
+    if (left.type === "AssignmentPattern") {
+      const resolved = val !== undefined ? val : this.evalExpr(left.right, scope);
+      const defIsFloat = val === undefined ? this.exprIsFloat(left.right, scope) : isFloatHint;
+      this.assignTarget(left.left, resolved, scope, defIsFloat);
+      return val;
+    }
+    throw new UnsupportedSyntaxError(left.type, this.clampLine(left.loc?.start.line));
   }
 
   private readMember(obj: unknown, prop: unknown, computed: boolean): unknown {
@@ -1691,40 +3115,81 @@ class AstInterpreter {
     if (obj instanceof DsaMap) {
       if (!computed) {
         if (keyStr === "size") return obj.size;
-        const bound = (obj as unknown as Record<string, unknown>)[keyStr];
-        if (typeof bound === "function") return bound.bind(obj);
+        if (keyStr === "map" || keyStr === "defaultVal") return undefined;
+        if (DSA_MAP_METHODS.has(keyStr)) {
+          const fn = (obj as unknown as Record<string, unknown>)[keyStr];
+          if (typeof fn === "function") return fn.bind(obj);
+        }
       }
       return obj.get(prop);
     }
     if (obj instanceof DsaSet) {
       if (!computed) {
         if (keyStr === "size") return obj.size;
-        const bound = (obj as unknown as Record<string, unknown>)[keyStr];
-        if (typeof bound === "function") return bound.bind(obj);
+        if (DSA_SET_METHODS.has(keyStr)) {
+          const fn = (obj as unknown as Record<string, unknown>)[keyStr];
+          if (typeof fn === "function") return fn.bind(obj);
+        }
       }
+      return undefined;
     }
     if (obj instanceof Map) {
       if (keyStr === "size") return obj.size;
       if (keyStr === "containsKey") return (k: unknown) => obj.has(k);
       if (keyStr === "getOrDefault") return (k: unknown, d: unknown) => (obj.has(k) ? obj.get(k) : d);
       if (keyStr === "put") return (k: unknown, v: unknown) => { const p = obj.get(k); obj.set(k, v); return p; };
-      const bound = (obj as unknown as Record<string, unknown>)[keyStr];
-      if (typeof bound === "function") return bound.bind(obj);
+      if (keyStr === "has" || keyStr === "get" || keyStr === "set" || keyStr === "delete" || keyStr === "clear" || keyStr === "keys" || keyStr === "values" || keyStr === "entries") {
+        const bound = (obj as unknown as Record<string, unknown>)[keyStr];
+        if (typeof bound === "function") return bound.bind(obj);
+      }
+      return undefined;
     }
     if (obj instanceof Set) {
       if (keyStr === "size") return obj.size;
       if (keyStr === "contains") return (v: unknown) => obj.has(v);
-      const bound = (obj as unknown as Record<string, unknown>)[keyStr];
-      if (typeof bound === "function") return bound.bind(obj);
+      if (keyStr === "has" || keyStr === "add" || keyStr === "delete" || keyStr === "clear" || keyStr === "values") {
+        const bound = (obj as unknown as Record<string, unknown>)[keyStr];
+        if (typeof bound === "function") return bound.bind(obj);
+      }
+      return undefined;
     }
     if (Array.isArray(obj)) {
       if (keyStr === "size") return () => obj.length;
-      if (keyStr === "push_back" || keyStr === "add") return (...args: unknown[]) => obj.push(...args);
+      if (keyStr === "push_back" || keyStr === "add") {
+        return (...args: unknown[]) => {
+          if (obj.length + args.length > MAX_ARRAY_LEN) {
+            throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+          }
+          return obj.push(...args);
+        };
+      }
+      if (keyStr === "push" || keyStr === "unshift") {
+        return (...args: unknown[]) => {
+          if (obj.length + args.length > MAX_ARRAY_LEN) {
+            throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+          }
+          return obj[keyStr](...args);
+        };
+      }
+      if (keyStr === "fill") {
+        return (...args: unknown[]) => {
+          assertValidArrayLen(obj.length);
+          return obj.fill(...(args as [unknown, number?, number?]));
+        };
+      }
+      if (keyStr === "concat") {
+        return (...args: unknown[]) => {
+          let total = obj.length;
+          for (const a of args) total += Array.isArray(a) ? a.length : 1;
+          assertValidArrayLen(total);
+          return obj.concat(...args);
+        };
+      }
       if (keyStr === "pop_back") return () => obj.pop();
       if (keyStr === "empty" || keyStr === "isEmpty") return () => obj.length === 0;
       if (keyStr === "contains") return (x: unknown) => obj.includes(x);
       if (keyStr === "back") return () => obj[obj.length - 1];
-      if (keyStr === "front") return () => obj[0];
+      if (keyStr === "front" || keyStr === "__peekFront") return () => obj[0];
       if (keyStr === "get") return (i: number) => obj[i];
       if (keyStr === "set") return (i: number, v: unknown) => { obj[i] = v; };
       if (keyStr === "begin") return () => ({ __iterTarget: obj, kind: "begin" } satisfies IterMarker);
@@ -1744,14 +3209,128 @@ class AstInterpreter {
         return (pos: number, count?: number) =>
           count === undefined ? obj.slice(pos) : obj.slice(pos, pos + count);
       }
+      if (keyStr === "repeat") {
+        return (n: unknown) => {
+          const count = Number(n);
+          if (!Number.isFinite(count) || !Number.isInteger(count) || count < 0 || obj.length * count > MAX_ARRAY_LEN) {
+            throw new RangeError(`String repeat length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+          }
+          return obj.repeat(count);
+        };
+      }
+      if (keyStr === "match" || keyStr === "search") {
+        return (pattern: unknown) => {
+          if (pattern instanceof RegExp) assertSafeRegExp(pattern.source);
+          else if (typeof pattern === "string") assertSafeRegExp(pattern);
+          return keyStr === "match"
+            ? obj.match(pattern as RegExp | string)
+            : obj.search(pattern as RegExp | string);
+        };
+      }
+      if (keyStr === "replace" || keyStr === "replaceAll") {
+        return (pattern: unknown, replacement: unknown) => {
+          if (pattern instanceof RegExp) assertSafeRegExp(pattern.source);
+          return keyStr === "replace"
+            ? obj.replace(pattern as RegExp | string, replacement as string)
+            : obj.replaceAll(pattern as RegExp | string, replacement as string);
+        };
+      }
+      if (keyStr === "split") {
+        return (sep: unknown, limit?: number) => {
+          if (sep instanceof RegExp) assertSafeRegExp(sep.source);
+          return obj.split(sep as RegExp | string, limit);
+        };
+      }
+    }
+
+    if (obj instanceof Error) {
+      if (keyStr === "name" || keyStr === "message") {
+        return obj[keyStr];
+      }
+      return undefined;
     }
 
     const raw = (obj as Record<string, unknown>)[keyStr];
     if (typeof raw === "function") {
-      // Java `.length()` polyfill when called on JS string via proxy helper
       return raw.bind(obj);
     }
     return raw;
+  }
+
+  private evalCallWithCallee(
+    callee: unknown,
+    argNodes: Array<acorn.Expression | acorn.SpreadElement>,
+    scope: LexicalScope,
+    callLine: number
+  ): unknown {
+    const args: unknown[] = [];
+    for (const a of argNodes) {
+      if (a.type === "SpreadElement") {
+        const sp = this.evalExpr(a.argument, scope);
+        if (Array.isArray(sp)) {
+          if (args.length + sp.length > MAX_ARRAY_LEN) {
+            throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+          }
+          args.push(...sp);
+        }
+      } else {
+        args.push(this.evalExpr(a, scope));
+      }
+    }
+    if (isCallableFn(callee)) {
+      return this.invokeCallable(callee, args, callLine);
+    }
+    if (typeof callee === "function") {
+      const bridgedArgs = args.map((a) =>
+        isCallableFn(a) ? (...cbArgs: unknown[]) => this.invokeCallable(a, cbArgs, callLine) : a
+      );
+      return callee(...bridgedArgs);
+    }
+    throw new TypeError(`${String(callee)} is not a function`);
+  }
+
+  private evalChainNode(
+    node: acorn.Expression,
+    scope: LexicalScope
+  ): { shortCircuit: boolean; value: unknown } {
+    if (node.type === "MemberExpression") {
+      const objRes = this.evalChainNode(node.object as acorn.Expression, scope);
+      if (objRes.shortCircuit) return objRes;
+      if (node.optional && (objRes.value === null || objRes.value === undefined)) {
+        return { shortCircuit: true, value: undefined };
+      }
+      const prop = node.computed
+        ? this.evalExpr(node.property as acorn.Expression, scope)
+        : (node.property as acorn.Identifier).name;
+      return { shortCircuit: false, value: this.readMember(objRes.value, prop, node.computed) };
+    }
+    if (node.type === "CallExpression") {
+      if (
+        node.callee.type === "MemberExpression" &&
+        !node.callee.computed &&
+        (node.callee.property as acorn.Identifier).name === "length"
+      ) {
+        const objRes = this.evalChainNode(node.callee.object as acorn.Expression, scope);
+        if (objRes.shortCircuit) return objRes;
+        if (node.callee.optional && (objRes.value === null || objRes.value === undefined)) {
+          return { shortCircuit: true, value: undefined };
+        }
+        if (typeof objRes.value === "string" || Array.isArray(objRes.value)) {
+          return { shortCircuit: false, value: objRes.value.length };
+        }
+      }
+      const calleeRes = this.evalChainNode(node.callee as acorn.Expression, scope);
+      if (calleeRes.shortCircuit) return calleeRes;
+      if (node.optional && (calleeRes.value === null || calleeRes.value === undefined)) {
+        return { shortCircuit: true, value: undefined };
+      }
+      const callLine = node.loc?.start.line ?? this.lastKnownLine;
+      return {
+        shortCircuit: false,
+        value: this.evalCallWithCallee(calleeRes.value, node.arguments, scope, callLine),
+      };
+    }
+    return { shortCircuit: false, value: this.evalExpr(node, scope) };
   }
 
   private evalExpr(
@@ -1761,9 +3340,16 @@ class AstInterpreter {
   ): unknown {
     let val: unknown;
     switch (node.type) {
-      case "Literal":
-        val = node.value;
+      case "Literal": {
+        const rxMeta = (node as acorn.Literal & { regex?: { pattern: string; flags: string } }).regex;
+        if (rxMeta) {
+          assertSafeRegExp(rxMeta.pattern);
+          val = new RegExp(rxMeta.pattern, rxMeta.flags);
+        } else {
+          val = node.value;
+        }
         break;
+      }
       case "Identifier": {
         const entry = this.lookup(node.name, scope);
         if (!entry) {
@@ -1779,7 +3365,12 @@ class AstInterpreter {
             out.push(undefined);
           } else if (el.type === "SpreadElement") {
             const sp = this.evalExpr(el.argument, scope);
-            if (Array.isArray(sp)) out.push(...sp);
+            if (Array.isArray(sp)) {
+              if (out.length + sp.length > MAX_ARRAY_LEN) {
+                throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
+              }
+              out.push(...sp);
+            }
           } else {
             out.push(this.evalExpr(el, scope));
           }
@@ -1788,9 +3379,25 @@ class AstInterpreter {
         break;
       }
       case "ObjectExpression": {
-        const obj: Record<string, unknown> = {};
+        const obj: Record<string, unknown> = Object.create(null);
         for (const prop of node.properties) {
-          if (prop.type === "Property") {
+          if (prop.type === "SpreadElement") {
+            const sp = this.evalExpr(prop.argument, scope);
+            if (
+              sp &&
+              typeof sp === "object" &&
+              !Array.isArray(sp) &&
+              !(sp instanceof DsaMap) &&
+              !(sp instanceof DsaSet) &&
+              !(sp instanceof Map) &&
+              !(sp instanceof Set)
+            ) {
+              for (const k of Object.keys(sp as Record<string, unknown>)) {
+                assertSafeKey(k);
+                obj[k] = (sp as Record<string, unknown>)[k];
+              }
+            }
+          } else if (prop.type === "Property") {
             const key =
               prop.computed
                 ? String(this.evalExpr(prop.key as acorn.Expression, scope))
@@ -1816,19 +3423,48 @@ class AstInterpreter {
         break;
       }
       case "BinaryExpression": {
-        const l = this.evalExpr(node.left as acorn.Expression, scope) as number;
-        const r = this.evalExpr(node.right as acorn.Expression, scope) as number;
+        const rawL = this.evalExpr(node.left as acorn.Expression, scope);
+        const rawR = this.evalExpr(node.right as acorn.Expression, scope);
+        const l = rawL as number;
+        const r = rawR as number;
+        const isTypedDialect = this.lang === "cpp" || this.lang === "java" || this.lang === "go";
         switch (node.operator) {
-          case "+": val = (l as unknown as string) + (r as unknown as string); break;
-          case "-": val = l - r; break;
+          case "+": val = (rawL as string) + (rawR as string); break;
+          case "-":
+            if (isTypedDialect && typeof rawL === "string" && rawL.length === 1 && typeof rawR === "string" && rawR.length === 1) {
+              val = rawL.charCodeAt(0) - rawR.charCodeAt(0);
+            } else if (isTypedDialect && typeof rawL === "string" && rawL.length === 1 && typeof rawR === "number") {
+              val = rawL.charCodeAt(0) - rawR;
+            } else if (isTypedDialect && typeof rawL === "number" && typeof rawR === "string" && rawR.length === 1) {
+              val = rawL - rawR.charCodeAt(0);
+            } else {
+              val = l - r;
+            }
+            break;
           case "*": val = l * r; break;
-          case "/": val = l / r; break;
+          case "/":
+            if (isTypedDialect) {
+              if (r === 0) throw new RangeError("Division by zero");
+              if (
+                Number.isInteger(l) &&
+                Number.isInteger(r) &&
+                !this.exprIsFloat(node.left, scope) &&
+                !this.exprIsFloat(node.right, scope)
+              ) {
+                val = Math.trunc(l / r);
+              } else {
+                val = l / r;
+              }
+            } else {
+              val = l / r;
+            }
+            break;
           case "%": val = l % r; break;
           case "**": val = l ** r; break;
-          case "==": val = l == r; break;
-          case "===": val = l === r; break;
-          case "!=": val = l != r; break;
-          case "!==": val = l !== r; break;
+          case "==": val = rawL == rawR; break;
+          case "===": val = rawL === rawR; break;
+          case "!=": val = rawL != rawR; break;
+          case "!==": val = rawL !== rawR; break;
           case "<": val = l < r; break;
           case "<=": val = l <= r; break;
           case ">": val = l > r; break;
@@ -1839,8 +3475,18 @@ class AstInterpreter {
           case "<<": val = l << r; break;
           case ">>": val = l >> r; break;
           case ">>>": val = l >>> r; break;
-          case "in": val = typeof r === "object" && r !== null && String(l) in (r as object); break;
-          default: val = undefined;
+          case "in":
+            val =
+              typeof rawR === "object" &&
+              rawR !== null &&
+              !FORBIDDEN_KEYS.has(String(rawL)) &&
+              Object.prototype.hasOwnProperty.call(rawR, String(rawL));
+            break;
+          default:
+            throw new UnsupportedSyntaxError(
+              `BinaryExpression(${node.operator})`,
+              this.clampLine(node.loc?.start.line)
+            );
         }
         break;
       }
@@ -1872,12 +3518,73 @@ class AstInterpreter {
         break;
       }
       case "AssignmentExpression": {
+        // Short-circuiting logical assignment operators: NEVER coerce prev via Number() and NEVER evaluate RHS if skipped.
+        if (node.operator === "??=" || node.operator === "||=" || node.operator === "&&=") {
+          if (node.left.type === "MemberExpression") {
+            const obj = this.evalExpr(node.left.object, scope);
+            const prop = node.left.computed
+              ? this.evalExpr(node.left.property, scope)
+              : (node.left.property as acorn.Identifier).name;
+            const prev = this.readMember(obj, prop, node.left.computed);
+            const shouldAssign =
+              node.operator === "??="
+                ? prev === null || prev === undefined
+                : node.operator === "||="
+                  ? !prev
+                  : Boolean(prev);
+            if (!shouldAssign) {
+              val = prev;
+            } else {
+              const rhs = this.evalExpr(node.right, scope);
+              this.writeMember(obj, prop, rhs);
+              val = rhs;
+            }
+          } else {
+            const prev = this.evalExpr(node.left as acorn.Expression, scope);
+            const shouldAssign =
+              node.operator === "??="
+                ? prev === null || prev === undefined
+                : node.operator === "||="
+                  ? !prev
+                  : Boolean(prev);
+            if (!shouldAssign) {
+              val = prev;
+            } else {
+              const rhs = this.evalExpr(node.right, scope);
+              val = this.assignTarget(node.left, rhs, scope, this.exprIsFloat(node.right, scope));
+            }
+          }
+          break;
+        }
+
         const right = this.evalExpr(node.right, scope);
+        const rhsIsFloat = this.exprIsFloat(node.right, scope);
         if (node.operator === "=") {
-          val = this.assignTarget(node.left, right, scope);
+          val = this.assignTarget(node.left, right, scope, rhsIsFloat);
         } else if (node.operator === "+=") {
           const prev = this.evalExpr(node.left as acorn.Expression, scope);
-          val = this.assignTarget(node.left, (prev as number) + (right as number), scope);
+          val = this.assignTarget(node.left, (prev as number) + (right as number), scope, rhsIsFloat);
+        } else if (node.operator === "/=") {
+          const prev = Number(this.evalExpr(node.left as acorn.Expression, scope));
+          const rNum = Number(right);
+          const isTypedDialect = this.lang === "cpp" || this.lang === "java" || this.lang === "go";
+          let next: number;
+          if (isTypedDialect) {
+            if (rNum === 0) throw new RangeError("Division by zero");
+            if (
+              Number.isInteger(prev) &&
+              Number.isInteger(rNum) &&
+              !this.exprIsFloat(node.left, scope) &&
+              !rhsIsFloat
+            ) {
+              next = Math.trunc(prev / rNum);
+            } else {
+              next = prev / rNum;
+            }
+          } else {
+            next = prev / rNum;
+          }
+          val = this.assignTarget(node.left, next, scope, rhsIsFloat);
         } else {
           const prev = Number(this.evalExpr(node.left as acorn.Expression, scope));
           const rNum = Number(right);
@@ -1886,26 +3593,29 @@ class AstInterpreter {
               ? prev - rNum
               : node.operator === "*="
                 ? prev * rNum
-                : node.operator === "/="
-                  ? prev / rNum
-                  : node.operator === "%="
-                    ? prev % rNum
-                    : node.operator === "**="
-                      ? prev ** rNum
-                      : node.operator === "^="
-                        ? prev ^ rNum
-                        : node.operator === "&="
-                          ? prev & rNum
-                          : node.operator === "|="
-                            ? prev | rNum
-                            : node.operator === "<<="
-                              ? prev << rNum
-                              : node.operator === ">>="
-                                ? prev >> rNum
-                                : node.operator === ">>>="
-                                  ? prev >>> rNum
-                                  : prev;
-          val = this.assignTarget(node.left, next, scope);
+                : node.operator === "%="
+                  ? prev % rNum
+                  : node.operator === "**="
+                    ? prev ** rNum
+                    : node.operator === "^="
+                      ? prev ^ rNum
+                      : node.operator === "&="
+                        ? prev & rNum
+                        : node.operator === "|="
+                          ? prev | rNum
+                          : node.operator === "<<="
+                            ? prev << rNum
+                            : node.operator === ">>="
+                              ? prev >> rNum
+                              : node.operator === ">>>="
+                                ? prev >>> rNum
+                                : (() => {
+                                    throw new UnsupportedSyntaxError(
+                                      `AssignmentExpression(${node.operator})`,
+                                      this.clampLine(node.loc?.start.line)
+                                    );
+                                  })();
+          val = this.assignTarget(node.left, next, scope, rhsIsFloat);
         }
         break;
       }
@@ -1924,6 +3634,10 @@ class AstInterpreter {
         val = this.readMember(obj, prop, node.computed);
         break;
       }
+      case "ChainExpression": {
+        val = this.evalChainNode(node.expression, scope).value;
+        break;
+      }
       case "CallExpression": {
         // Special handle for Java string.length() where JS string.length is a number
         if (
@@ -1938,26 +3652,8 @@ class AstInterpreter {
           }
         }
         const callee = this.evalExpr(node.callee, scope);
-        const args: unknown[] = [];
-        for (const a of node.arguments) {
-          if (a.type === "SpreadElement") {
-            const sp = this.evalExpr(a.argument, scope);
-            if (Array.isArray(sp)) args.push(...sp);
-          } else {
-            args.push(this.evalExpr(a, scope));
-          }
-        }
         const callLine = node.loc?.start.line ?? this.lastKnownLine;
-        if (isCallableFn(callee)) {
-          val = this.invokeCallable(callee, args, callLine);
-        } else if (typeof callee === "function") {
-          const bridgedArgs = args.map((a) =>
-            isCallableFn(a) ? (...cbArgs: unknown[]) => this.invokeCallable(a, cbArgs, callLine) : a
-          );
-          val = callee(...bridgedArgs);
-        } else {
-          throw new TypeError(`${String(callee)} is not a function`);
-        }
+        val = this.evalCallWithCallee(callee, node.arguments, scope, callLine);
         break;
       }
       case "NewExpression": {
@@ -1989,15 +3685,14 @@ class AstInterpreter {
             for (const item of init.values()) s.add(item);
           }
           val = s;
-        } else if (ctor === Array) {
-          if (args.length === 1 && typeof args[0] === "number" && (args[0] < 0 || args[0] > MAX_ARRAY_LEN || !Number.isFinite(args[0]))) {
-            throw new RangeError(`Array length out of sandbox bounds (0..${MAX_ARRAY_LEN})`);
-          }
-          val = new Array(...(args as number[]));
-        } else if (typeof ctor === "function") {
-          val = new (ctor as new (...x: unknown[]) => unknown)(...args);
+        } else if (ctor === SAFE_ARRAY) {
+          val = SAFE_ARRAY(...args);
+        } else if (ctor === SAFE_REGEXP) {
+          val = SAFE_REGEXP(args[0], args[1]);
+        } else if (ctor === SAFE_ERROR) {
+          val = SAFE_ERROR(args[0]);
         } else {
-          throw new TypeError("Constructor call not supported");
+          throw new TypeError("Constructor call not supported in sandbox");
         }
         break;
       }
@@ -2018,7 +3713,7 @@ class AstInterpreter {
         break;
       }
       default:
-        val = undefined;
+        throw new UnsupportedSyntaxError(node.type, this.clampLine(node.loc?.start.line));
     }
 
     if (exprs && node.loc && exprs.length < 16) {
@@ -2065,7 +3760,8 @@ class AstInterpreter {
         const varKind = normalizeVarKind(node.kind);
         for (const decl of node.declarations) {
           const val = decl.init ? this.evalExpr(decl.init, scope, exprs) : undefined;
-          this.bindPattern(decl.id, val, varKind, scope);
+          const isFloat = decl.init ? this.exprIsFloat(decl.init, scope) : false;
+          this.bindPattern(decl.id, val, varKind, scope, isFloat, decl.init);
         }
         this.recordStep(line, "step_line", exprs, stdoutBefore);
         return;
@@ -2206,6 +3902,95 @@ class AstInterpreter {
         return;
       }
 
+      case "SwitchStatement": {
+        const exprs: { span: [number, number, number, number]; source: string; value: TaggedPyValue }[] = [];
+        const disc = this.evalExpr(node.discriminant, scope, exprs);
+        this.recordStep(line, "step_line", exprs, stdoutBefore);
+        const switchScope: LexicalScope = { bindings: new Map(), parent: scope };
+
+        let matchIdx = -1;
+        let defaultIdx = -1;
+        for (let i = 0; i < node.cases.length; i++) {
+          const c = node.cases[i]!;
+          if (!c.test) {
+            defaultIdx = i;
+            continue;
+          }
+          if (this.evalExpr(c.test, switchScope) === disc) {
+            matchIdx = i;
+            break;
+          }
+        }
+        const startIdx = matchIdx !== -1 ? matchIdx : defaultIdx;
+        if (startIdx !== -1) {
+          try {
+            for (let i = startIdx; i < node.cases.length; i++) {
+              const c = node.cases[i]!;
+              for (const stmt of c.consequent) {
+                this.evalStatement(stmt, switchScope);
+              }
+            }
+          } catch (sig) {
+            if (!(sig instanceof BreakSignal)) throw sig;
+          }
+        }
+        return;
+      }
+
+      case "DoWhileStatement": {
+        do {
+          try {
+            this.evalStatement(node.body, { bindings: new Map(), parent: scope });
+          } catch (sig) {
+            if (sig instanceof BreakSignal) break;
+            if (!(sig instanceof ContinueSignal)) throw sig;
+          }
+          const exprs: { span: [number, number, number, number]; source: string; value: TaggedPyValue }[] = [];
+          const ok = Boolean(this.evalExpr(node.test, scope, exprs));
+          this.recordStep(line, "step_line", exprs, this.stdout);
+          if (!ok) break;
+        } while (true);
+        return;
+      }
+
+      case "TryStatement": {
+        let pendingErr: { value: unknown } | null = null;
+        let caughtByHandler = false;
+        try {
+          this.evalStatement(node.block, scope);
+        } catch (err) {
+          // NEVER allow user catch/finally to swallow sandbox security, budget, recursion, or syntax errors
+          if (isUncatchableError(err)) {
+            if (
+              node.finalizer &&
+              (err instanceof ReturnSignal ||
+                err instanceof BreakSignal ||
+                err instanceof ContinueSignal)
+            ) {
+              this.evalStatement(node.finalizer, scope);
+            }
+            throw err;
+          }
+          if (node.handler) {
+            caughtByHandler = true;
+            const catchScope: LexicalScope = { bindings: new Map(), parent: scope };
+            if (node.handler.param) {
+              this.bindPattern(node.handler.param, err, "let", catchScope);
+            }
+            this.evalStatement(node.handler.body, catchScope);
+          } else {
+            pendingErr = { value: err };
+          }
+        }
+        if (node.finalizer) {
+          this.evalStatement(node.finalizer, scope);
+        }
+        if (pendingErr && !caughtByHandler) {
+          throw pendingErr.value;
+        }
+        return;
+      }
+
       case "BreakStatement":
         throw new BreakSignal();
 
@@ -2218,7 +4003,7 @@ class AstInterpreter {
       }
 
       default:
-        return;
+        throw new UnsupportedSyntaxError(node.type, line);
     }
   }
 
@@ -2236,9 +4021,14 @@ class AstInterpreter {
       exportedVars: [],
     };
     this.frames.push(frame);
-    fn.params.forEach((param, idx) => {
+    for (let idx = 0; idx < fn.params.length; idx++) {
+      const param = fn.params[idx]!;
+      if (param.type === "RestElement") {
+        this.bindPattern(param.argument, args.slice(idx), "let", callScope);
+        break;
+      }
       this.bindPattern(param, args[idx], "let", callScope);
-    });
+    }
     this.recordStep(callLine, "call");
 
     try {
@@ -2342,7 +4132,7 @@ class AstInterpreter {
     const artifact = CompiledEventsArtifactSchema.parse({
       schemaVersion: 4,
       cleanCode: this.originalSource,
-      heapInit: Array.from(this.heapSerialized.entries()),
+      heapInit: Array.from(this.heapSerialized.entries()).slice(0, 500),
       keyframes: this.keyframes.slice(0, 500),
       steps: this.steps.slice(0, MAX_STEPS),
       stdout: this.stdout.slice(0, MAX_STDOUT),
@@ -2363,8 +4153,29 @@ function buildFriendlyPolyglotAutopsy(
 ): AutopsyInfo {
   const errObj = err as { name?: string; message?: string; loc?: { line: number; column: number } };
   const rawMessage = errObj?.message ?? String(err);
-  const line = errObj?.loc?.line ?? 1;
+  const line = err instanceof UnsupportedSyntaxError ? err.line : (errObj?.loc?.line ?? 1);
   const col = errObj?.loc?.column ?? 0;
+
+  if (err instanceof UnsupportedSyntaxError || errObj?.name === "UnsupportedSyntaxError") {
+    const safeLine = Math.max(1, line);
+    return {
+      exceptionType: "UnsupportedSyntaxError",
+      rawMessage,
+      line: safeLine,
+      colStart: col,
+      colEnd: Math.max(col + 1, col + 10),
+      localsAtError: [],
+      ruleId: "polyglot-unsupported-syntax",
+      titlePlain: `Unsupported syntax in browser AST stepper (line ${safeLine})`,
+      titleStory: `The fast browser stepper encountered a blueprint piece it doesn't have a tool for yet`,
+      whatPlain: rawMessage,
+      whatStory: `Line ${safeLine} uses a language construct outside the instant zero-eval browser AST dialect for ${lang.toUpperCase()}.`,
+      fixPlain: "Rewrite this line using standard functions/loops supported by the browser AST stepper, or enable the Tier-2 Native Compiler (GCC 14 / OpenJDK 21 / Go 1.23) for full native execution.",
+      fixStory: "Either simplify line " + safeLine + " to core control flow or hand the file off to the Tier-2 Native Compiler.",
+      whyWrongPlain: "The Tier-1 browser stepper refuses to silently ignore unrecognized AST nodes so execution results stay trustworthy.",
+      whyWrongStory: "Stopping loudly prevents fake output from skipped lines.",
+    };
+  }
 
   if (/return.*outside function/i.test(rawMessage) || (errObj?.name === "SyntaxError" && originalSource.includes("return "))) {
     return {
@@ -2434,57 +4245,67 @@ function buildFriendlyPolyglotAutopsy(
   };
 }
 
-function untagPolyglotValue(val: unknown): unknown {
+function untagPolyglotValue(val: unknown, seen = new WeakSet<object>()): unknown {
   if (val === null || val === undefined || typeof val !== "object") {
     return val;
   }
-  if (Array.isArray(val)) {
-    return val.map((item) => untagPolyglotValue(item));
+  if (seen.has(val)) {
+    return null;
   }
-  const rec = val as Record<string, unknown>;
-  const pyType = rec.__pyType;
-  if (typeof pyType === "string") {
-    switch (pyType) {
-      case "list":
-      case "tuple":
-      case "set":
-        return Array.isArray(rec.items) ? rec.items.map((x) => untagPolyglotValue(x)) : [];
-      case "dict": {
-        const out: Record<string, unknown> = {};
-        if (Array.isArray(rec.entries)) {
-          for (const pair of rec.entries) {
-            if (Array.isArray(pair) && pair.length >= 2) {
-              const k = String(untagPolyglotValue(pair[0]));
-              out[k] = untagPolyglotValue(pair[1]);
+  seen.add(val);
+  try {
+    if (Array.isArray(val)) {
+      return val.map((item) => untagPolyglotValue(item, seen));
+    }
+    const rec = val as Record<string, unknown>;
+    const pyType = rec.__pyType;
+    if (typeof pyType === "string") {
+      switch (pyType) {
+        case "list":
+        case "tuple":
+        case "set":
+          return Array.isArray(rec.items) ? rec.items.map((x) => untagPolyglotValue(x, seen)) : [];
+        case "dict": {
+          const out: Record<string, unknown> = Object.create(null);
+          if (Array.isArray(rec.entries)) {
+            for (const pair of rec.entries) {
+              if (Array.isArray(pair) && pair.length >= 2) {
+                const k = String(untagPolyglotValue(pair[0], seen));
+                assertSafeKey(k);
+                out[k] = untagPolyglotValue(pair[1], seen);
+              }
             }
           }
+          return out;
         }
-        return out;
+        case "nan":
+          return Number.NaN;
+        case "inf":
+          return Number.POSITIVE_INFINITY;
+        case "neg_inf":
+          return Number.NEGATIVE_INFINITY;
+        case "neg_zero":
+          return -0;
+        case "bigint": {
+          const raw = String(rec.value ?? "0");
+          const num = Number(raw);
+          return Number.isSafeInteger(num) ? num : raw;
+        }
+        case "none":
+          return null;
+        default:
+          return rec.value !== undefined ? untagPolyglotValue(rec.value, seen) : null;
       }
-      case "nan":
-        return Number.NaN;
-      case "inf":
-        return Number.POSITIVE_INFINITY;
-      case "neg_inf":
-        return Number.NEGATIVE_INFINITY;
-      case "neg_zero":
-        return -0;
-      case "bigint": {
-        const raw = String(rec.value ?? "0");
-        const num = Number(raw);
-        return Number.isSafeInteger(num) ? num : raw;
-      }
-      case "none":
-        return null;
-      default:
-        return rec.value !== undefined ? untagPolyglotValue(rec.value) : null;
     }
+    const plainObj: Record<string, unknown> = Object.create(null);
+    for (const k of Object.keys(rec)) {
+      assertSafeKey(k);
+      plainObj[k] = untagPolyglotValue(rec[k], seen);
+    }
+    return plainObj;
+  } finally {
+    seen.delete(val);
   }
-  const plainObj: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(rec)) {
-    plainObj[k] = untagPolyglotValue(v);
-  }
-  return plainObj;
 }
 
 export function tracePolyglotCode(
@@ -2493,14 +4314,14 @@ export function tracePolyglotCode(
   entryFunction?: string | null,
   args: unknown[] = []
 ): CompiledEventsArtifact {
-  const jsSource = preprocessPolyglot(code, language);
+  const pre = preprocessWithMeta(code, language);
   try {
-    const ast = acorn.parse(jsSource, {
+    const ast = acorn.parse(pre.code, {
       ecmaVersion: 2022,
       locations: true,
       allowReturnOutsideFunction: false,
     });
-    const interp = new AstInterpreter(code, language);
+    const interp = new AstInterpreter(code, language, pre.floatVarsByFn);
     const plainArgs = args.map((a) => untagPolyglotValue(a));
     const res = interp.run(ast, entryFunction ?? undefined, plainArgs);
     return res.artifact;
@@ -2519,17 +4340,36 @@ export function tracePolyglotCode(
   }
 }
 
-function canonicalSerialize(v: unknown): string {
+function canonicalSerialize(v: unknown, seen = new WeakSet<object>()): string {
   if (v === null || typeof v !== "object") return JSON.stringify(v);
-  if (Array.isArray(v)) return `[${v.map(canonicalSerialize).join(",")}]`;
-  const obj = v as Record<string, unknown>;
-  const keys = Object.keys(obj).sort();
-  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalSerialize(obj[k])}`).join(",")}}`;
+  if (seen.has(v)) return '"[Circular]"';
+  seen.add(v);
+  try {
+    if (Array.isArray(v)) {
+      return `[${v.map((item) => canonicalSerialize(item, seen)).join(",")}]`;
+    }
+    const obj = v as Record<string, unknown>;
+    const keys = Object.keys(obj).sort();
+    return `{${keys.map((k) => {
+      assertSafeKey(k);
+      return `${JSON.stringify(k)}:${canonicalSerialize(obj[k], seen)}`;
+    }).join(",")}}`;
+  } finally {
+    seen.delete(v);
+  }
 }
 
-function normalizeNested(v: unknown): unknown {
+function normalizeNested(v: unknown, seen = new WeakSet<object>()): unknown {
   if (!Array.isArray(v)) return v;
-  return v.map(normalizeNested).sort((a, b) => canonicalSerialize(a).localeCompare(canonicalSerialize(b)));
+  if (seen.has(v)) return "[Circular]";
+  seen.add(v);
+  try {
+    return v
+      .map((item) => normalizeNested(item, seen))
+      .sort((a, b) => canonicalSerialize(a).localeCompare(canonicalSerialize(b)));
+  } finally {
+    seen.delete(v);
+  }
 }
 
 function valuesMatch(actual: unknown, expected: unknown, oracleMode: string): boolean {
@@ -2560,8 +4400,8 @@ export function runPolyglotTests(
   tests: PolyglotTestCaseInput[],
   oracleMode: string
 ) {
-  const jsSource = preprocessPolyglot(code, language);
-  const ast = acorn.parse(jsSource, { ecmaVersion: 2022, locations: true });
+  const pre = preprocessWithMeta(code, language);
+  const ast = acorn.parse(pre.code, { ecmaVersion: 2022, locations: true });
   const suiteT0 = performance.now();
 
   return tests.map((tc) => {
@@ -2577,7 +4417,7 @@ export function runPolyglotTests(
       };
     }
     try {
-      const interp = new AstInterpreter(code, language);
+      const interp = new AstInterpreter(code, language, pre.floatVarsByFn);
       const rawCloned = JSON.parse(JSON.stringify(tc.input)) as unknown[];
       const clonedInputs = rawCloned.map((arg) => untagPolyglotValue(arg));
       const expectedPlain = untagPolyglotValue(tc.expected);
@@ -2623,30 +4463,61 @@ export function lintPolyglotCode(code: string, language: SupportedLanguage) {
   }
 }
 
+function isSortedNumericArray(arr: unknown[]): boolean {
+  if (arr.length === 0 || !arr.every((x) => typeof x === "number")) return false;
+  for (let i = 1; i < arr.length; i++) {
+    if ((arr[i] as number) < (arr[i - 1] as number)) return false;
+  }
+  return true;
+}
+
 export function runPolyglotComplexityProbe(
   code: string,
   language: SupportedLanguage,
   entryFunction: string | null,
   baseArgs: unknown[] = []
 ): ComplexityProbeResult {
-  const jsSource = preprocessPolyglot(code, language);
-  const ast = acorn.parse(jsSource, { ecmaVersion: 2022, locations: true });
+  const pre = preprocessWithMeta(code, language);
+  const ast = acorn.parse(pre.code, { ecmaVersion: 2022, locations: true });
   const sizes = [8, 16, 32, 64];
   const points: ComplexityProbeResult["points"] = [];
+  let anyTruncated = false;
+
+  const decodedBase = baseArgs.map((raw) => untagPolyglotValue(raw));
+  const firstIsNumArr = Array.isArray(decodedBase[0]) && decodedBase[0].every((x) => typeof x === "number");
+  const secondIsNumArr = Array.isArray(decodedBase[1]) && decodedBase[1].every((x) => typeof x === "number");
+  const firstSorted = firstIsNumArr && isSortedNumericArray(decodedBase[0] as unknown[]);
+  const secondSorted = secondIsNumArr && isSortedNumericArray(decodedBase[1] as unknown[]);
 
   for (const n of sizes) {
-    const scaledArgs = baseArgs.map((rawArg, idx) => {
-      const arg = untagPolyglotValue(rawArg);
-      if (idx === 0 && Array.isArray(arg)) {
-        return Array.from({ length: n }, (_, k) => (k * 7 + 3) % 100);
+    const scaledArgs = decodedBase.map((arg, idx) => {
+      if (idx === 0 && firstIsNumArr) {
+        return firstSorted
+          ? Array.from({ length: n }, (_, k) => k * 2)
+          : Array.from({ length: n }, (_, k) => (k * 7 + 3) % 100);
+      }
+      if (idx === 1 && secondIsNumArr && (secondSorted || firstIsNumArr)) {
+        return firstSorted && secondSorted
+          ? Array.from({ length: n }, (_, k) => k * 2 + 1)
+          : Array.from({ length: n }, (_, k) => (k * 5 + 1) % 100);
       }
       if (idx === 0 && typeof arg === "string") {
         return "abcdefghij".repeat(Math.ceil(n / 10)).slice(0, n);
       }
+      if (idx === 1 && typeof arg === "string") {
+        return "jihgfedcba".repeat(Math.ceil(n / 10)).slice(0, n);
+      }
       return arg;
     });
-    const interp = new AstInterpreter(code, language);
-    const res = interp.run(ast, entryFunction ?? undefined, scaledArgs.length > 0 ? scaledArgs : [Array.from({ length: n }, (_, i) => i), -1]);
+    const interp = new AstInterpreter(code, language, pre.floatVarsByFn);
+    const res = interp.run(
+      ast,
+      entryFunction ?? undefined,
+      scaledArgs.length > 0 ? scaledArgs : [Array.from({ length: n }, (_, i) => i), -1]
+    );
+    if (res.artifact.truncatedReason !== "none") {
+      anyTruncated = true;
+    }
     const lastStep = res.artifact.steps[res.artifact.steps.length - 1];
     points.push({
       n,
@@ -2661,7 +4532,8 @@ export function runPolyglotComplexityProbe(
   const nRatio = first && last && first.n > 0 ? last.n / first.n : 8;
 
   let detectedTimeClass: ComplexityProbeResult["detectedTimeClass"] = "O(n)";
-  if (opsRatio <= 1.6) detectedTimeClass = "O(1)";
+  if (anyTruncated && opsRatio <= Math.log2(nRatio) * 2.2) detectedTimeClass = "O(n^2)";
+  else if (opsRatio <= 1.6) detectedTimeClass = "O(1)";
   else if (opsRatio <= Math.log2(nRatio) * 2.2) detectedTimeClass = "O(log n)";
   else if (opsRatio <= nRatio * 1.45) detectedTimeClass = "O(n)";
   else if (opsRatio <= nRatio * Math.log2(nRatio) * 1.3) detectedTimeClass = "O(n log n)";
@@ -2671,11 +4543,15 @@ export function runPolyglotComplexityProbe(
   const detectedSpaceClass: ComplexityProbeResult["detectedSpaceClass"] =
     memRatio <= 1.5 ? "O(1)" : memRatio <= nRatio * 1.5 ? "O(n)" : "O(n^2)";
 
+  const note = anyTruncated
+    ? `Probe truncated by safety cap on workloads [${sizes.join(", ")}] in ${language.toUpperCase()} AST stepper — actual complexity may exceed ${detectedTimeClass}.`
+    : `Measured ${sizes.join(", ")} element workloads in ${language.toUpperCase()} AST stepper.`;
+
   return {
     points,
     detectedTimeClass,
     detectedSpaceClass,
-    note: `Measured ${sizes.join(", ")} element workloads in ${language.toUpperCase()} AST stepper.`,
-    truncated: false,
+    note,
+    truncated: anyTruncated,
   };
 }

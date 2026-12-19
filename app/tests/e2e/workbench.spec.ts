@@ -114,6 +114,7 @@ test.describe("CodeAtelier Wave 3 — Architectural UI, 12 Lenses, Accessibility
     // Non-blocking boot: Run & Step and Run Tests remain enabled from t=0
     const sandboxFrame = page.locator("iframe[title='Python Execution Sandbox']");
     await expect(sandboxFrame).toHaveCount(1);
+    await expect(page.getByTestId("execution-tier-badge")).toContainText("Pyodide WASM");
     const runBtn = page.getByTestId("run-trace-btn");
     const testsBtn = page.getByTestId("run-tests-btn");
     await expect(runBtn).toBeEnabled();
@@ -178,6 +179,13 @@ test.describe("CodeAtelier Wave 3 — Architectural UI, 12 Lenses, Accessibility
     for (const lang of ["javascript", "typescript", "cpp", "java", "go"] as const) {
       await langSelect.selectOption(lang);
       await expect(page.getByTestId("step-counter")).toContainText(/\//, { timeout: 20_000 });
+      if (lang === "cpp") {
+        const tierBadge = page.getByTestId("execution-tier-badge");
+        await expect(tierBadge).toContainText("AST Dialect");
+        await tierBadge.click();
+        await expect(page.getByText(/Tier-1 browser AST dialect/i)).toBeVisible({ timeout: 10_000 });
+        await page.keyboard.press("Escape");
+      }
       await page.getByRole("button", { name: "Load into Editor" }).last().click();
       await testsBtn.click();
       await expect(page.getByTestId("debrief-panel")).toBeVisible({ timeout: 20_000 });
